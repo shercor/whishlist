@@ -565,7 +565,41 @@ catálogo, admin) corren en cualquier entorno; los de demo solo en `local` y
 
 ## 5. Lo que sigue
 
-La aplicación funciona. Lo que sigue, en orden de importancia:
+### Para retomar (3 de diciembre de 2026)
+
+Se terminó el cambio a regalos que son de la persona y pueden estar en varias
+listas: se retiró la web Blade (`fa30ae0`), cambiaron los datos y la API
+(`e218969`) y las pantallas («Mis regalos», `c38fb44`).
+
+**Al traerlo a un equipo que ya tenía el proyecto**, hay dos migraciones que
+cambian los datos; sin ellas la API falla. Con un respaldo antes, si esa base
+importa:
+
+```bash
+git pull
+make up
+docker compose exec -T db sh -c 'mariadb-dump -u root -p"$MARIADB_ROOT_PASSWORD" "$MARIADB_DATABASE"' > ../whishlist-antes-de-migrar.sql
+make migrate
+make queue-restart
+```
+
+**Falta:**
+
+- **Revisar a la vista «Voy a regalar» (`/reservas`) y una lista ajena
+  (`/regalar/:id`).** Ahora usan la tarjeta compartida `shared/gift-card.ts`. Las
+  pruebas pasan, pero no se miraron en el navegador.
+- **Recorrer en el navegador:** sumar un regalo existente desde una lista
+  (Agregar regalo, pestaña Mis regalos), «Sacar de esta lista» y «Eliminar
+  regalo». Están comprobados con pruebas y con llamadas a la API, no con clics.
+- **Probar en un teléfono real.**
+- **Quitar Node de la imagen de PHP** (`docker/php/Dockerfile`, el `RUN` que usa
+  `deb.nodesource.com`). Lo usaba la web Blade y ya nadie lo necesita. Después,
+  `make up` reconstruye la imagen.
+- **Borrar `VITE_PORT` del `.env`** de cada equipo: ya no se usa.
+
+### Lo demás, por importancia
+
+La aplicación funciona. Lo que sigue:
 
 1. **Decidir cómo se sirve la app en producción.** La web Blade ya se retiró;
    falta el servidor que entregue la app y mande todas sus rutas a su
