@@ -1461,10 +1461,8 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
 /*
  * Pestañas dentro de una sección o de una pantalla: texto sin caja sobre una línea tenue, y la
  * actual en ámbar con la barrita encendida debajo (la de la barra inferior, abajo en vez de
- * arriba). Sin cajas se leen como pestañas y no como botones sueltos. Con enlaces y aria-current
- * cuando cada una tiene su dirección (Notificaciones: Avisos y Solicitudes, cada una con su
- * contador); con botones y aria-pressed cuando solo cambian lo que se ve (Agregar regalo: Del
- * catálogo y Escribirlo yo; Amigos: Sigues a y Te siguen).
+ * arriba). Sin cajas se leen como pestañas y no como botones sueltos. Las escribe
+ * solo segmented.ts (<app-segmented>), que usan Amigos, Notificaciones y Agregar regalo.
  */
 .segmented {
   --segmented-count: 2;
@@ -1488,17 +1486,17 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
   --segmented-count: 3;
 }
 
-.segmented:has(> :nth-child(2):is([aria-pressed='true'], [aria-current='page'])) {
+.segmented:has(> :nth-child(2)[aria-pressed='true']) {
   --segmented-index: 1;
 }
 
-.segmented:has(> :nth-child(3):is([aria-pressed='true'], [aria-current='page'])) {
+.segmented:has(> :nth-child(3)[aria-pressed='true']) {
   --segmented-index: 2;
 }
 
 /* Una sola barrita para la fila: al cambiar de pestaña se desliza hasta la nueva, con el mismo
    rebote de la barra inferior. Solo existe si hay una pestaña elegida. */
-.segmented:has(> :is([aria-pressed='true'], [aria-current='page']))::after {
+.segmented:has(> [aria-pressed='true'])::after {
   content: '';
   position: absolute;
   bottom: -1px;
@@ -1551,18 +1549,17 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
 }
 
 /* Solo el color, como en la barra inferior: con otro grosor el texto cambiaría de ancho. */
-.segmented-item[aria-current='page'],
 .segmented-item[aria-pressed='true'] {
   color: var(--accent-text);
 }
 
 @media (hover: hover) {
-  .segmented-item:not([aria-current='page'], [aria-pressed='true']):hover {
+  .segmented-item:not([aria-pressed='true']):hover {
     color: var(--color-neutral-800);
   }
 
   :where(.ion-palette-dark)
-    .segmented-item:not([aria-current='page'], [aria-pressed='true']):hover {
+    .segmented-item:not([aria-pressed='true']):hover {
     color: var(--color-neutral-200);
   }
 }

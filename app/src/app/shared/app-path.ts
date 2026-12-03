@@ -1,3 +1,6 @@
+/** Solicitudes: una pestaña de Notificaciones. */
+export const REQUESTS_PATH = '/avisos?ver=solicitudes';
+
 /**
  * Los avisos guardan el enlace a la pantalla de la web (`/gifts/5`, `/access`...). Esto lo
  * traduce a la ruta de la app que muestra lo mismo, o null si la app no tiene esa pantalla.
@@ -8,7 +11,7 @@ const ROUTES: [RegExp, (match: RegExpMatchArray) => string][] = [
   [/^\/wishlists\/(\d+)$/, (m) => `/listas/${m[1]}`],
   [/^\/u\/([^/]+)$/, (m) => `/u/${m[1]}`],
   [/^\/reservations$/, () => '/reservas'],
-  [/^\/access$/, () => '/solicitudes'],
+  [/^\/access$/, () => REQUESTS_PATH],
   // Un seguidor nuevo: Amigos, con la pestaña de quién te sigue abierta.
   [/^\/seguidores$/, () => '/amigos?ver=te-siguen'],
 ];
@@ -37,7 +40,7 @@ export function noticeIcon(url: string | null): string {
   if (path === '/reservas') {
     return 'bag-handle-outline';
   }
-  if (path === '/solicitudes' || path.endsWith('/acceso')) {
+  if (path === REQUESTS_PATH || path.endsWith('/acceso')) {
     return 'mail-unread-outline';
   }
   if (path.startsWith('/amigos') || path.startsWith('/u/')) {

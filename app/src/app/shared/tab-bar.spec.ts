@@ -52,8 +52,8 @@ describe('TabBar', () => {
     expect(await tap('/amigos', '/listas')).toBe(SECTION_SLIDE.left);
   });
 
-  it('desde Solicitudes cuenta como Notificaciones, la última', async () => {
-    expect(await tap('/solicitudes', '/amigos')).toBe(SECTION_SLIDE.left);
+  it('con ?ver= sigue contando su sección (Solicitudes, en Notificaciones)', async () => {
+    expect(await tap('/avisos?ver=solicitudes', '/amigos')).toBe(SECTION_SLIDE.left);
   });
 
   it('desde una pantalla de más adentro desliza según su sección', async () => {

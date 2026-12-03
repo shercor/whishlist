@@ -41,7 +41,7 @@ import { Notify } from '../../shared/notify';
         @case ('pendiente') {
           <p class="m-0 mt-2 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
             Ya le pediste acceso. Cuando responda lo verás en
-            <a routerLink="/solicitudes">Solicitudes</a>.
+            <a routerLink="/avisos" [queryParams]="{ ver: 'solicitudes' }">Solicitudes</a>.
           </p>
         }
         @case ('rechazado') {

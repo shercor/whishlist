@@ -7,7 +7,7 @@ describe('appPathFor', () => {
     expect(appPathFor('http://localhost:8080/wishlists/2')).toBe('/listas/2');
     expect(appPathFor('http://localhost:8080/u/camila_diaz3')).toBe('/u/camila_diaz3');
     expect(appPathFor('http://localhost:8080/reservations')).toBe('/reservas');
-    expect(appPathFor('https://whishlist.cl/access')).toBe('/solicitudes');
+    expect(appPathFor('https://whishlist.cl/access')).toBe('/avisos?ver=solicitudes');
     expect(appPathFor('/seguidores')).toBe('/amigos?ver=te-siguen');
   });
 

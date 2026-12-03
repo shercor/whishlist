@@ -86,7 +86,7 @@ import { TopBar } from './shared/top-bar';
             <ion-list lines="none">
               @for (section of sections; track section.url) {
                 <ion-menu-toggle [autoHide]="false">
-                  <!-- Marcada a mano y no con routerLinkActive: Notificaciones son dos rutas. -->
+                  <!-- Marcada a mano y no con routerLinkActive: sigue marcada en las pantallas de más adentro. -->
                   <ion-item
                     [routerLink]="section.url"
                     routerDirection="root"
@@ -94,7 +94,7 @@ import { TopBar } from './shared/top-bar';
                     [class.selected]="section === activeSection()"
                     [attr.aria-current]="
                       section === activeSection()
-                        ? section.paths.includes(path())
+                        ? section.url === path()
                           ? 'page'
                           : 'true'
                         : null

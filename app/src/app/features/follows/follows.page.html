@@ -89,27 +89,15 @@
 
       <!--
         Dos pestañas en vez de dos listas una debajo de la otra: con muchos amigos, la segunda
-        quedaba al fondo. Sin dirección propia, así que son botones con aria-pressed (como en Agregar
-        regalo); la de entrada se puede elegir con ?ver=te-siguen (el aviso de un seguidor nuevo).
+        quedaba al fondo. La de entrada se puede elegir con ?ver=te-siguen (el aviso de un seguidor nuevo).
       -->
-      <div class="segmented enter-up mb-3" style="--i: 2" role="group" aria-label="Tus amigos">
-        <button
-          type="button"
-          class="segmented-item pressable"
-          [attr.aria-pressed]="tab() === 'sigues'"
-          (click)="tab.set('sigues')"
-        >
-          Sigues a · {{ lists.following.length }}
-        </button>
-        <button
-          type="button"
-          class="segmented-item pressable"
-          [attr.aria-pressed]="tab() === 'te-siguen'"
-          (click)="tab.set('te-siguen')"
-        >
-          Te siguen · {{ lists.followers.length }}
-        </button>
-      </div>
+      <app-segmented
+        class="enter-up mb-3"
+        style="--i: 2"
+        label="Tus amigos"
+        [options]="tabs()"
+        [(selected)]="tab"
+      />
 
       @if (tab() === 'sigues') {
         <!-- Lo que significa seguir, una vez para la pestaña y no en cada fila. -->

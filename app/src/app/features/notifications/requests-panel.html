@@ -1,0 +1,155 @@
+<p class="hint mt-0 mb-3">Lo que espera tu respuesta, y lo que pediste tú.</p>
+
+@if (error(); as message) {
+  <div
+    role="alert"
+    animate.enter="enter-down"
+    class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"
+  >
+    {{ message }}
+  </div>
+}
+
+@if (loading()) {
+  <div role="status" aria-label="Cargando las solicitudes" class="card overflow-hidden">
+    @for (row of [1, 2, 3]; track row) {
+      <div
+        aria-hidden="true"
+        class="flex items-center gap-3 border-b border-neutral-100 px-4 py-3 last:border-b-0 md:px-5 dark:border-white/5"
+      >
+        <ion-skeleton-text animated class="skeleton-round m-0 size-10 shrink-0 md:size-9" />
+        <div class="flex flex-1 flex-col gap-2">
+          <ion-skeleton-text animated class="m-0 h-4 w-1/3" />
+          <ion-skeleton-text animated class="m-0 h-3 w-1/4" />
+        </div>
+      </div>
+    }
+  </div>
+} @else if (isEmpty()) {
+  <div class="card enter-up flex flex-col items-center gap-2 px-6 py-12 text-center">
+    <div
+      class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+    >
+      <ion-icon name="mail-open-outline" aria-hidden="true" />
+    </div>
+    <h2 class="mt-2 mb-0 text-lg font-semibold">Nada por responder</h2>
+    <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
+      Cuando alguien quiera seguirte o ver una lista privada tuya, aparece acá.
+    </p>
+  </div>
+} @else {
+  <!--
+        Lo que espera tu respuesta va primero y entero: quién pide qué, su mensaje como una burbuja
+        y las dos respuestas debajo, sin cortar nada. Lo ya respondido y lo que pediste tú, después,
+        como filas con su estado.
+
+          (foto) Camila quiere ver «Cosas para la casa»
+                 @camila
+                 ╭──────────────────────────╮
+                 │ ¿Me dejas ver? Quiero... │
+                 ╰──────────────────────────╯
+                 [ Rechazar ]  [ Aprobar ]
+      -->
+  @if (toAnswer() > 0) {
+    <h2 class="section-title enter-up">Por responder · {{ toAnswer() }}</h2>
+    <div role="list" aria-label="Por responder" class="card enter-up mb-8 overflow-hidden">
+      @for (follow of followRequests(); track follow.id) {
+        @if (follow.follower; as person) {
+          <app-request-item
+            [user]="person"
+            [detail]="followDetail(person)"
+            [busy]="busy()"
+            (accept)="answerFollow(follow, 'aceptar')"
+            (reject)="answerFollow(follow, 'rechazar')"
+            >quiere seguirte</app-request-item
+          >
+        }
+      }
+      @for (request of pending(); track request.id) {
+        @if (request.user; as person) {
+          <app-request-item
+            [user]="person"
+            [detail]="person.display_name !== person.handle ? person.handle : null"
+            [message]="request.message"
+            acceptLabel="Aprobar"
+            [busy]="busy()"
+            (accept)="answerAccess(request, 'aprobado')"
+            (reject)="answerAccess(request, 'rechazado')"
+            >quiere ver
+            <span class="font-semibold">«{{ request.wishlist?.name }}»</span></app-request-item
+          >
+        }
+      }
+    </div>
+  }
+
+  @if (answered().length > 0) {
+    <h2 class="section-title enter-up">Ya respondiste · {{ answered().length }}</h2>
+    <div role="list" aria-label="Ya respondiste" class="card enter-up mb-8 overflow-hidden">
+      @for (request of answered(); track request.id) {
+        @if (request.user; as person) {
+          <app-person-row [user]="person" [subtitle]="'«' + (request.wishlist?.name ?? '') + '»'">
+            <span
+              class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
+              [class]="statuses[request.status].chip"
+            >
+              {{ statuses[request.status].title }}
+            </span>
+            <!-- Quitarle el acceso: un ícono discreto, como en Quién la ve. -->
+            @if (request.status === 'aprobado') {
+              <ion-button
+                fill="clear"
+                color="medium"
+                class="row-icon-action"
+                [disabled]="busy()"
+                [attr.aria-label]="'Quitarle el acceso a ' + person.handle"
+                [title]="'Quitarle el acceso a ' + person.handle"
+                (click)="answerAccess(request, 'revocado')"
+              >
+                <ion-icon slot="icon-only" name="person-remove-outline" aria-hidden="true" />
+              </ion-button>
+            }
+          </app-person-row>
+        }
+      }
+    </div>
+  }
+
+  @if (sent().length > 0) {
+    <h2 class="section-title enter-up">Pediste tú · {{ sent().length }}</h2>
+    <div role="list" aria-label="Pediste tú" class="card enter-up overflow-hidden">
+      @for (request of sent(); track request.id) {
+        @if (request.wishlist?.owner; as owner) {
+          <!-- El nombre de la lista solo llega si te la dieron. -->
+          <app-person-row
+            [user]="owner"
+            [title]="
+              request.wishlist?.name
+                ? '«' + request.wishlist?.name + '»'
+                : 'Lista de ' + owner.display_name
+            "
+            [subtitle]="
+              request.responded_at
+                ? 'Respondió el ' + formatDay(request.responded_at) + '.'
+                : 'Todavía sin respuesta.'
+            "
+          >
+            <span
+              class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
+              [class]="statuses[request.status].chip"
+            >
+              {{ statuses[request.status].title }}
+            </span>
+            @if (request.status === 'aprobado' && request.wishlist; as wishlist) {
+              <a
+                class="list-link inline-flex items-center gap-0.5 text-sm font-medium"
+                [routerLink]="['/regalar', wishlist.id]"
+                >Ver<ion-icon name="chevron-forward" aria-hidden="true"
+              /></a>
+            }
+          </app-person-row>
+        }
+      }
+    </div>
+  }
+}

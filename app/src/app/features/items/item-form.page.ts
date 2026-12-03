@@ -19,6 +19,7 @@ import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Notify } from '../../shared/notify';
 import { PRIORITIES, priorityOf } from '../../shared/priority';
+import { Segmented, SegmentedOption } from '../../shared/segmented';
 import { ProductSheet } from './product-sheet';
 
 type Mode = 'catalogo' | 'manual';
@@ -28,6 +29,7 @@ type Mode = 'catalogo' | 'manual';
   selector: 'app-item-form',
   imports: [
     ProductSheet,
+    Segmented,
     IonButton,
     IonContent,
     IonIcon,
@@ -50,6 +52,10 @@ export class ItemFormPage implements ViewWillEnter {
   protected readonly wishlistId = computed(() => Number(this.id()));
   protected readonly wishlistName = signal('');
   protected readonly mode = signal<Mode>('catalogo');
+  protected readonly modes: SegmentedOption<Mode>[] = [
+    { id: 'catalogo', title: 'Del catálogo', icon: 'search-outline' },
+    { id: 'manual', title: 'Escribirlo yo', icon: 'create-outline' },
+  ];
 
   // --- Catálogo ---------------------------------------------------------------
   protected readonly query = signal('');
@@ -103,10 +109,6 @@ export class ItemFormPage implements ViewWillEnter {
       .then((categories) => this.categories.set(categories))
       .catch(() => undefined);
     void this.search();
-  }
-
-  protected setMode(value: unknown): void {
-    this.mode.set(value === 'manual' ? 'manual' : 'catalogo');
   }
 
   /** Busca al dejar de escribir, no con cada letra. */

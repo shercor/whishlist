@@ -84,11 +84,8 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/follows/follows.page').then((m) => m.FollowsPage),
   },
-  {
-    path: 'solicitudes',
-    canActivate: [authGuard],
-    loadComponent: () => import('./features/access/requests.page').then((m) => m.RequestsPage),
-  },
+  // Solicitudes es una pestaña de Notificaciones; antes era una pantalla con esta dirección.
+  { path: 'solicitudes', redirectTo: '/avisos?ver=solicitudes' },
   {
     path: 'avisos',
     canActivate: [authGuard],

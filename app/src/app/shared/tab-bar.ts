@@ -96,7 +96,7 @@ export class TabBar {
 
   /** Si se está en la sección misma y no en una pantalla de más adentro. */
   protected isAt(section: Section): boolean {
-    return section.paths.includes(this.path());
+    return section.url === this.path();
   }
 
   /**

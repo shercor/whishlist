@@ -9,31 +9,13 @@
       }
     </p>
 
-    <div
-      class="segmented enter-up mb-4"
+    <app-segmented
+      class="enter-up mb-4"
       style="--i: 1"
-      role="group"
-      aria-label="De dónde sale el regalo"
-    >
-      <button
-        type="button"
-        class="segmented-item pressable"
-        [attr.aria-pressed]="mode() === 'catalogo'"
-        (click)="setMode('catalogo')"
-      >
-        <ion-icon name="search-outline" aria-hidden="true" />
-        Del catálogo
-      </button>
-      <button
-        type="button"
-        class="segmented-item pressable"
-        [attr.aria-pressed]="mode() === 'manual'"
-        (click)="setMode('manual')"
-      >
-        <ion-icon name="create-outline" aria-hidden="true" />
-        Escribirlo yo
-      </button>
-    </div>
+      label="De dónde sale el regalo"
+      [options]="modes"
+      [(selected)]="mode"
+    />
 
     @if (mode() === 'catalogo') {
       <!-- El margen va en un contenedor: .control lo pone en 0 y le gana a mb-3. -->

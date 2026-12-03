@@ -330,24 +330,28 @@ Son tres recursos que se repiten y amarran la identidad:
   - El menú lateral se apaga en el teléfono, así que el ☰ desaparece solo.
 - **Desde `md`, menú lateral:** solo para navegar. Lleva el logo y las mismas
   secciones, con un ancho fijo de 15rem. Los ajustes no van ahí.
-- **Pestañas dentro de una sección** (`.segmented` con `.segmented-item`):
+- **Pestañas dentro de una pantalla** (`<app-segmented>`, `shared/segmented.ts`):
   texto sin caja sobre una línea tenue, y la actual en ámbar con la barrita
   encendida debajo, que se desliza hasta la otra al cambiar (la de la barra
   inferior, abajo en vez de arriba). Sin cajas se leen como pestañas y no
   como botones sueltos. La barrita la pone el CSS solo, según cuál esté
   elegida: no hace falta marcarla en el HTML.
-  - Si cada pestaña tiene su dirección (Notificaciones: Avisos y Solicitudes,
-    con su contador), son enlaces con `aria-current="page"`; al cambiar no hay
-    animación de pantalla ni se suma al historial (`navigateRoot` con
-    `animated: false`).
-  - Si solo cambian lo que se ve (Agregar regalo: Del catálogo y Escribirlo
-    yo; Amigos: Sigues a y Te siguen), son botones con `aria-pressed`. Si un
-    aviso tiene que abrir una de ellas, la pantalla la recibe por la
-    dirección (`/amigos?ver=te-siguen`).
+  - Las usan Amigos, Notificaciones y Agregar regalo. Siempre ese componente:
+    no escribir `.segmented` a mano en una pantalla.
+  - **Cambiar de pestaña es inmediato**: no navega, no carga y no muestra
+    esqueleto. Las dos son parte de la misma pantalla, que carga todo al
+    entrar. Si cada una es grande, va en su propio componente y se esconde con
+    `[hidden]` (Notificaciones: `notices-panel.ts` y `requests-panel.ts`).
+  - Nada salta al cambiar: si un botón del título es de una sola pestaña, la
+    fila guarda su alto.
+  - Para abrir una desde afuera (un aviso), la pantalla la recibe por la
+    dirección: `/amigos?ver=te-siguen`, `/avisos?ver=solicitudes`.
   - Nunca `.control` en una pestaña (le vuelve a poner caja) ni
     `ion-segment`: sus mayúsculas y su raya son de Android.
 - **Flecha de volver:** la muestra la barra superior en las pantallas de más
-  adentro y vuelve a la anterior; al recargar, a la que está por encima
+  adentro. Aparece con suavidad mientras el regalito se corre para dejarle
+  espacio, y al salir vuelve a su lugar (a Sebastián le gustó así). Vuelve a la
+  pantalla anterior, tal como quedó; al recargar, a la que está por encima
   (`parentOf` en `top-bar.ts`). Una pantalla nueva de más adentro se agrega ahí.
 - **Tu cuenta:** tu foto a la derecha de la barra superior. Al tocarla se
   abre el menú con Mi perfil, el modo claro u oscuro y, al final y en rojo,

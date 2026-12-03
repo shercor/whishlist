@@ -41,7 +41,7 @@ describe('TopBar', () => {
     return navigate.mock.calls[0]?.[0];
   }
 
-  it.each(['/listas', '/solicitudes', '/perfil', '/s/abc', '/no/existe'])(
+  it.each(['/listas', '/avisos?ver=solicitudes', '/perfil', '/s/abc', '/no/existe'])(
     'en %s no hay flecha',
     async (url) => {
       expect(await backFrom(url)).toBeNull();

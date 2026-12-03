@@ -1,15 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  IonButton,
-  IonContent,
-  IonIcon,
-  IonRefresher,
-  IonRefresherContent,
-  IonSkeletonText,
-  RefresherCustomEvent,
-  ViewWillEnter,
-} from '@ionic/angular';
+import { IonButton, IonIcon, IonSkeletonText } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronForward, mailOpenOutline, personRemoveOutline } from 'ionicons/icons';
 import { AccessStatus, Follow, User, WishlistAccess } from '../../core/api/models';
@@ -22,26 +13,17 @@ import { Notify } from '../../shared/notify';
 import { followRequestDetail, formatDay } from '../../shared/format';
 import { PersonRow } from '../../shared/person-row';
 import { RequestItem } from '../../shared/request-item';
-import { NotificationsSwitch } from '../notifications/notifications-switch';
 
-/** Todo lo que espera mi respuesta, y qué pasó con lo que pedí yo. */
+/**
+ * La pestaña Solicitudes de Notificaciones: todo lo que espera mi respuesta, y qué pasó con lo que
+ * pedí yo. La carga la pide la pantalla (notifications.page.ts).
+ */
 @Component({
-  selector: 'app-requests',
-  imports: [
-    NotificationsSwitch,
-    RouterLink,
-    PersonRow,
-    RequestItem,
-    IonButton,
-    IonContent,
-    IonIcon,
-    IonRefresher,
-    IonRefresherContent,
-    IonSkeletonText,
-  ],
-  templateUrl: './requests.page.html',
+  selector: 'app-requests-panel',
+  imports: [RouterLink, PersonRow, RequestItem, IonButton, IonIcon, IonSkeletonText],
+  templateUrl: './requests-panel.html',
 })
-export class RequestsPage implements ViewWillEnter {
+export class RequestsPanel {
   private readonly access = inject(AccessService);
   private readonly follows = inject(FollowsService);
   private readonly auth = inject(AuthService);
@@ -77,15 +59,6 @@ export class RequestsPage implements ViewWillEnter {
     addIcons({ chevronForward, mailOpenOutline, personRemoveOutline });
   }
 
-  ionViewWillEnter(): void {
-    void this.load();
-  }
-
-  protected async refresh(event: RefresherCustomEvent): Promise<void> {
-    await this.load();
-    await event.target.complete();
-  }
-
   protected answerFollow(follow: Follow, decision: 'aceptar' | 'rechazar'): Promise<void> {
     return this.run(() => this.follows.answer(follow.id, decision));
   }
@@ -119,7 +92,7 @@ export class RequestsPage implements ViewWillEnter {
     }
   }
 
-  private async load(): Promise<void> {
+  async load(): Promise<void> {
     this.error.set(null);
     try {
       const [follows, access] = await Promise.all([this.follows.lists(), this.access.lists()]);

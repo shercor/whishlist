@@ -9,11 +9,6 @@ export interface Section {
   url: string;
   title: string;
   icon: string;
-  /**
-   * Las rutas en que esta sección se marca como la actual. Notificaciones son dos pantallas
-   * (Avisos y Solicitudes) bajo una misma sección.
-   */
-  paths: string[];
   /** Los contadores que suma su globito, si lleva. */
   counts?: (keyof Counts)[];
 }
@@ -25,15 +20,14 @@ export interface Section {
  * al final: a la derecha en la barra inferior.
  */
 export const SECTIONS: Section[] = [
-  { url: '/listas', title: 'Mis listas', icon: 'gift-outline', paths: ['/listas'] },
-  { url: '/descubrir', title: 'Descubrir', icon: 'compass-outline', paths: ['/descubrir'] },
-  { url: '/reservas', title: 'Voy a regalar', icon: 'bag-handle-outline', paths: ['/reservas'] },
-  { url: '/amigos', title: 'Amigos', icon: 'people-outline', paths: ['/amigos'] },
+  { url: '/listas', title: 'Mis listas', icon: 'gift-outline' },
+  { url: '/descubrir', title: 'Descubrir', icon: 'compass-outline' },
+  { url: '/reservas', title: 'Voy a regalar', icon: 'bag-handle-outline' },
+  { url: '/amigos', title: 'Amigos', icon: 'people-outline' },
   {
     url: '/avisos',
     title: 'Notificaciones',
     icon: 'notifications-outline',
-    paths: ['/avisos', '/solicitudes'],
     counts: ['unread_notifications', 'pending_requests'],
   },
 ];
@@ -43,7 +37,7 @@ export const SECTIONS: Section[] = [
  * saber en qué sección está la persona, también ahí, está CurrentSection (current-section.ts).
  */
 export function sectionFor(path: string): Section | undefined {
-  return SECTIONS.find((section) => section.paths.includes(path));
+  return SECTIONS.find((section) => section.url === path);
 }
 
 /** El número del globito de una sección: la suma de sus contadores. */

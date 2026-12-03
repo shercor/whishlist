@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { environment } from '../../../environments/environment';
 import { User, WishlistAccess } from '../../core/api/models';
-import { RequestsPage } from './requests.page';
+import { RequestsPanel } from './requests-panel';
 
 function person(username: string): User {
   return {
@@ -29,10 +29,10 @@ function access(id: number, username: string, source: WishlistAccess['source']):
   };
 }
 
-describe('RequestsPage', () => {
+describe('RequestsPanel', () => {
   it('en «Te pidieron una lista» deja fuera a quien invitaste o entró con el enlace', async () => {
     await TestBed.configureTestingModule({
-      imports: [RequestsPage],
+      imports: [RequestsPanel],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -42,8 +42,8 @@ describe('RequestsPage', () => {
     }).compileComponents();
     const backend = TestBed.inject(HttpTestingController);
 
-    const fixture = TestBed.createComponent(RequestsPage);
-    fixture.componentInstance.ionViewWillEnter();
+    const fixture = TestBed.createComponent(RequestsPanel);
+    void fixture.componentInstance.load();
     backend.expectOne(`${environment.apiUrl}/follows`).flush({
       data: { pending_for_me: [], followers: [], following: [], my_pending: [] },
     });

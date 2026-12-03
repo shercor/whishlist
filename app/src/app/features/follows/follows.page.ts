@@ -27,7 +27,10 @@ import { followRequestDetail } from '../../shared/format';
 import { Notify } from '../../shared/notify';
 import { PersonRow } from '../../shared/person-row';
 import { RequestItem } from '../../shared/request-item';
+import { Segmented, SegmentedOption } from '../../shared/segmented';
 import { PeopleSearch } from '../people/people-search';
+
+type Tab = 'sigues' | 'te-siguen';
 
 /**
  * Amigos (antes Gente): buscar a alguien, quién me sigue y a quién sigo. Solo un seguidor puede recibir una lista
@@ -41,6 +44,7 @@ import { PeopleSearch } from '../people/people-search';
     PeopleSearch,
     PersonRow,
     RequestItem,
+    Segmented,
     IonButton,
     IonContent,
     IonIcon,
@@ -66,9 +70,13 @@ export class FollowsPage implements ViewWillEnter {
 
   /** ?ver=te-siguen abre esa pestaña (el aviso de un seguidor nuevo); si no, «Sigues a». */
   readonly ver = input<string>();
-  protected readonly tab = linkedSignal<'sigues' | 'te-siguen'>(() =>
+  protected readonly tab = linkedSignal<Tab>(() =>
     this.ver() === 'te-siguen' ? 'te-siguen' : 'sigues',
   );
+  protected readonly tabs = computed<SegmentedOption<Tab>[]>(() => [
+    { id: 'sigues', title: `Sigues a · ${this.lists()?.following.length ?? 0}` },
+    { id: 'te-siguen', title: `Te siguen · ${this.lists()?.followers.length ?? 0}` },
+  ]);
 
   /** Cómo sigo a cada persona, para que el buscador muestre «Lo sigues» en vez de «Seguir». */
   protected readonly statuses = computed(() => {

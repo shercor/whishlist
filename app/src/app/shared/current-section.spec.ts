@@ -32,7 +32,7 @@ describe('CurrentSection', () => {
   it('en una pantalla de más adentro sigue la sección desde la que se llegó', async () => {
     expect(await go('/listas', '/listas/5', '/listas/5/editar')).toBe('/listas');
     expect(await go('/reservas', '/regalar/8', '/u/camila')).toBe('/reservas');
-    expect(await go('/solicitudes', '/regalar/8', '/perfil')).toBe('/avisos');
+    expect(await go('/avisos?ver=solicitudes', '/regalar/8', '/perfil')).toBe('/avisos');
   });
 
   it('al recargar sigue siendo la misma', async () => {
