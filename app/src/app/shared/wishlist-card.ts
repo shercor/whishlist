@@ -99,7 +99,7 @@ export class WishlistCard {
   readonly withVisibility = input(false);
   readonly highlighted = input(false);
 
-  protected readonly count = computed(() => this.wishlist().items_count ?? 0);
+  protected readonly count = computed(() => this.wishlist().gifts_count ?? 0);
   protected readonly giftCount = giftCount;
   protected readonly visibilityOf = visibilityOf;
 

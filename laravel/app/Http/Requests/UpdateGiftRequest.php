@@ -6,16 +6,18 @@ use App\Enums\ItemPriority;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateWishlistItemRequest extends FormRequest
+class UpdateGiftRequest extends FormRequest
 {
+    use ChoosesWishlists;
+
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * El producto no se cambia: si el regalo es otro, se borra el ítem y se
-     * agrega el nuevo. Cambiarlo por debajo confundiría a quien ya lo reservó.
+     * El producto no se cambia: si el regalo es otro, se borra y se agrega el
+     * nuevo. Cambiarlo por debajo confundiría a quien ya lo reservó.
      *
      * @return array<string, mixed>
      */
@@ -24,8 +26,8 @@ class UpdateWishlistItemRequest extends FormRequest
         return [
             'alias' => ['nullable', 'string', 'max:200'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'priority' => ['required', Rule::in(ItemPriority::labels())],
-            'position' => ['nullable', 'integer', 'min:0', 'max:65535'],
+            'priority' => ['sometimes', 'required', Rule::in(ItemPriority::labels())],
+            ...$this->wishlistRules(),
         ];
     }
 
@@ -37,7 +39,15 @@ class UpdateWishlistItemRequest extends FormRequest
         return [
             'priority' => 'prioridad',
             'notes' => 'notas',
-            'position' => 'posición',
+            ...$this->wishlistAttributes(),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return $this->wishlistMessages();
     }
 }

@@ -4,11 +4,13 @@ namespace App\Models;
 
 use App\Enums\AccessRequestStatus;
 use App\Enums\AccessSource;
+use App\Enums\ItemPriority;
 use App\Enums\WishlistVisibility;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -32,37 +34,50 @@ class Wishlist extends Model
         ];
     }
 
-    /**
-     * Al borrar una lista se lleva sus regalos.
-     *
-     * La migración declara `cascadeOnDelete`, pero eso solo vale para un
-     * borrado de verdad: acá el borrado es suave, la fila de la lista sigue
-     * existiendo y la base no tiene nada que cascadear. Sin esto, los regalos
-     * quedaban vivos apuntando a una lista que ya nadie ve, y todo lo que
-     * hiciera `$item->wishlist->...` reventaba con un nulo.
-     */
-    protected static function booted(): void
-    {
-        static::deleting(function (self $wishlist) {
-            if ($wishlist->isForceDeleting()) {
-                // Un borrado de verdad sí lo cascadea la base.
-                return;
-            }
-
-            // Uno por uno y no con un update masivo: cada regalo tiene que
-            // pasar por su propio hook, que es el que suelta las reservas.
-            $wishlist->items()->each(fn (WishlistItem $item) => $item->delete());
-        });
-    }
-
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function items(): HasMany
+    /**
+     * Sus regalos. Son de la persona y no de la lista: borrar la lista los deja
+     * en las demás, o sin lista, pero no los borra.
+     */
+    public function gifts(): BelongsToMany
     {
-        return $this->hasMany(WishlistItem::class);
+        return $this->belongsToMany(Gift::class)->withPivot('position');
+    }
+
+    /**
+     * Sus regalos en el orden de la lista: el que les tocó al entrar y, si
+     * empatan, primero lo que más quiere el dueño.
+     */
+    public function orderedGifts(): BelongsToMany
+    {
+        return $this->gifts()
+            ->orderByPivot('position')
+            ->orderByRaw('FIELD(gifts.priority, ?, ?, ?)', [
+                ItemPriority::HIGH->label(),
+                ItemPriority::MEDIUM->label(),
+                ItemPriority::LOW->label(),
+            ])
+            ->orderBy('gifts.id');
+    }
+
+    /**
+     * Suma un regalo al final de la lista. Si ya estaba, no cambia nada: ni se
+     * repite ni se mueve.
+     *
+     * `insertOrIgnore` y no comprobar antes: con dos toques seguidos, las dos
+     * comprobaciones dirían que no está.
+     */
+    public function addGift(Gift $gift): void
+    {
+        $this->gifts()->newPivotStatement()->insertOrIgnore([
+            'wishlist_id' => $this->id,
+            'gift_id' => $gift->id,
+            'position' => ($this->gifts()->max('position') ?? 0) + 1,
+        ]);
     }
 
     public function accesses(): HasMany

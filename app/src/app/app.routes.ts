@@ -51,7 +51,7 @@ export const routes: Routes = [
   {
     path: 'listas/:id/regalos/nuevo',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/items/item-form.page').then((m) => m.ItemFormPage),
+    loadComponent: () => import('./features/gifts/gift-form.page').then((m) => m.GiftFormPage),
   },
   {
     path: 'descubrir',

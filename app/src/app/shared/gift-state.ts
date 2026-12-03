@@ -1,4 +1,4 @@
-import { WishlistItem } from '../core/api/models';
+import { Gift } from '../core/api/models';
 
 export type GiftState = 'available' | 'mine' | 'taken' | 'received';
 
@@ -6,14 +6,14 @@ export type GiftState = 'available' | 'mine' | 'taken' | 'received';
  * Cómo ve un regalo quien va a regalar. Los mismos textos que GiftState en la API.
  * Recibido gana sobre reservado: si ya lo tiene, da igual quién lo hubiera tomado.
  */
-export function giftStateOf(item: WishlistItem): GiftState {
-  if (item.received) {
+export function giftStateOf(gift: Gift): GiftState {
+  if (gift.received) {
     return 'received';
   }
-  if (item.reserved_by_me) {
+  if (gift.reserved_by_me) {
     return 'mine';
   }
-  return item.is_reserved ? 'taken' : 'available';
+  return gift.is_reserved ? 'taken' : 'available';
 }
 
 /** Texto y colores del chip. Que esté tomado se dice; por quién, nunca. */

@@ -36,7 +36,7 @@ enum ReservationStatus
     /**
      * Solo una reserva viva bloquea el regalo para los demás. El resto son
      * historial: se conservan para poder decirle a alguien "esto lo reservaste
-     * tú y lo soltaste", sin que sigan ocupando el ítem.
+     * tú y lo soltaste", sin que sigan ocupando el regalo.
      */
     public function blocksItem(): bool
     {

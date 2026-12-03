@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { closeOutline, openOutline, starOutline } from 'ionicons/icons';
-import { WishlistItem } from '../../core/api/models';
+import { Gift } from '../../core/api/models';
 import { ReservationsService } from '../../core/api/reservations.service';
 import { errorMessage } from '../../core/http/api-error';
 import { formatPrice } from '../../shared/format';
@@ -23,19 +23,21 @@ export class GiftSheet {
   private readonly notify = inject(Notify);
   private readonly reserveGift = inject(ReserveGift);
 
-  readonly item = input.required<WishlistItem>();
-  /** Nombre público del dueño de la lista. */
+  readonly gift = input.required<Gift>();
+  /** Nombre público de quien lo quiere. */
   readonly ownerName = input.required<string>();
-  /** Si se abre fuera de la lista («Voy a regalar»), el id para ofrecer ir a verla. */
-  readonly wishlistId = input<number | null>(null);
-  readonly changed = output<WishlistItem>();
+  /** La lista por la que se llega al regalo: desde ella se reserva. null si ya no queda ninguna. */
+  readonly wishlistId = input.required<number | null>();
+  /** Si se abre fuera de la lista («Voy a regalar»), ofrece ir a verla. */
+  readonly withListLink = input(false);
+  readonly changed = output<Gift>();
   /** Lo que se ve quedó viejo (alguien se adelantó): hay que volver a pedir la lista. */
   readonly stale = output<void>();
   readonly closed = output<void>();
 
-  protected readonly state = computed(() => giftStateOf(this.item()));
+  protected readonly state = computed(() => giftStateOf(this.gift()));
   protected readonly stateInfo = computed(() => GIFT_STATES[this.state()]);
-  protected readonly priority = computed(() => priorityOf(this.item().priority));
+  protected readonly priority = computed(() => priorityOf(this.gift().priority));
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly formatPrice = formatPrice;
@@ -45,12 +47,16 @@ export class GiftSheet {
   }
 
   protected async reserve(): Promise<void> {
+    const wishlistId = this.wishlistId();
+    if (wishlistId === null) {
+      return;
+    }
     this.busy.set(true);
     this.error.set(null);
-    const result = await this.reserveGift.reserve(this.item(), this.ownerName());
+    const result = await this.reserveGift.reserve(this.gift(), wishlistId, this.ownerName());
     this.busy.set(false);
     if (result.ok) {
-      this.changed.emit(result.item);
+      this.changed.emit(result.gift);
       return;
     }
     this.error.set(result.message);
@@ -60,13 +66,13 @@ export class GiftSheet {
   }
 
   protected async release(): Promise<void> {
-    const id = this.item().my_reservation_id;
+    const id = this.gift().my_reservation_id;
     if (!id) {
       return;
     }
 
     const confirmed = await this.notify.confirm(
-      `¿Soltar «${this.item().name}»?`,
+      `¿Soltar «${this.gift().name}»?`,
       'Queda libre para que lo reserve otra persona.',
       'Soltar',
     );
@@ -79,7 +85,7 @@ export class GiftSheet {
     try {
       await this.api.release(id);
       this.changed.emit({
-        ...this.item(),
+        ...this.gift(),
         is_reserved: false,
         reserved_by_me: false,
         my_reservation_id: null,

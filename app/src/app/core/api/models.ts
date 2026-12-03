@@ -97,8 +97,8 @@ export interface Wishlist {
   visibility: WishlistVisibility;
   /** aaaa-mm-dd */
   event_date: string | null;
-  /** En los listados y en el detalle. Los regalos mismos se piden por página (WishlistsService.items). */
-  items_count?: number;
+  /** En los listados y en el detalle. Los regalos mismos se piden por página (WishlistsService.gifts). */
+  gifts_count?: number;
   owner?: User;
   is_mine: boolean;
   /** Solo para el dueño de una lista privada. */
@@ -128,25 +128,28 @@ export interface Product {
   liked_by_me?: boolean;
 }
 
-export type ItemPriority = 'baja' | 'media' | 'alta';
+export type GiftPriority = 'baja' | 'media' | 'alta';
 
 /**
- * Un regalo de una lista. `is_reserved` y `reserved_by_me` solo llegan a quien mira una lista
- * ajena: en la propia no vienen, y su ausencia significa «es tu lista», no «está libre».
+ * Un regalo. Es de la persona y puede estar en varias de sus listas, o en ninguna.
+ *
+ * `is_reserved` y `reserved_by_me` solo llegan a quien mira una lista ajena: en los míos no vienen,
+ * y su ausencia significa «es tuyo», no «está libre». `wishlists`, al revés, solo en los míos.
  */
-export interface WishlistItem {
+export interface Gift {
   id: number;
   /** El nombre que le dio el dueño, o el del producto si no le dio uno. */
   name: string;
   notes: string | null;
-  priority: ItemPriority;
-  position: number;
+  priority: GiftPriority;
   received: boolean;
   product?: Product;
   is_reserved?: boolean;
   reserved_by_me?: boolean;
   /** El id de mi reserva, para soltarla. Nunca el de la reserva de otra persona. */
   my_reservation_id?: number | null;
+  /** En qué listas está. Solo en mis regalos. */
+  wishlists?: Pick<Wishlist, 'id' | 'name'>[];
 }
 
 export type FollowStatus = 'pendiente' | 'aceptado';
@@ -167,19 +170,26 @@ export interface Reservation {
   note: string | null;
   /** Fecha y hora ISO en que se suelta sola. */
   expires_at: string | null;
-  item: WishlistItem;
-  /** La lista del regalo, con su dueño. */
-  wishlist?: Wishlist;
+  gift: Gift;
+  /** Para quién es. */
+  owner: User;
+  /**
+   * Una lista donde está el regalo y que todavía puedo ver. null si ya no alcanzo ninguna: la
+   * reserva se suelta sola dentro de la hora siguiente.
+   */
+  wishlist: Wishlist | null;
 }
 
-export interface ItemChanges {
-  alias: string | null;
-  notes: string | null;
-  priority: ItemPriority;
+/** Lo que no se manda queda como está; `wishlist_ids` deja el regalo en esas listas y en ninguna otra. */
+export interface GiftChanges {
+  alias?: string | null;
+  notes?: string | null;
+  priority?: GiftPriority;
+  wishlist_ids?: number[];
 }
 
 /** Un regalo nuevo: del catálogo (con `product_id`) o escrito a mano (con nombre y categoría). */
-export interface NewItem {
+export interface NewGift {
   product_id?: number;
   name?: string;
   category_id?: number;
@@ -190,7 +200,9 @@ export interface NewItem {
   share_with_catalog?: boolean;
   alias?: string | null;
   notes?: string | null;
-  priority: ItemPriority;
+  priority: GiftPriority;
+  /** En qué listas va. Sin ninguna, lo veo solo yo. */
+  wishlist_ids?: number[];
 }
 
 export interface WishlistInput {

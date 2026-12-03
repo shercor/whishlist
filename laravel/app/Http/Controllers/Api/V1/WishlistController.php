@@ -17,8 +17,8 @@ use Illuminate\Support\Str;
  * Listas de deseos.
  *
  * Un solo `show` sirve al dueño y a quien va a regalar. Los regalos no vienen
- * dentro: se piden paginados a `GET /wishlists/{id}/items`, donde el
- * `WishlistItemResource` decide qué campos ve cada uno. Partirlo en dos
+ * dentro: se piden paginados a `GET /wishlists/{id}/gifts`, donde el
+ * `GiftResource` decide qué campos ve cada uno. Partirlo en dos
  * endpoints obligaría al cliente a saber de antemano si la lista es suya, y
  * dejaría la regla de la sorpresa escrita en dos sitios.
  */
@@ -31,7 +31,7 @@ class WishlistController extends Controller
     {
         return WishlistResource::collection(
             $request->user()->wishlists()
-                ->withCount('items')
+                ->withCount('gifts')
                 ->orderBy('event_date')
                 ->latest()
                 ->paginate(20)
@@ -79,7 +79,7 @@ class WishlistController extends Controller
                 )
                 ->when($gente === 'others', fn ($query) => $query->whereNotIn('user_id', $sigo))
                 // Una lista vacía no tiene nada que regalar todavía.
-                ->has('items')
+                ->has('gifts')
                 ->when($termino !== '', function ($query) use ($termino) {
                     $parecido = '%'.addcslashes(ltrim($termino, '@'), '%_\\').'%';
                     $query->where(fn ($query) => $query
@@ -87,7 +87,7 @@ class WishlistController extends Controller
                         ->orWhereHas('user', fn ($query) => $query->where('username', 'like', $parecido)));
                 })
                 ->with('user')
-                ->withCount('items')
+                ->withCount('gifts')
                 ->orderByRaw(
                     'case when exists (select 1 from follows where follows.followed_id = wishlists.user_id'
                     .' and follows.follower_id = ? and follows.status = ?) then 0 else 1 end',
@@ -134,9 +134,9 @@ class WishlistController extends Controller
         }
 
         // Sin los regalos: una lista puede tener muchos, y vienen por página en
-        // `GET /wishlists/{id}/items`. Va la cuenta, para que el cliente sepa
+        // `GET /wishlists/{id}/gifts`. Va la cuenta, para que el cliente sepa
         // cuántos son antes de pedirlos.
-        $wishlist->loadCount('items');
+        $wishlist->loadCount('gifts');
         $wishlist->load('user');
 
         return response()->json(['data' => WishlistResource::make($wishlist)->resolve($request)]);
@@ -174,6 +174,9 @@ class WishlistController extends Controller
         return response()->json(['data' => WishlistResource::make($wishlist->fresh())->resolve($request)]);
     }
 
+    /**
+     * Borra la lista y no sus regalos: siguen en las demás, o sin ninguna.
+     */
     public function destroy(Wishlist $wishlist): JsonResponse
     {
         $this->authorize('delete', $wishlist);

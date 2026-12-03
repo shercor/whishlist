@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AccessRequestController;
 use App\Http\Controllers\Api\V1\AvatarController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\FollowController;
+use App\Http\Controllers\Api\V1\GiftController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductImageController;
@@ -15,7 +16,7 @@ use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\TokenController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WishlistController;
-use App\Http\Controllers\Api\V1\WishlistItemController;
+use App\Http\Controllers\Api\V1\WishlistGiftController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -74,17 +75,23 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // Deja anotado el acceso, que es lo que la abre después sin sesión.
         Route::post('shared/{token}', [WishlistController::class, 'openByLink'])->name('shared.open');
 
-        // Los regalos cuelgan de su lista para crearlos, y van en plano para
-        // editarlos: el id del regalo ya lo identifica sin ambigüedad.
-        // Los regalos de una lista vienen por página, aparte de la lista.
-        Route::get('wishlists/{wishlist}/items', [WishlistItemController::class, 'index'])->name('items.index');
-        Route::post('wishlists/{wishlist}/items', [WishlistItemController::class, 'store'])->name('items.store');
-        Route::patch('items/{item}', [WishlistItemController::class, 'update'])->name('items.update');
-        Route::delete('items/{item}', [WishlistItemController::class, 'destroy'])->name('items.destroy');
+        // --- Mis regalos ------------------------------------------------------
+        // El regalo es de la persona: se crea una vez y se pone en las listas que
+        // quiera, o en ninguna.
+        Route::get('gifts', [GiftController::class, 'index'])->name('gifts.index');
+        Route::post('gifts', [GiftController::class, 'store'])->name('gifts.store');
+        Route::patch('gifts/{gift}', [GiftController::class, 'update'])->name('gifts.update');
+        Route::delete('gifts/{gift}', [GiftController::class, 'destroy'])->name('gifts.destroy');
 
         // «Ya me llegó» como sub-recurso que se pone y se quita.
-        Route::put('items/{item}/receipt', [WishlistItemController::class, 'markReceived'])->name('items.receipt.store');
-        Route::delete('items/{item}/receipt', [WishlistItemController::class, 'unmarkReceived'])->name('items.receipt.destroy');
+        Route::put('gifts/{gift}/receipt', [GiftController::class, 'markReceived'])->name('gifts.receipt.store');
+        Route::delete('gifts/{gift}/receipt', [GiftController::class, 'unmarkReceived'])->name('gifts.receipt.destroy');
+
+        // Los regalos de una lista, por página y aparte de la lista. PUT y DELETE
+        // suman o sacan uno que ya existe, sin crearlo ni borrarlo.
+        Route::get('wishlists/{wishlist}/gifts', [WishlistGiftController::class, 'index'])->name('wishlists.gifts.index');
+        Route::put('wishlists/{wishlist}/gifts/{gift}', [WishlistGiftController::class, 'store'])->name('wishlists.gifts.store');
+        Route::delete('wishlists/{wishlist}/gifts/{gift}', [WishlistGiftController::class, 'destroy'])->name('wishlists.gifts.destroy');
 
         // --- Reservas ---------------------------------------------------------
         Route::get('reservations', [ReservationController::class, 'index'])->name('reservations.index');

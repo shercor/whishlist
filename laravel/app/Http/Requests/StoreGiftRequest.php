@@ -11,8 +11,10 @@ use Illuminate\Validation\Rule;
  * Agregar un regalo admite dos caminos: elegir algo del catálogo o escribirlo
  * a mano. Uno u otro, nunca los dos.
  */
-class StoreWishlistItemRequest extends FormRequest
+class StoreGiftRequest extends FormRequest
 {
+    use ChoosesWishlists;
+
     public function authorize(): bool
     {
         return true;
@@ -61,6 +63,9 @@ class StoreWishlistItemRequest extends FormRequest
             'alias' => ['nullable', 'string', 'max:200'],
             'notes' => ['nullable', 'string', 'max:500'],
             'priority' => ['required', Rule::in(ItemPriority::labels())],
+
+            // En qué listas va. Sin ninguna, queda guardado solo para su dueño.
+            ...$this->wishlistRules(),
         ];
     }
 
@@ -78,6 +83,7 @@ class StoreWishlistItemRequest extends FormRequest
             'notes' => 'notas',
             'image' => 'imagen',
             'share_with_catalog' => 'compartir con el catálogo',
+            ...$this->wishlistAttributes(),
         ];
     }
 
@@ -89,6 +95,7 @@ class StoreWishlistItemRequest extends FormRequest
         return [
             'name.required_without' => 'Elige algo del catálogo o escribe el nombre del regalo.',
             'category_id.required_without' => 'Elige una categoría para el regalo que escribiste.',
+            ...$this->wishlistMessages(),
         ];
     }
 

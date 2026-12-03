@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Enums\WishlistVisibility;
+use App\Models\Gift;
 use App\Models\User;
 use App\Models\Wishlist;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -32,6 +33,14 @@ class WishlistFactory extends Factory
             'share_token' => WishlistVisibility::PRIVATE->needsShareToken() ? Str::random(32) : null,
             'event_date' => null,
         ];
+    }
+
+    /**
+     * Con regalos dentro, de su mismo dueño.
+     */
+    public function withGifts(int $cuantos = 1): static
+    {
+        return $this->afterCreating(fn (Wishlist $wishlist) => Gift::factory()->count($cuantos)->in($wishlist)->create());
     }
 
     /**

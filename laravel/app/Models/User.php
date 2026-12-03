@@ -132,7 +132,7 @@ class User extends Authenticatable
     public function visibleWishlistsFor(User $viewer): Collection
     {
         return $this->wishlists()
-            ->withCount('items')
+            ->withCount('gifts')
             ->latest()
             ->get()
             ->filter(fn (Wishlist $wishlist) => $viewer->can('view', $wishlist))
@@ -269,6 +269,14 @@ class User extends Authenticatable
             Rule::notIn(self::USERNAMES_RESERVADOS),
             Rule::unique('users', 'username')->ignore($ignorar),
         ];
+    }
+
+    /**
+     * Lo que esta persona quiere que le regalen, esté o no en alguna lista.
+     */
+    public function gifts(): HasMany
+    {
+        return $this->hasMany(Gift::class);
     }
 
     /**

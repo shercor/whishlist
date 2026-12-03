@@ -68,7 +68,7 @@ Y para comprobar que el spec no se quedó atrás del código:
 make api-docs-check  # falla si sobra o falta alguna ruta
 ```
 
-**Lee la descripción de `WishlistItem` antes de escribir un cliente.** Un regalo
+**Lee la descripción de `Gift` antes de escribir un cliente.** Un regalo
 sale con **dos formas distintas** según quién pregunta: al dueño le faltan las
 claves `is_reserved` y `reserved_by_me` —no vienen en `false`, no existen—,
 porque es él justamente quien no debe enterarse. Un cliente que interprete su
@@ -166,9 +166,12 @@ levantarlo. `make env` colapsa esos dos ajustes en uno.
 categories ──< products >── product_tag ──> tags
                   │  └──< product_likes ──> users
                   │
-wishlists ──< wishlist_items ──< reservations ──> users
-    │                                  │
-    └──< wishlist_accesses ──> users   └─ (quién reserva: oculto al dueño)
+users ──< gifts ──< reservations ──> users
+            │              └─ (quién reserva: oculto al dueño)
+            │
+       gift_wishlist       (en qué listas está cada regalo)
+            │
+users ──< wishlists ──< wishlist_accesses ──> users
 
 users >──< follows ──> users        (quién sigue a quién)
 ```
@@ -180,7 +183,8 @@ users >──< follows ──> users        (quién sigue a quién)
 | `products`           | Catálogo. `is_public` separa lo curado de lo que escribe un usuario a mano. |
 | `product_tag`        | Pivote. Clave primaria compuesta, sin duplicados posibles.    |
 | `wishlists`          | Las listas. `visibility` + `share_token` para el enlace.      |
-| `wishlist_items`     | Un producto dentro de una lista. `received_at` = "ya me llegó". |
+| `gifts`              | Algo que una persona quiere. Es suyo y no de una lista. `received_at` = "ya me llegó". |
+| `gift_wishlist`      | En qué listas está cada regalo, y en qué lugar de cada una. Puede ser ninguna. |
 | `wishlist_accesses`  | Quién entró a una lista privada y **por dónde** (`source`).   |
 | `reservations`       | Quién reservó qué. **Tabla aparte a propósito.**              |
 | `follows`            | Quién sigue a quién. Acota a quién se le puede dar una lista privada. |
@@ -189,20 +193,21 @@ users >──< follows ──> users        (quién sigue a quién)
 ### Las tres decisiones que sostienen el dominio
 
 **1. Las reservas viven en su propia tabla.** Si el dato de quién reservó
-estuviera en `wishlist_items`, el dueño lo traería sin querer en cualquier
+estuviera en `gifts`, el dueño lo traería sin querer en cualquier
 consulta de su propia lista y se acabaría la sorpresa. Separado, llegar a esa
 información obliga a un join explícito, que nadie hace por accidente.
 
 **2. Un solo regalo reservado a la vez, garantizado por la base.** La columna
 `active_flag` vale `1` mientras la reserva está viva y `NULL` cuando termina.
 Como MariaDB no considera iguales dos `NULL` en un índice único, el índice
-`reservations_one_active_per_item` deja convivir todo el historial de un ítem
+`reservations_one_active_per_gift` deja convivir todo el historial de un regalo
 con, como máximo, una reserva activa. No depende de que la aplicación se
 acuerde de validar, ni de que dos personas no hagan clic a la vez.
 
-**3. Un ítem equivale a una unidad.** Por eso `wishlist_items` no tiene índice
-único sobre `(wishlist_id, product_id)`: repetir el mismo producto es cómo se
-piden tres tazas.
+**3. Un regalo equivale a una unidad.** Por eso `gifts` no tiene índice único
+sobre `(user_id, product_id)`: repetir el mismo producto es cómo se piden tres
+tazas. Es distinto de tener el mismo regalo en tres listas: ahí es una sola taza,
+y si alguien la reserva desde una, aparece reservada en las tres.
 
 ### Datos que siembra `make seed`
 
@@ -210,8 +215,8 @@ Referencia (todos los entornos): 12 categorías, 36 tags, 25 productos de
 catálogo y el usuario administrador.
 
 Demo (solo en `local` y `testing`): cuatro usuarios —`@ana`, `@bruno`,
-`@camila`, `@diego`—, cinco listas cubriendo las dos visibilidades, ítems
-disponibles, reservados y ya recibidos, solicitudes de acceso en cada estado,
+`@camila`, `@diego`—, cinco listas cubriendo las dos visibilidades, regalos
+disponibles, reservados y ya recibidos, uno en dos listas y uno en ninguna, solicitudes de acceso en cada estado,
 un producto privado y una reserva vencida. La contraseña de todos es
 `password`, y se entra con el correo.
 

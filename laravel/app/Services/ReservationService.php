@@ -3,16 +3,17 @@
 namespace App\Services;
 
 use App\Enums\ReservationStatus;
+use App\Models\Gift;
 use App\Models\Reservation;
 use App\Models\User;
-use App\Models\WishlistItem;
+use App\Models\Wishlist;
 use App\Notifications\ReservationExpiring;
 use App\Notifications\ReservationReleased;
 use Illuminate\Database\QueryException;
 
 /**
  * Reservar y soltar regalos. Existe para tener un solo lugar donde se maneje
- * el choque de dos personas reservando a la vez: la policy mira si el ítem
+ * el choque de dos personas reservando a la vez: la policy mira si el regalo
  * está libre, pero entre esa mirada y el insert cabe otra reserva. Quien
  * decide es la base, y acá se traduce su error a algo que se le pueda decir
  * al usuario.
@@ -28,11 +29,12 @@ class ReservationService
     /**
      * Devuelve la reserva creada, o null si alguien se adelantó.
      */
-    public function reserve(WishlistItem $item, User $user, ?string $note = null): ?Reservation
+    public function reserve(Gift $gift, Wishlist $wishlist, User $user, ?string $note = null): ?Reservation
     {
         try {
             return Reservation::create([
-                'wishlist_item_id' => $item->id,
+                'gift_id' => $gift->id,
+                'wishlist_id' => $wishlist->id,
                 'user_id' => $user->id,
                 'status' => ReservationStatus::ACTIVE->label(),
                 'active_flag' => 1,
@@ -48,6 +50,31 @@ class ReservationService
 
             throw $e;
         }
+    }
+
+    /**
+     * Respuestas ya dadas por la policy en esta pasada: la misma persona suele
+     * tener reservados varios regalos de la misma lista, y cada pregunta cuesta
+     * dos consultas.
+     *
+     * @var array<string, bool>
+     */
+    private array $veredictos = [];
+
+    /**
+     * Una lista que quien reservó todavía puede ver y donde está el regalo, o null
+     * si no queda ninguna. Es lo que decide si la reserva sigue en pie.
+     *
+     * Manda la lista desde la que reservó; si ya no sirve, cualquier otra. Le
+     * pregunta a la misma policy que abre las listas, así que la regla vive en un
+     * solo lugar.
+     */
+    public function reachableWishlist(Reservation $reservation): ?Wishlist
+    {
+        return $reservation->gift->wishlists
+            ->sortByDesc(fn (Wishlist $wishlist) => $wishlist->id === $reservation->wishlist_id)
+            ->first(fn (Wishlist $wishlist) => $this->veredictos["{$reservation->user_id}:{$wishlist->id}"]
+                ??= $reservation->user->can('view', $wishlist));
     }
 
     public function release(Reservation $reservation, ReservationStatus $status = ReservationStatus::CANCELLED): void
@@ -70,24 +97,21 @@ class ReservationService
     public function warnExpiring(): int
     {
         $avisadas = 0;
+        $this->veredictos = [];
 
         $porAvisar = Reservation::expiringSoon(self::DIAS_DE_AVISO)
-            // Sin el regalo no hay nada que decir: el aviso nombra el regalo y
-            // a quién es, así que sobre una reserva huérfana la notificación
-            // revienta contra un nulo. Y lo hace **dentro del worker**, donde
-            // no lo ve nadie: la petición que la encoló termina bien.
-            ->whereHas('wishlistItem.wishlist')
-            ->with(['user', 'wishlistItem.wishlist.user']);
+            // Sin el regalo no hay nada que decir: el aviso nombra el regalo y a
+            // quién es. Sobre una reserva huérfana fallaría **dentro del worker**,
+            // donde no lo ve nadie: la petición que la encoló termina bien.
+            ->whereHas('gift')
+            ->with(['user', 'gift.user', 'gift.wishlists.user']);
 
         foreach ($porAvisar->lazy() as $reservation) {
-            // Quien ya no alcanza la lista no tiene nada que hacer con un «te
-            // quedan 3 días»: el barrido de fuera de alcance está a punto de
-            // soltarle la reserva. Antes esto dependía de que el barrido
-            // corriera primero, y los dos comandos están programados a la
-            // misma hora —el orden lo decidía el orden de registro en
-            // `routes/console.php`, que es un hilo muy fino del que colgar un
-            // mensaje equivocado—.
-            if (! $reservation->user->can('view', $reservation->wishlistItem->wishlist)) {
+            // A quien ya no alcanza el regalo no le sirve un «te quedan 3 días»: el
+            // barrido de fuera de alcance está a punto de soltarle la reserva. Los
+            // dos comandos están programados a la misma hora, así que no se puede
+            // contar con que el barrido haya corrido antes.
+            if (! $this->reachableWishlist($reservation)) {
                 continue;
             }
 
@@ -105,74 +129,52 @@ class ReservationService
     }
 
     /**
-     * Suelta las reservas de quien ya no puede ver la lista donde está el
-     * regalo. Devuelve cuántas soltó.
+     * Suelta las reservas de quien ya no puede ver el regalo en ninguna lista.
+     * Devuelve cuántas soltó.
      *
-     * **Por qué barre en vez de engancharse a cada acción.** Se pierde el
-     * acceso por varios caminos —dejar de seguir, que te echen de seguidores,
-     * rechazar un seguimiento, revocar un acceso— y por dos más que no tocan ninguna fila de seguimiento ni de acceso: que
-     * el dueño vuelva privada una lista pública, o que cierre su perfil.
-     * Enganchar cada sitio es cómo se olvida el siguiente.
+     * **Por qué barre en vez de engancharse a cada acción.** El regalo se deja de
+     * alcanzar por muchos caminos: dejar de seguir, que te echen de seguidores,
+     * que te quiten el acceso; y otros que no tocan ninguna fila de seguimiento ni
+     * de acceso: que el dueño vuelva privada la lista, cierre su perfil, borre la
+     * lista o saque el regalo de ella. Enganchar cada sitio es cómo se olvida el
+     * siguiente.
      *
-     * Pregunta a la misma policy que decide si la lista se abre, así que la
-     * regla vive en un solo lugar y sigue valiendo cuando la policy cambie.
-     * Una reserva viva es un puñado de filas: preguntar por cada una sale
-     * barato, igual que en `visibleWishlistsFor`.
+     * Que pase hasta una hora también le da tiempo al dueño de corregirse: si saca
+     * el regalo de una lista y lo pone en otra que esa persona ve, la reserva
+     * sigue en pie y nadie se entera de nada.
      */
     public function releaseUnreachable(): int
     {
         $soltadas = 0;
-
-        // Una misma persona suele tener varios regalos reservados de la misma
-        // lista. La respuesta de la policy es la misma para todos, y cuesta
-        // dos consultas cada vez: se pregunta una y se recuerda.
-        $veredictos = [];
+        $this->veredictos = [];
 
         $vivas = Reservation::query()
             ->whereNotNull('active_flag')
-            // `withTrashed` a propósito: antes esto era un `whereHas` que
-            // **descartaba** las reservas colgando de un regalo o una lista
-            // borrados, que es justo al revés de lo que hace falta. Los hooks
-            // de borrado las sueltan, pero un borrado que no pase por el
-            // modelo —un update masivo, SQL a mano— deja la reserva viva
-            // bloqueando un ítem que ya nadie puede ver, y ningún barrido
-            // volvía a mirarla. Hizo falta una migración de una vez
-            // (`release_orphaned_reservations`) para limpiar las que ya había;
-            // esto evita necesitar la siguiente.
+            // `withTrashed` a propósito: un `whereHas` **descartaría** las reservas
+            // de un regalo borrado, que es justo al revés de lo que hace falta. El
+            // hook de borrado las suelta, pero un borrado que no pase por el
+            // modelo —un update masivo, SQL a mano— dejaría la reserva viva y
+            // ningún barrido volvería a mirarla.
             ->with([
                 'user',
-                'wishlistItem' => fn ($query) => $query->withTrashed(),
-                'wishlistItem.wishlist' => fn ($query) => $query->withTrashed(),
-                'wishlistItem.wishlist.user',
+                'gift' => fn ($query) => $query->withTrashed(),
+                'gift.wishlists.user',
             ])
             // `lazy()` y no `cursor()`: cursor() ignora el `with()` de arriba y
-            // vuelve a la base por cada relación de cada reserva. Se veía como
-            // seis consultas por reserva, en un comando que corre cada hora.
+            // vuelve a la base por cada relación de cada reserva.
             ->lazy();
 
         foreach ($vivas as $reservation) {
-            $item = $reservation->wishlistItem;
-            $wishlist = $item?->wishlist;
-
-            $huerfana = ! $reservation->user
-                || ! $item || $item->trashed()
-                || ! $wishlist || $wishlist->trashed();
-
-            if ($huerfana) {
-                // En silencio, igual que los hooks de borrado: el aviso nombra
-                // el regalo y a quién es, y aquí no hay ninguna de las dos
-                // cosas que nombrar.
+            if (! $reservation->user || ! $reservation->gift || $reservation->gift->trashed()) {
+                // En silencio, igual que el hook de borrado: el aviso nombra el
+                // regalo, y aquí no hay regalo que nombrar.
                 $reservation->release(ReservationStatus::CANCELLED);
                 $soltadas++;
 
                 continue;
             }
 
-            $clave = $reservation->user_id.':'.$wishlist->id;
-
-            $alcanza = $veredictos[$clave] ??= $reservation->user->can('view', $wishlist);
-
-            if ($alcanza) {
+            if ($this->reachableWishlist($reservation)) {
                 continue;
             }
 

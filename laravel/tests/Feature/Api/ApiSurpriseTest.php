@@ -3,11 +3,11 @@
 namespace Tests\Feature\Api;
 
 use App\Enums\WishlistVisibility;
-use App\Http\Resources\WishlistItemResource;
+use App\Http\Resources\GiftResource;
+use App\Models\Gift;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
-use App\Models\WishlistItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -25,7 +25,7 @@ class ApiSurpriseTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * @return array{0: User, 1: User, 2: Wishlist, 3: WishlistItem, 4: Reservation}
+     * @return array{0: User, 1: User, 2: Wishlist, 3: Gift, 4: Reservation}
      */
     private function listaReservada(): array
     {
@@ -40,14 +40,14 @@ class ApiSurpriseTest extends TestCase
             ->visibility(WishlistVisibility::PUBLIC)
             ->create(['user_id' => $duenio->id]);
 
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
         $reserva = Reservation::factory()
-            ->for($item, 'wishlistItem')
+            ->for($gift)
             ->for($regalador)
             ->create(['note' => 'Se lo llevo el sábado']);
 
-        return [$duenio, $regalador, $lista, $item, $reserva];
+        return [$duenio, $regalador, $lista, $gift, $reserva];
     }
 
     public function test_the_owner_gets_no_reservation_field_at_all(): void
@@ -56,7 +56,7 @@ class ApiSurpriseTest extends TestCase
 
         Sanctum::actingAs($duenio);
 
-        $regalo = $this->getJson(route('api.v1.items.index', $lista))
+        $regalo = $this->getJson(route('api.v1.wishlists.gifts.index', $lista))
             ->assertOk()
             ->json('data.0');
 
@@ -74,7 +74,7 @@ class ApiSurpriseTest extends TestCase
 
         // La lista y sus regalos llegan por dos endpoints: ninguno puede traerlo.
         $crudo = $this->getJson(route('api.v1.wishlists.show', $lista))->assertOk()->content()
-            .$this->getJson(route('api.v1.items.index', $lista))->assertOk()->content();
+            .$this->getJson(route('api.v1.wishlists.gifts.index', $lista))->assertOk()->content();
 
         foreach (['Ana Rojas', 'anarojas_7', 'Se lo llevo el sábado', 'reservation'] as $rastro) {
             $this->assertStringNotContainsString($rastro, $crudo, "«{$rastro}» viajó al dueño.");
@@ -87,7 +87,7 @@ class ApiSurpriseTest extends TestCase
 
         Sanctum::actingAs(User::factory()->create());
 
-        $respuesta = $this->getJson(route('api.v1.items.index', $lista))->assertOk();
+        $respuesta = $this->getJson(route('api.v1.wishlists.gifts.index', $lista))->assertOk();
         $regalo = $respuesta->json('data.0');
 
         $this->assertTrue($regalo['is_reserved']);
@@ -100,13 +100,36 @@ class ApiSurpriseTest extends TestCase
         $this->assertStringNotContainsString('Se lo llevo el sábado', $crudo);
     }
 
+    /**
+     * En qué otras listas está el regalo es cosa de su dueño: podrían ser
+     * privadas, y hasta el nombre de una cuenta algo.
+     */
+    public function test_a_visitor_never_learns_in_which_other_lists_the_gift_is(): void
+    {
+        [$duenio, , $lista, $gift] = $this->listaReservada();
+
+        $secreta = Wishlist::factory()
+            ->visibility(WishlistVisibility::PRIVATE)
+            ->create(['user_id' => $duenio->id, 'name' => 'Nos casamos']);
+        $secreta->addGift($gift);
+
+        $url = route('api.v1.wishlists.gifts.index', $lista);
+
+        Sanctum::actingAs(User::factory()->create());
+        $respuesta = $this->getJson($url)->assertOk()->assertJsonMissingPath('data.0.wishlists');
+        $this->assertStringNotContainsString('Nos casamos', $respuesta->content());
+
+        Sanctum::actingAs($duenio);
+        $this->getJson($url)->assertOk()->assertJsonCount(2, 'data.0.wishlists');
+    }
+
     public function test_the_person_who_reserved_it_knows_it_is_theirs(): void
     {
         [, $regalador, $lista] = $this->listaReservada();
 
         Sanctum::actingAs($regalador);
 
-        $regalo = $this->getJson(route('api.v1.items.index', $lista))
+        $regalo = $this->getJson(route('api.v1.wishlists.gifts.index', $lista))
             ->assertOk()
             ->json('data.0');
 
@@ -120,28 +143,28 @@ class ApiSurpriseTest extends TestCase
      */
     public function test_the_resource_hides_reservations_by_itself(): void
     {
-        [$duenio, , , $item] = $this->listaReservada();
+        [$duenio, , , $gift] = $this->listaReservada();
 
         Sanctum::actingAs($duenio);
 
-        $serializado = WishlistItemResource::make($item)->resolve(request());
+        $serializado = GiftResource::make($gift)->resolve(request());
 
         $this->assertArrayNotHasKey('is_reserved', $serializado);
     }
 
     /**
-     * Y si no puede saber de quién es la lista, esconde. Es la dirección segura
+     * Y si no puede saber de quién es el regalo, esconde. Es la dirección segura
      * del error: mostrar de menos se arregla, filtrar no se deshace.
      */
-    public function test_an_item_with_no_reachable_owner_hides_reservations(): void
+    public function test_a_gift_with_no_known_owner_hides_reservations(): void
     {
-        [, , , $item] = $this->listaReservada();
+        [, , , $gift] = $this->listaReservada();
 
-        $item->setRelation('wishlist', null);
+        $gift->user_id = null;
 
         Sanctum::actingAs(User::factory()->create());
 
-        $serializado = WishlistItemResource::make($item)->resolve(request());
+        $serializado = GiftResource::make($gift)->resolve(request());
 
         $this->assertArrayNotHasKey('is_reserved', $serializado);
     }

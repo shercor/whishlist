@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\WishlistVisibility;
+use App\Models\Gift;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
-use App\Models\WishlistItem;
 use App\Notifications\AccessRequested;
 use App\Notifications\ReservationExpiring;
 use App\Services\ReservationService;
@@ -54,10 +54,10 @@ class NotificationTest extends TestCase
             ->visibility(WishlistVisibility::PUBLIC)
             ->create(['user_id' => $duenio->id]);
 
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
         $reserva = Reservation::factory()
-            ->for($item, 'wishlistItem')
+            ->for($gift)
             ->for($regalador)
             ->create($atributos);
 

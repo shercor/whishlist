@@ -8,21 +8,32 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class WishlistItem extends Model
+/**
+ * Algo que una persona quiere que le regalen.
+ *
+ * El regalo es de la persona y no de una lista: se crea una vez y puede estar en
+ * varias de sus listas, o en ninguna. Su nombre, sus notas, su prioridad y si ya
+ * llegó son los mismos en todas. La reserva también es del regalo: quien lo
+ * reserva desde una lista lo deja reservado en todas.
+ *
+ * Quién puede verlo lo deciden las listas donde está. Uno sin lista lo ve solo su
+ * dueño.
+ */
+class Gift extends Model
 {
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'wishlist_id',
+        'user_id',
         'product_id',
         'alias',
         'notes',
         'priority',
-        'position',
         'received_at',
     ];
 
@@ -30,30 +41,25 @@ class WishlistItem extends Model
     {
         return [
             'received_at' => 'datetime',
-            'position' => 'integer',
         ];
     }
 
     /**
      * Al borrar un regalo se sueltan sus reservas.
      *
-     * Mismo motivo que en Wishlist: el borrado es suave, así que el
-     * `cascadeOnDelete` de la migración no se dispara y la reserva quedaba
-     * viva apuntando a un regalo que ya no existe. Quien lo había reservado
-     * se encontraba con «Voy a regalar» roto y sin forma de arreglarlo, ni
-     * siquiera soltando la reserva, porque la pantalla no llegaba a cargar.
-     *
-     * Se sueltan como canceladas: nadie va a regalar algo que ya no está en
-     * ninguna lista.
+     * El borrado es suave, así que el `cascadeOnDelete` de la migración no se
+     * dispara y la reserva quedaría viva apuntando a un regalo que ya no
+     * existe. Se sueltan como canceladas: nadie va a regalar algo que su dueño
+     * borró.
      */
     protected static function booted(): void
     {
-        static::deleting(function (self $item) {
-            if ($item->isForceDeleting()) {
+        static::deleting(function (self $gift) {
+            if ($gift->isForceDeleting()) {
                 return;
             }
 
-            $item->releaseActiveReservation(ReservationStatus::CANCELLED);
+            $gift->releaseActiveReservation(ReservationStatus::CANCELLED);
         });
     }
 
@@ -61,7 +67,7 @@ class WishlistItem extends Model
      * Suelta la reserva viva de este regalo, si la hay.
      *
      * Devuelve si había alguna. No dice quién la tenía —ni podría—: esto lo
-     * llama el dueño de la lista sin enterarse de nada.
+     * llama el dueño del regalo sin enterarse de nada.
      */
     public function releaseActiveReservation(ReservationStatus $status): bool
     {
@@ -70,9 +76,36 @@ class WishlistItem extends Model
         return $reserva?->release($status) ?? false;
     }
 
-    public function wishlist(): BelongsTo
+    /** Quien lo quiere. */
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(Wishlist::class);
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Las listas donde está, siempre de su mismo dueño. Las borradas no salen.
+     *
+     * OJO: nunca en una respuesta para otra persona. Quien mira una lista no tiene
+     * por qué saber en qué otras está el regalo, y menos si son privadas.
+     */
+    public function wishlists(): BelongsToMany
+    {
+        return $this->belongsToMany(Wishlist::class);
+    }
+
+    /**
+     * Deja el regalo en estas listas y en ninguna otra. En las nuevas entra al
+     * final; en las que ya estaba conserva su lugar.
+     *
+     * @param  array<int, int>  $wishlistIds
+     */
+    public function moveToWishlists(array $wishlistIds): void
+    {
+        $this->wishlists()->detach(
+            $this->wishlists()->whereKeyNot($wishlistIds)->pluck('wishlists.id')
+        );
+
+        Wishlist::findMany($wishlistIds)->each->addGift($this);
     }
 
     public function product(): BelongsTo
@@ -82,7 +115,7 @@ class WishlistItem extends Model
 
     /**
      * OJO: nunca cargar esta relación en una respuesta que vaya a ver el dueño
-     * de la lista. Toda la sorpresa depende de eso.
+     * del regalo. Toda la sorpresa depende de eso.
      */
     public function reservations(): HasMany
     {
@@ -103,8 +136,7 @@ class WishlistItem extends Model
     }
 
     /**
-     * Cómo se muestra el ítem: el alias del dueño manda sobre el nombre del
-     * catálogo.
+     * Cómo se muestra: el alias del dueño manda sobre el nombre del catálogo.
      */
     public function displayName(): string
     {
@@ -133,20 +165,6 @@ class WishlistItem extends Model
     public function scopeReceived(Builder $query): Builder
     {
         return $query->whereNotNull('received_at');
-    }
-
-    /**
-     * Orden natural de una lista: primero lo manualmente ordenado, luego lo
-     * que más quiere el dueño.
-     */
-    public function scopeOrdered(Builder $query): Builder
-    {
-        return $query->orderBy('position')
-            ->orderByRaw('FIELD(priority, ?, ?, ?)', [
-                ItemPriority::HIGH->label(),
-                ItemPriority::MEDIUM->label(),
-                ItemPriority::LOW->label(),
-            ]);
     }
 
     /**

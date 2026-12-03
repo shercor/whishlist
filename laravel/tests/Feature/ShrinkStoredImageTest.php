@@ -166,7 +166,8 @@ class ShrinkStoredImageTest extends TestCase
             ->visibility(WishlistVisibility::PUBLIC)
             ->create(['user_id' => $duenio->id]);
 
-        $this->actingAs($duenio, 'sanctum')->post(route('api.v1.items.store', $lista), [
+        $this->actingAs($duenio, 'sanctum')->post(route('api.v1.gifts.store'), [
+            'wishlist_ids' => [$lista->id],
             'name' => 'Una tetera',
             'category_id' => Category::factory()->create()->id,
             'priority' => ItemPriority::MEDIUM->label(),

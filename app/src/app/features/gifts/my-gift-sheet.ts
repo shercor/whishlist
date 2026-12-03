@@ -3,8 +3,8 @@ import { IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmarkCircleOutline, closeOutline, imageOutline, openOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/api/catalog.service';
-import { ItemPriority, Product, WishlistItem } from '../../core/api/models';
-import { ItemsService } from '../../core/api/items.service';
+import { GiftPriority, Product, Gift } from '../../core/api/models';
+import { GiftsService } from '../../core/api/gifts.service';
 import { errorMessage } from '../../core/http/api-error';
 import { formatPrice } from '../../shared/format';
 import { Notify } from '../../shared/notify';
@@ -15,27 +15,27 @@ import { PRIORITIES, priorityOf } from '../../shared/priority';
  * marcarlo como recibido o quitarlo. Nada aquí habla de reservas: es lo que protege la sorpresa.
  */
 @Component({
-  selector: 'app-item-sheet',
+  selector: 'app-my-gift-sheet',
   imports: [IonButton, IonIcon, IonSpinner],
-  templateUrl: './item-sheet.html',
+  templateUrl: './my-gift-sheet.html',
 })
-export class ItemSheet {
-  private readonly api = inject(ItemsService);
+export class MyGiftSheet {
+  private readonly api = inject(GiftsService);
   private readonly notify = inject(Notify);
   private readonly catalog = inject(CatalogService);
 
-  readonly item = input.required<WishlistItem>();
-  readonly changed = output<WishlistItem>();
+  readonly gift = input.required<Gift>();
+  readonly changed = output<Gift>();
   readonly removed = output<number>();
   readonly closed = output<void>();
 
   /** Vacío si usa el nombre del producto, igual que en la web. */
   protected readonly alias = linkedSignal(() => {
-    const item = this.item();
-    return item.name !== item.product?.name ? item.name : '';
+    const gift = this.gift();
+    return gift.name !== gift.product?.name ? gift.name : '';
   });
-  protected readonly notes = linkedSignal(() => this.item().notes ?? '');
-  protected readonly priority = linkedSignal<ItemPriority>(() => this.item().priority);
+  protected readonly notes = linkedSignal(() => this.gift().notes ?? '');
+  protected readonly priority = linkedSignal<GiftPriority>(() => this.gift().priority);
 
   protected readonly busy = signal(false);
   /** Aparte de busy: subir una foto no debería bloquear el formulario de al lado. */
@@ -52,26 +52,26 @@ export class ItemSheet {
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
     await this.run(async () => {
-      const item = await this.api.update(this.item().id, {
+      const gift = await this.api.update(this.gift().id, {
         alias: this.alias().trim() || null,
         notes: this.notes().trim() || null,
         priority: this.priority(),
       });
-      this.changed.emit(item);
+      this.changed.emit(gift);
       await this.notify.toast('Regalo guardado.');
     });
   }
 
   protected async toggleReceived(): Promise<void> {
     await this.run(async () => {
-      const item = await this.api.setReceived(this.item().id, !this.item().received);
-      this.changed.emit(item);
+      const gift = await this.api.setReceived(this.gift().id, !this.gift().received);
+      this.changed.emit(gift);
     });
   }
 
   protected async remove(): Promise<void> {
     const confirmed = await this.notify.confirm(
-      `¿Quitar «${this.item().name}» de la lista?`,
+      `¿Quitar «${this.gift().name}» de la lista?`,
       '',
       'Quitar',
     );
@@ -80,8 +80,8 @@ export class ItemSheet {
     }
 
     await this.run(async () => {
-      await this.api.remove(this.item().id);
-      this.removed.emit(this.item().id);
+      await this.api.remove(this.gift().id);
+      this.removed.emit(this.gift().id);
       await this.notify.toast('Regalo quitado de la lista.');
     });
   }
@@ -91,7 +91,7 @@ export class ItemSheet {
     const file = input.files?.[0];
     // Vaciado: así elegir de nuevo el mismo archivo vuelve a disparar (change).
     input.value = '';
-    const product = this.item().product;
+    const product = this.gift().product;
     if (!file || !product) {
       return;
     }
@@ -99,7 +99,7 @@ export class ItemSheet {
   }
 
   protected async removePhoto(): Promise<void> {
-    const product = this.item().product;
+    const product = this.gift().product;
     if (!product) {
       return;
     }
@@ -114,7 +114,7 @@ export class ItemSheet {
     this.photoBusy.set(true);
     try {
       const product = await action();
-      this.changed.emit({ ...this.item(), product: { ...this.item().product, ...product } });
+      this.changed.emit({ ...this.gift(), product: { ...this.gift().product, ...product } });
       await this.notify.toast(done);
     } catch (error) {
       await this.notify.toast(errorMessage(error, 'No se pudo cambiar la foto.'));

@@ -13,7 +13,8 @@ class Reservation extends Model
     use HasFactory;
 
     protected $fillable = [
-        'wishlist_item_id',
+        'gift_id',
+        'wishlist_id',
         'user_id',
         'status',
         'expires_at',
@@ -33,14 +34,13 @@ class Reservation extends Model
         ];
     }
 
-    public function wishlistItem(): BelongsTo
+    public function gift(): BelongsTo
     {
-        return $this->belongsTo(WishlistItem::class);
+        return $this->belongsTo(Gift::class);
     }
 
     /**
-     * Quien reservó el regalo. Este dato jamás debe llegar al dueño de la
-     * lista a la que pertenece el ítem.
+     * Quien reservó el regalo. Este dato jamás debe llegar al dueño del regalo.
      */
     public function user(): BelongsTo
     {
@@ -91,7 +91,7 @@ class Reservation extends Model
 
     /**
      * Marca la reserva como terminada. Soltar active_flag es lo que libera el
-     * ítem: el índice único deja de bloquear una reserva nueva.
+     * regalo: el índice único deja de bloquear una reserva nueva.
      */
     public function release(ReservationStatus $status): bool
     {

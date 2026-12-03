@@ -6,11 +6,11 @@ use App\Enums\AccessRequestStatus;
 use App\Enums\AccessSource;
 use App\Enums\WishlistVisibility;
 use App\Models\Follow;
+use App\Models\Gift;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\WishlistAccess;
-use App\Models\WishlistItem;
 use App\Services\ReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -109,20 +109,21 @@ class AuditFlowTest extends TestCase
     public function test_marking_received_can_be_undone(): void
     {
         $duenio = User::factory()->create();
-        $item = WishlistItem::factory()->for(
+        $gift = Gift::factory()->in(
             Wishlist::factory()->create(['user_id' => $duenio->id])
         )->create();
 
-        $this->actingAs($duenio, 'sanctum')->putJson(route('api.v1.items.receipt.store', $item));
-        $this->assertNotNull($item->fresh()->received_at);
+        $this->actingAs($duenio, 'sanctum')->putJson(route('api.v1.gifts.receipt.store', $gift));
+        $this->assertNotNull($gift->fresh()->received_at);
 
-        $this->deleteJson(route('api.v1.items.receipt.destroy', $item));
-        $this->assertNull($item->fresh()->received_at);
+        $this->deleteJson(route('api.v1.gifts.receipt.destroy', $gift));
+        $this->assertNull($gift->fresh()->received_at);
     }
 
     /**
-     * Si el dueño borra la lista, la reserva de otro se va con ella. Lo que no
-     * puede pasar es que «Voy a regalar» quede apuntando al vacío y reviente.
+     * Si el dueño borra la lista, el regalo queda, pero quien lo reservó desde ella
+     * ya no lo alcanza. Lo que no puede pasar es que «Voy a regalar» falle por
+     * apuntar a una lista que no existe.
      */
     public function test_deleting_a_list_does_not_break_the_reservers_page(): void
     {
@@ -130,15 +131,21 @@ class AuditFlowTest extends TestCase
         $regalador = User::factory()->create();
 
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
-        Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
+        Reservation::factory()->for($gift)->for($regalador)->create();
 
         $this->actingAs($duenio, 'sanctum')->deleteJson(route('api.v1.wishlists.destroy', $lista));
 
+        // Hasta que pase el barrido, la reserva se ve sin lista que abrir, pero
+        // con de quién es.
         $this->actingAs($regalador, 'sanctum')
             ->getJson(route('api.v1.reservations.index'))
-            ->assertOk();
+            ->assertOk()
+            ->assertJsonPath('data.0.wishlist', null)
+            ->assertJsonPath('data.0.owner.username', $duenio->username);
+
+        app(ReservationService::class)->releaseUnreachable();
 
         // La reserva se suelta, no se borra: el historial de un regalo se
         // conserva, y solo el `active_flag` decide si sigue bloqueándolo.
@@ -155,11 +162,11 @@ class AuditFlowTest extends TestCase
         $regalador = User::factory()->create();
 
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
-        Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
+        Reservation::factory()->for($gift)->for($regalador)->create();
 
-        $this->actingAs($duenio, 'sanctum')->deleteJson(route('api.v1.items.destroy', $item));
+        $this->actingAs($duenio, 'sanctum')->deleteJson(route('api.v1.gifts.destroy', $gift));
 
         $this->actingAs($regalador, 'sanctum')->getJson(route('api.v1.reservations.index'))->assertOk();
     }
@@ -175,11 +182,11 @@ class AuditFlowTest extends TestCase
         $regalador = User::factory()->create();
 
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
-        $reserva = Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
+        $reserva = Reservation::factory()->for($gift)->for($regalador)->create();
 
-        $this->actingAs($duenio, 'sanctum')->putJson(route('api.v1.items.receipt.store', $item));
+        $this->actingAs($duenio, 'sanctum')->putJson(route('api.v1.gifts.receipt.store', $gift));
 
         $this->assertFalse(
             $reserva->fresh()->isActive(),
@@ -258,16 +265,16 @@ class AuditFlowTest extends TestCase
     public function test_a_warning_is_never_built_for_a_gift_that_no_longer_exists(): void
     {
         $regalador = User::factory()->create();
-        $item = WishlistItem::factory()->create();
+        $gift = Gift::factory()->create();
 
         $reserva = Reservation::factory()
-            ->for($item, 'wishlistItem')
+            ->for($gift)
             ->for($regalador)
             ->create(['expires_at' => now()->addDay()]);
 
         // Se borra el regalo por debajo, sin pasar por el hook que sueltaría
         // la reserva: así queda exactamente la fila que rompía el job.
-        WishlistItem::where('id', $item->id)->update(['deleted_at' => now()]);
+        Gift::where('id', $gift->id)->update(['deleted_at' => now()]);
         $reserva->update(['active_flag' => 1]);
 
         $avisadas = app(ReservationService::class)->warnExpiring();

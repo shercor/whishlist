@@ -22,7 +22,7 @@ import {
   star,
   timeOutline,
 } from 'ionicons/icons';
-import { Reservation, Wishlist, WishlistItem } from '../../core/api/models';
+import { Gift, Reservation, User, Wishlist } from '../../core/api/models';
 import { ReservationsService } from '../../core/api/reservations.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Avatar } from '../../shared/avatar';
@@ -30,6 +30,14 @@ import { formatDay, formatPrice, releaseCountdown } from '../../shared/format';
 import { priorityOf } from '../../shared/priority';
 import { EventChip } from '../../shared/event-chip';
 import { GiftSheet } from '../wishlists/gift-sheet';
+
+/** Lo que le llevo a una persona de una de sus listas. */
+interface ReservationGroup {
+  key: string;
+  owner: User;
+  wishlist: Wishlist | null;
+  reservations: Reservation[];
+}
 
 /** Lo que tengo reservado. Nadie más ve esta pantalla, y menos los dueños de las listas. */
 @Component({
@@ -81,11 +89,12 @@ export class ReservationsPage implements ViewWillEnter {
    * listas quedan en el orden en que aparece su primera reserva, que es la que vence antes.
    */
   protected readonly groups = computed(() => {
-    const groups = new Map<number, { wishlist?: Wishlist; reservations: Reservation[] }>();
+    const groups = new Map<string, ReservationGroup>();
     for (const reservation of this.reservations()) {
-      // Sin lista (no debería pasar), cada reserva va sola.
-      const key = reservation.wishlist?.id ?? -reservation.id;
-      const group = groups.get(key) ?? { wishlist: reservation.wishlist, reservations: [] };
+      const { owner, wishlist } = reservation;
+      // Sin lista que abrir (ya no alcanzo ninguna donde esté), van juntas las de esa persona.
+      const key = `${owner.username}:${wishlist?.id ?? ''}`;
+      const group = groups.get(key) ?? { key, owner, wishlist, reservations: [] };
       group.reservations.push(reservation);
       groups.set(key, group);
     }
@@ -94,7 +103,7 @@ export class ReservationsPage implements ViewWillEnter {
 
   /** A cuántas personas les regalo, contando las reservas ya cargadas. */
   protected readonly people = computed(
-    () => new Set(this.reservations().map((r) => r.wishlist?.owner?.username ?? `#${r.id}`)).size,
+    () => new Set(this.reservations().map((r) => r.owner.username)).size,
   );
 
   /**
@@ -106,7 +115,7 @@ export class ReservationsPage implements ViewWillEnter {
       return null;
     }
     const products = this.reservations()
-      .map((r) => r.item.product)
+      .map((r) => r.gift.product)
       .filter((product) => product?.reference_price);
     const currencies = new Set(products.map((product) => product?.currency ?? 'CLP'));
     if (products.length === 0 || currencies.size > 1) {
@@ -146,18 +155,18 @@ export class ReservationsPage implements ViewWillEnter {
   }
 
   /** Soltada desde la hoja: deja de ser mía y sale de la lista. */
-  protected onChanged(item: WishlistItem): void {
+  protected onChanged(gift: Gift): void {
     const opened = this.opened();
     if (!opened) {
       return;
     }
-    if (!item.reserved_by_me) {
+    if (!gift.reserved_by_me) {
       this.modalOpen.set(false);
       this.reservations.update((list) => list.filter((current) => current.id !== opened.id));
       this.total.update((count) => Math.max(0, count - 1));
       return;
     }
-    this.opened.set({ ...opened, item });
+    this.opened.set({ ...opened, gift });
   }
 
   protected isPast(iso: string): boolean {

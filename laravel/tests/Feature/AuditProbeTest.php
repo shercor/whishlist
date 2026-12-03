@@ -6,12 +6,12 @@ use App\Enums\ItemPriority;
 use App\Enums\WishlistVisibility;
 use App\Models\Category;
 use App\Models\Follow;
+use App\Models\Gift;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\WishlistAccess;
-use App\Models\WishlistItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -32,7 +32,7 @@ class AuditProbeTest extends TestCase
 
     private Wishlist $lista;
 
-    private WishlistItem $item;
+    private Gift $gift;
 
     protected function setUp(): void
     {
@@ -43,7 +43,7 @@ class AuditProbeTest extends TestCase
         $this->lista = Wishlist::factory()
             ->visibility(WishlistVisibility::PRIVATE)
             ->create(['user_id' => $this->duenio->id]);
-        $this->item = WishlistItem::factory()->for($this->lista)->create();
+        $this->gift = Gift::factory()->in($this->lista)->create();
     }
 
     /**
@@ -77,20 +77,17 @@ class AuditProbeTest extends TestCase
         $acceso = WishlistAccess::factory()->create(['wishlist_id' => $this->lista->id]);
         $follow = Follow::factory()->between($this->extranio, $this->duenio)->create();
         $lista = ['name' => 'Secuestrada', 'visibility' => WishlistVisibility::PRIVATE->label()];
-        $regalo = [
-            'name' => 'Colado',
-            'category_id' => Category::factory()->create()->id,
-            'priority' => ItemPriority::MEDIUM->label(),
-        ];
+        $suyo = Gift::factory()->for($this->extranio)->create();
 
         $peticiones = [
-            'editar regalo' => ['patchJson', route('api.v1.items.update', $this->item), ['alias' => 'mío', 'priority' => ItemPriority::MEDIUM->label()]],
-            'borrar regalo' => ['deleteJson', route('api.v1.items.destroy', $this->item), []],
-            'marcar recibido' => ['putJson', route('api.v1.items.receipt.store', $this->item), []],
-            'desmarcar recibido' => ['deleteJson', route('api.v1.items.receipt.destroy', $this->item), []],
-            'ver los regalos' => ['getJson', route('api.v1.items.index', $this->lista), []],
-            'agregar regalo' => ['postJson', route('api.v1.items.store', $this->lista), $regalo],
-            'reservar' => ['postJson', route('api.v1.reservations.store'), ['wishlist_item_id' => $this->item->id]],
+            'editar regalo' => ['patchJson', route('api.v1.gifts.update', $this->gift), ['alias' => 'mío', 'priority' => ItemPriority::MEDIUM->label()]],
+            'borrar regalo' => ['deleteJson', route('api.v1.gifts.destroy', $this->gift), []],
+            'marcar recibido' => ['putJson', route('api.v1.gifts.receipt.store', $this->gift), []],
+            'desmarcar recibido' => ['deleteJson', route('api.v1.gifts.receipt.destroy', $this->gift), []],
+            'ver los regalos' => ['getJson', route('api.v1.wishlists.gifts.index', $this->lista), []],
+            'sumar un regalo a la lista' => ['putJson', route('api.v1.wishlists.gifts.store', [$this->lista, $suyo]), []],
+            'sacar un regalo de la lista' => ['deleteJson', route('api.v1.wishlists.gifts.destroy', [$this->lista, $this->gift]), []],
+            'reservar' => ['postJson', route('api.v1.reservations.store'), ['gift_id' => $this->gift->id, 'wishlist_id' => $this->lista->id]],
             'editar lista' => ['putJson', route('api.v1.wishlists.update', $this->lista), $lista],
             'borrar lista' => ['deleteJson', route('api.v1.wishlists.destroy', $this->lista), []],
             'repartir acceso' => ['postJson', route('api.v1.access.invite', $this->lista), ['username' => $this->extranio->username]],
@@ -107,8 +104,8 @@ class AuditProbeTest extends TestCase
 
         // Nada de lo anterior debe haber tocado la lista ni sus regalos.
         $this->assertNotSame('Secuestrada', $this->lista->fresh()->name);
-        $this->assertSame(1, $this->lista->items()->count());
-        $this->assertNull($this->item->fresh()->received_at);
+        $this->assertSame(1, $this->lista->gifts()->count());
+        $this->assertNull($this->gift->fresh()->received_at);
     }
 
     /**
@@ -124,7 +121,7 @@ class AuditProbeTest extends TestCase
         ]);
 
         Reservation::factory()
-            ->for($this->item, 'wishlistItem')
+            ->for($this->gift)
             ->for($regalador)
             ->create(['note' => 'Se lo llevo el sábado']);
 
@@ -132,12 +129,13 @@ class AuditProbeTest extends TestCase
             route('api.v1.me.show'),
             route('api.v1.wishlists.index'),
             route('api.v1.wishlists.show', $this->lista),
-            route('api.v1.items.index', $this->lista),
+            route('api.v1.wishlists.gifts.index', $this->lista),
+            route('api.v1.gifts.index'),
             route('api.v1.access.index'),
             route('api.v1.notifications.index'),
             route('api.v1.reservations.index'),
             route('api.v1.users.show', $this->duenio),
-            route('api.v1.products.show', $this->item->product),
+            route('api.v1.products.show', $this->gift->product),
         ];
 
         foreach ($urls as $url) {
@@ -158,14 +156,13 @@ class AuditProbeTest extends TestCase
      */
     public function test_garbage_input_is_rejected_and_never_returns_a_server_error(): void
     {
-        $lista = Wishlist::factory()->create(['user_id' => $this->extranio->id]);
         $regalo = [
             'name' => 'X',
             'category_id' => Category::factory()->create()->id,
             'priority' => ItemPriority::MEDIUM->label(),
         ];
         $ajeno = Product::factory()->privateFor($this->duenio)->create();
-        $regalos = route('api.v1.items.store', $lista);
+        $regalos = route('api.v1.gifts.store');
         $listas = route('api.v1.wishlists.store');
 
         $basura = [
@@ -176,6 +173,8 @@ class AuditProbeTest extends TestCase
             'url que no es url' => [$regalos, [...$regalo, 'url' => 'javascript:alert(1)']],
             'producto ajeno privado' => [$regalos, ['product_id' => $ajeno->id, 'priority' => ItemPriority::MEDIUM->label()]],
             'categoría inexistente' => [$regalos, [...$regalo, 'category_id' => 999999]],
+            'lista que no es suya' => [$regalos, [...$regalo, 'wishlist_ids' => [$this->lista->id]]],
+            'listas que no son una lista' => [$regalos, [...$regalo, 'wishlist_ids' => 'todas']],
             'lista sin nombre' => [$listas, ['visibility' => 'publica']],
             'visibilidad inventada' => [$listas, ['name' => 'X', 'visibility' => 'secretísima']],
             'fecha imposible' => [$listas, ['name' => 'X', 'visibility' => 'publica', 'event_date' => '31/02/2026']],
@@ -195,7 +194,7 @@ class AuditProbeTest extends TestCase
     {
         $urls = [
             route('api.v1.wishlists.show', 999999),
-            route('api.v1.items.index', 999999),
+            route('api.v1.wishlists.gifts.index', 999999),
             route('api.v1.wishlists.show', 'no-es-un-numero'),
             route('api.v1.users.show', 'nadie_con_este_arroba'),
             url('/api/v1/una-ruta-que-no-existe'),
@@ -220,13 +219,14 @@ class AuditProbeTest extends TestCase
         $duenio = User::factory()->create(['is_private' => false]);
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
 
-        WishlistItem::factory()->count(20)->for($lista)->create();
+        Gift::factory()->count(20)->in($lista)->create();
 
         $mirando = User::factory()->create();
 
         foreach ([
-            'regalos de la lista, el dueño' => [$duenio, route('api.v1.items.index', $lista)],
-            'regalos de la lista, quien regala' => [$mirando, route('api.v1.items.index', $lista)],
+            'mis regalos' => [$duenio, route('api.v1.gifts.index')],
+            'regalos de la lista, el dueño' => [$duenio, route('api.v1.wishlists.gifts.index', $lista)],
+            'regalos de la lista, quien regala' => [$mirando, route('api.v1.wishlists.gifts.index', $lista)],
             'descubrir' => [$mirando, route('api.v1.discover')],
             'catálogo' => [$mirando, route('api.v1.products.index')],
         ] as $nombre => [$quien, $url]) {
@@ -253,7 +253,8 @@ class AuditProbeTest extends TestCase
         $lista = Wishlist::factory()->create(['user_id' => $this->extranio->id]);
 
         foreach (['jpg', 'png', 'webp'] as $formato) {
-            $this->actingAs($this->extranio, 'sanctum')->post(route('api.v1.items.store', $lista), [
+            $this->actingAs($this->extranio, 'sanctum')->post(route('api.v1.gifts.store'), [
+                'wishlist_ids' => [$lista->id],
                 'name' => "Regalo {$formato}",
                 'category_id' => Category::factory()->create()->id,
                 'priority' => ItemPriority::MEDIUM->label(),

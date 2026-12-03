@@ -15,10 +15,13 @@ export class ReservationsService {
     return firstValueFrom(this.http.get<Page<Reservation>>(this.base, { params }));
   }
 
-  /** Falla con 409 si alguien lo reservó antes. */
-  async reserve(itemId: number): Promise<Reservation> {
+  /** Desde la lista que se está mirando. Falla con 409 si alguien lo reservó antes. */
+  async reserve(giftId: number, wishlistId: number): Promise<Reservation> {
     const response = await firstValueFrom(
-      this.http.post<{ data: Reservation }>(this.base, { wishlist_item_id: itemId }),
+      this.http.post<{ data: Reservation }>(this.base, {
+        gift_id: giftId,
+        wishlist_id: wishlistId,
+      }),
     );
     return response.data;
   }

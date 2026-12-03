@@ -14,7 +14,7 @@ function wishlist(overrides: Partial<Wishlist>): Wishlist {
     description: null,
     visibility: 'privada',
     event_date: null,
-    items_count: 0,
+    gifts_count: 0,
     is_mine: true,
     ...overrides,
   };
@@ -54,11 +54,11 @@ describe('WishlistsPage', () => {
       wishlist({
         id: 1,
         name: 'Navidad',
-        items_count: 3,
+        gifts_count: 3,
         event_date: '2026-12-24',
         visibility: 'publica',
       }),
-      wishlist({ id: 2, name: 'Cumpleaños', items_count: 0 }),
+      wishlist({ id: 2, name: 'Cumpleaños', gifts_count: 0 }),
     ]);
 
     const cards = [...page.querySelectorAll('[role="listitem"]')];

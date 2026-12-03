@@ -13,8 +13,8 @@ import {
 import { addIcons } from 'ionicons';
 import { createOutline, heart, imageOutline, searchOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/api/catalog.service';
-import { ItemsService } from '../../core/api/items.service';
-import { Category, ItemPriority, Product } from '../../core/api/models';
+import { GiftsService } from '../../core/api/gifts.service';
+import { Category, GiftPriority, Product } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Notify } from '../../shared/notify';
@@ -26,7 +26,7 @@ type Mode = 'catalogo' | 'manual';
 
 /** Agregar un regalo a una lista propia: elegido del catálogo o escrito a mano. */
 @Component({
-  selector: 'app-item-form',
+  selector: 'app-gift-form',
   imports: [
     ProductSheet,
     Segmented,
@@ -38,11 +38,11 @@ type Mode = 'catalogo' | 'manual';
     IonSpinner,
     IonToggle,
   ],
-  templateUrl: './item-form.page.html',
+  templateUrl: './gift-form.page.html',
 })
-export class ItemFormPage implements ViewWillEnter {
+export class GiftFormPage implements ViewWillEnter {
   private readonly catalog = inject(CatalogService);
-  private readonly items = inject(ItemsService);
+  private readonly gifts = inject(GiftsService);
   private readonly wishlists = inject(WishlistsService);
   private readonly nav = inject(NavController);
   private readonly notify = inject(Notify);
@@ -83,7 +83,7 @@ export class ItemFormPage implements ViewWillEnter {
   protected readonly imagePreview = signal<string | null>(null);
   protected readonly shareWithCatalog = signal(false);
   protected readonly notes = signal('');
-  protected readonly priority = signal<ItemPriority>('media');
+  protected readonly priority = signal<GiftPriority>('media');
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
   protected readonly canSave = computed(
@@ -125,7 +125,7 @@ export class ItemFormPage implements ViewWillEnter {
 
   protected onProductChanged(product: Product): void {
     this.selected.set(product);
-    this.results.update((list) => list.map((item) => (item.id === product.id ? product : item)));
+    this.results.update((list) => list.map((one) => (one.id === product.id ? product : one)));
   }
 
   protected async onAdded(): Promise<void> {
@@ -163,7 +163,8 @@ export class ItemFormPage implements ViewWillEnter {
     this.saving.set(true);
     this.saveError.set(null);
     try {
-      await this.items.create(this.wishlistId(), {
+      await this.gifts.create({
+        wishlist_ids: [this.wishlistId()],
         name: this.name().trim(),
         category_id: this.categoryId() ?? undefined,
         description: this.description().trim() || null,

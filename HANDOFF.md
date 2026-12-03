@@ -162,7 +162,7 @@ Lo que trae la capa de aplicación:
 | `Follow` + `FollowController`  | seguir gente; el perfil privado aprueba, el público acepta solo |
 | `AccessSource`                 | por dónde entró cada quien, que es lo que decide cuánto dura su acceso |
 | `ReservationPolicy`            | la regla que la base no puede: el dueño jamás reserva en su propia lista |
-| `WishlistItemPolicy`           | solo el dueño agrega, edita o marca recibido       |
+| `GiftPolicy`                   | solo el dueño edita, elimina o marca recibido su regalo |
 | `ReservationService`           | traduce el choque de dos reservas simultáneas a un mensaje |
 | `ReleaseExpiredReservations`   | comando programado cada hora en `routes/console.php` |
 | `Product::scopeSearchPrefix()` | buscador del catálogo: «pelu» encuentra «Peluche»  |
@@ -400,7 +400,8 @@ Los tests que importan y qué vigilan:
 |------------------------------------|----------------------------------------------------|
 | `ReservationInvariantTest`         | que la base rechace una segunda reserva activa     |
 | `SurpriseProtectionTest`           | que el dueño nunca reciba datos de reserva         |
-| `WishlistItemTest`                 | disponible/recibido, orden por prioridad, unidades |
+| `GiftTest`                         | disponible/recibido, orden dentro de una lista, unidades, y que borrar una lista no borre sus regalos |
+| `Api/ApiGiftsTest`                 | **el regalo en varias listas o en ninguna**: solo listas propias, reservado en una es reservado en todas, y sin lista lo ve solo su dueño |
 | `ProductVisibilityTest`            | catálogo público vs. producto privado ajeno        |
 | `ProductSearchTest`                | búsqueda fulltext acotada a lo visible             |
 | `WishlistVisibilityTest`           | las dos visibilidades, token de enlace, acceso aprobado |
@@ -438,20 +439,43 @@ propósito y no por desconocer el porqué.
 
 ### Las reservas viven en su propia tabla
 
-`reservations` está separada de `wishlist_items`. Si el dato de quién reservó
-estuviera en la fila del ítem, el dueño lo traería sin querer en cualquier
+`reservations` está separada de `gifts`. Si el dato de quién reservó estuviera en
+la fila del regalo, el dueño lo traería sin querer en cualquier
 consulta de su propia lista y se acabaría la sorpresa. Separado, llegar a esa
 información obliga a un join explícito, que nadie hace por accidente.
 
-**El modelo original tenía `reserved_by_user` dentro del ítem. Se corrigió a
+**El modelo original tenía `reserved_by_user` dentro del regalo. Se corrigió a
 propósito.**
+
+### El regalo es de la persona, no de la lista
+
+Desde el 2026-12-03 (migración `turn_wishlist_items_into_gifts`). Antes cada
+regalo pertenecía a una sola lista y había que escribirlo otra vez para pedirlo en
+dos. Ahora `gifts` tiene dueño (`user_id`) y `gift_wishlist` dice en qué listas
+está: varias, una o ninguna.
+
+- **Nombre, notas, prioridad y «ya me llegó» son del regalo**, así que son los
+  mismos en todas. Lo único propio de cada lista es el lugar que ocupa en ella.
+- **La reserva también es del regalo.** Reservado desde una lista, aparece
+  reservado en todas. `reservations.wishlist_id` solo recuerda desde cuál se hizo.
+- **Las listas son lo único que lo abre a los demás.** Uno sin lista lo ve solo su
+  dueño, aunque su perfil sea abierto. Y a quien mira una lista nunca se le dice en
+  qué otras está: pueden ser privadas.
+- **Reservar pide el regalo y la lista.** El permiso sale de la lista que se mira, y
+  el regalo tiene que estar en ella. Sin esa comprobación se podría reservar, con
+  una lista pública cualquiera, un regalo que solo está en una privada.
+- **Borrar una lista no borra sus regalos**, y sacar un regalo de una lista no es
+  eliminarlo.
+- **Las reservas que quedan sin ninguna lista visible las suelta el barrido de cada
+  hora**, con aviso, y no la acción del dueño. Da tiempo a corregirse: sacar el
+  regalo de una lista y ponerlo en otra que esa persona ve no le quita nada a nadie.
 
 ### Una sola reserva activa, garantizada por la base
 
 `reservations.active_flag` vale `1` mientras la reserva está viva y `NULL`
 cuando termina. MariaDB no considera iguales dos `NULL` en un índice único, así
-que `reservations_one_active_per_item` sobre `(wishlist_item_id, active_flag)`
-permite todo el historial de un ítem con máximo una reserva activa.
+que `reservations_one_active_per_gift` sobre `(gift_id, active_flag)`
+permite todo el historial de un regalo con máximo una reserva activa.
 
 Está probado: el segundo intento de reserva activa lo rechaza la base con
 `SQLSTATE 23000`. No depende de que la aplicación valide, ni de que dos
@@ -459,10 +483,10 @@ personas no hagan clic a la vez.
 
 Para soltar una reserva, `Reservation::release()` pone `active_flag` en `NULL`.
 
-### Un ítem equivale a una unidad
+### Un regalo equivale a una unidad
 
-Por eso `wishlist_items` **no** tiene índice único sobre
-`(wishlist_id, product_id)`: repetir el mismo producto es la forma de pedir
+Por eso `gifts` **no** tiene índice único sobre
+`(user_id, product_id)`: repetir el mismo producto es la forma de pedir
 tres tazas. No agregues ese índice.
 
 ### Catálogo con productos privados
@@ -580,7 +604,7 @@ La aplicación funciona. Lo que sigue, en orden de importancia:
    Las reglas viven en las policies y los servicios, no en los controladores.
 
    **Lo que hay que saber antes de tocarla:** la protección de la sorpresa vive
-   en `WishlistItemResource`, y está planteada al revés a propósito —esconde
+   en `GiftResource`, y está planteada al revés a propósito —esconde
    salvo que pueda demostrar que quien mira no es el dueño—. Escrita de la otra
    forma ya tuvo un agujero: sin usuario autenticado, un anónimo «no era el
    dueño» y la reserva salía. Lo pilló un test. Al dueño no le llega ni el
@@ -598,9 +622,8 @@ La aplicación funciona. Lo que sigue, en orden de importancia:
    obligar a esto era otra y resultó falsa: que PHP no desarma multipart fuera
    de POST. Ver la trampa del PHP 8.4 en la sección 8.
 
-   **Documentada: hecho.** `docs/openapi.yaml`, OpenAPI 3.1, las 41 operaciones
-   —41 y no 40 porque `PUT|PATCH /wishlists/{id}` es una ruta de Laravel pero
-   dos operaciones para OpenAPI—. Se lee con `make api-docs`, que levanta un
+   **Documentada: hecho.** `docs/openapi.yaml`, OpenAPI 3.1, todas las
+   operaciones. Se lee con `make api-docs`, que levanta un
    Swagger UI en el 8081.
 
    **Y se comprueba sola:** `make api-docs-check` compara el spec con
@@ -615,11 +638,9 @@ La aplicación funciona. Lo que sigue, en orden de importancia:
    anote.
 
    Lo más importante del spec no son las rutas sino la descripción de
-   `WishlistItem`, que documenta las **dos formas** con que sale un regalo
+   `Gift`, que documenta las **dos formas** con que sale un regalo
    según quién pregunte, con la advertencia de que la ausencia de
-   `is_reserved` significa «estás mirando tu propia lista» y no «está libre».
-   Está comprobado contra el servidor real, no solo escrito: el mismo
-   `GET /wishlists/{id}` devuelve 7 claves por ítem a la dueña y 9 a quien mira.
+   `is_reserved` significa «este regalo es tuyo» y no «está libre».
 
    **Falta:** el POST del catálogo. Este último
    no lo bloquea la moderación —eso se resolvió: se publica al instante—, sino
@@ -766,13 +787,13 @@ por vencer a las 10:00—. Ya pasó una vez con las reservas vencidas. El
 servicio `queue` corre `queue:work` y es lo mismo para los jobs: sin él se
 apilan en redis en silencio.
 
-**El borrado es suave, así que la base no cascadea nada.** `Wishlist`,
-`WishlistItem` y `Product` usan `SoftDeletes`. Las migraciones declaran
+**El borrado es suave, así que la base no cascadea nada.** `Wishlist`, `Gift` y
+`Product` usan `SoftDeletes`. Las migraciones declaran
 `cascadeOnDelete`, pero eso solo se dispara en un borrado de verdad: al borrar
 suave la fila sigue ahí y los hijos quedan huérfanos. Costó un 500 permanente
 en «Voy a regalar» —la reserva sobrevivía al regalo borrado y el código hacía
-`$item->product` sobre un nulo—. Hoy lo resuelven los hooks `deleting` de los
-dos modelos. **Si agregas otra relación colgando de estos, revisa que el hook
+`$item->product` sobre un nulo—. Hoy lo resuelve el hook `deleting` de `Gift`,
+que suelta la reserva. **Si agregas otra relación colgando de estos, revisa que el hook
 la contemple: la base de datos no te va a avisar.**
 
 **Un job encolado guarda una referencia al modelo, no el modelo.** Lo vuelve a
@@ -844,8 +865,8 @@ además va por lotes. Si escribes un recorrido largo, usa `lazy()`.
 
 **Un `whereHas` en un barrido de limpieza descarta justo lo que hay que
 limpiar.** El barrido pedía que la lista del regalo existiera, así que una
-reserva colgando de una lista borrada quedaba viva bloqueando el ítem, y ninguna
-pasada volvía a mirarla. Los hooks de borrado las sueltan, pero solo si el
+reserva colgando de una lista borrada quedaba viva bloqueando el regalo, y ninguna
+pasada volvía a mirarla. El hook de borrado de `Gift` la suelta, pero solo si el
 borrado pasa por el modelo: un update masivo o SQL a mano no. Ya hizo falta una
 migración de una vez (`release_orphaned_reservations`) para limpiar las que
 había. En un barrido, carga con `withTrashed()` y **suéltalas**, no las filtres.

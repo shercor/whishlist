@@ -7,12 +7,12 @@ use App\Enums\ItemPriority;
 use App\Enums\ReservationStatus;
 use App\Enums\WishlistVisibility;
 use App\Models\Category;
+use App\Models\Gift;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\WishlistAccess;
-use App\Models\WishlistItem;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -23,7 +23,8 @@ class DemoSeeder extends Seeder
      * Datos de ejemplo para desarrollo. Arma un escenario que cubre los casos
      * que hacen interesante el dominio: las dos visibilidades, una
      * solicitud de acceso en cada estado, un producto privado, un regalo ya
-     * recibido y un ítem que se reservó, se soltó y se volvió a reservar.
+     * recibido, uno en dos listas, uno sin lista y uno que se reservó, se soltó
+     * y se volvió a reservar.
      */
     public function run(): void
     {
@@ -55,51 +56,53 @@ class DemoSeeder extends Seeder
             'event_date' => '2026-11-08',
         ]);
 
-        // --- Ítems ---------------------------------------------------------
+        // --- Regalos -------------------------------------------------------
 
-        $pikachu = $this->item($cumple, 'Peluche Pikachu 30 cm', ItemPriority::HIGH, [
+        $pikachu = $this->giftIn($cumple, 'Peluche Pikachu 30 cm', ItemPriority::HIGH, [
             'notes' => 'El oficial, no la copia. Ojalá el de 30 cm.',
-            'position' => 1,
         ]);
 
-        $audifonos = $this->item($cumple, 'Audífonos Sony WH-1000XM5', ItemPriority::HIGH, [
+        // El mismo regalo en dos listas: si alguien lo reserva desde una, aparece
+        // reservado en las dos.
+        $navidad->addGift($pikachu);
+
+        $audifonos = $this->giftIn($cumple, 'Audífonos Sony WH-1000XM5', ItemPriority::HIGH, [
             'notes' => 'Negros si se puede.',
-            'position' => 2,
         ]);
 
-        $catan = $this->item($cumple, 'Catan', ItemPriority::MEDIUM, [
+        $catan = $this->giftIn($cumple, 'Catan', ItemPriority::MEDIUM, [
             'notes' => 'La edición base basta, después vemos las expansiones.',
-            'position' => 3,
         ]);
 
         // Regalo que Ana ya recibió: deja de ofrecerse a los demás.
-        $this->item($cumple, 'Café de especialidad 1 kg', ItemPriority::LOW, [
-            'position' => 4,
+        $this->giftIn($cumple, 'Café de especialidad 1 kg', ItemPriority::LOW, [
             'received_at' => now()->subDays(3),
         ]);
 
         // Estos dos quedan libres a propósito: son los que vería disponibles
         // alguien que entra a regalarle algo a Ana.
-        $this->item($cumple, 'Dune', ItemPriority::MEDIUM, ['position' => 5]);
-        $this->item($cumple, 'Vinilo OK Computer - Radiohead', ItemPriority::LOW, [
+        $this->giftIn($cumple, 'Dune', ItemPriority::MEDIUM);
+        $this->giftIn($cumple, 'Vinilo OK Computer - Radiohead', ItemPriority::LOW, [
             'notes' => 'Si es la reedición de 180 g, mejor.',
-            'position' => 6,
         ]);
 
-        $this->item($navidad, 'Dixit', ItemPriority::MEDIUM, ['position' => 1]);
-        $this->item($navidad, 'Set de acuarelas 24 colores', ItemPriority::LOW, ['position' => 2]);
+        $this->giftIn($navidad, 'Dixit', ItemPriority::MEDIUM);
+        $this->giftIn($navidad, 'Set de acuarelas 24 colores', ItemPriority::LOW);
 
-        $this->item($casa, 'Set de cuchillos japoneses', ItemPriority::MEDIUM, ['position' => 1]);
-        $this->item($casa, 'Cafetera italiana Bialetti 6 tazas', ItemPriority::HIGH, ['position' => 2]);
+        $this->giftIn($casa, 'Set de cuchillos japoneses', ItemPriority::MEDIUM);
+        $this->giftIn($casa, 'Cafetera italiana Bialetti 6 tazas', ItemPriority::HIGH);
 
-        $this->item($brunoList, 'Nintendo Switch OLED', ItemPriority::HIGH, ['position' => 1]);
-        $this->item($brunoList, 'Zapatillas Nike Pegasus 41', ItemPriority::MEDIUM, ['position' => 2]);
+        $this->giftIn($brunoList, 'Nintendo Switch OLED', ItemPriority::HIGH);
+        $this->giftIn($brunoList, 'Zapatillas Nike Pegasus 41', ItemPriority::MEDIUM);
 
         // Producto privado: Ana lo escribió a mano, no está en el catálogo y
         // nadie más lo encuentra buscando.
         $taza = $this->privateProduct($ana, 'Taza de greca de la feria de Valparaíso', 'hogar',
             'Esa azul con blanco que vimos en el paseo. No sé la marca.');
-        $this->itemFromProduct($casa, $taza, ItemPriority::LOW, ['position' => 3]);
+        $this->giftIn($casa, $taza->name, ItemPriority::LOW);
+
+        // Guardado para decidir después: sin lista, solo lo ve Ana.
+        $this->gift($ana, 'Nintendo Switch OLED', ItemPriority::LOW);
 
         // --- Solicitudes de acceso a la lista privada de Ana ----------------
 
@@ -163,19 +166,22 @@ class DemoSeeder extends Seeder
         );
     }
 
-    private function item(Wishlist $wishlist, string $productName, ItemPriority $priority, array $extra = []): WishlistItem
+    private function gift(User $user, string $productName, ItemPriority $priority, array $extra = []): Gift
     {
         $product = Product::where('name', $productName)->firstOrFail();
 
-        return $this->itemFromProduct($wishlist, $product, $priority, $extra);
-    }
-
-    private function itemFromProduct(Wishlist $wishlist, Product $product, ItemPriority $priority, array $extra = []): WishlistItem
-    {
-        return WishlistItem::updateOrCreate(
-            ['wishlist_id' => $wishlist->id, 'product_id' => $product->id],
+        return Gift::updateOrCreate(
+            ['user_id' => $user->id, 'product_id' => $product->id],
             array_merge(['priority' => $priority->label()], $extra)
         );
+    }
+
+    private function giftIn(Wishlist $wishlist, string $productName, ItemPriority $priority, array $extra = []): Gift
+    {
+        $gift = $this->gift($wishlist->user, $productName, $priority, $extra);
+        $wishlist->addGift($gift);
+
+        return $gift;
     }
 
     private function privateProduct(User $user, string $name, string $categorySlug, string $description): Product
@@ -205,13 +211,14 @@ class DemoSeeder extends Seeder
         );
     }
 
-    private function reservation(WishlistItem $item, User $user, ReservationStatus $status, array $extra = []): Reservation
+    private function reservation(Gift $gift, User $user, ReservationStatus $status, array $extra = []): Reservation
     {
         return Reservation::updateOrCreate(
-            ['wishlist_item_id' => $item->id, 'user_id' => $user->id],
+            ['gift_id' => $gift->id, 'user_id' => $user->id],
             array_merge([
+                'wishlist_id' => $gift->wishlists()->value('wishlists.id'),
                 'status' => $status->label(),
-                // active_flag en 1 mientras bloquea el ítem, NULL cuando no.
+                // active_flag en 1 mientras bloquea el regalo, NULL cuando no.
                 // El índice único se apoya en que los NULL no colisionan.
                 'active_flag' => $status->blocksItem() ? 1 : null,
             ], $extra)
@@ -223,7 +230,7 @@ class DemoSeeder extends Seeder
         $this->command->info('Demo lista:');
         $this->command->line('  usuarios .......... '.User::count());
         $this->command->line('  wishlists ......... '.Wishlist::count());
-        $this->command->line('  ítems ............. '.WishlistItem::count());
+        $this->command->line('  regalos ........... '.Gift::count());
         $this->command->line('  solicitudes ....... '.WishlistAccess::count());
         $this->command->line('  reservas activas .. '.Reservation::active()->count());
         $this->command->line('  contraseña de todos: password');

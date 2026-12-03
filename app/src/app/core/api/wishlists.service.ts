@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Page, Wishlist, WishlistInput, WishlistItem } from './models';
+import { Page, Wishlist, WishlistInput, Gift } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class WishlistsService {
@@ -30,7 +30,7 @@ export class WishlistsService {
     );
   }
 
-  /** Una lista, con cuántos regalos tiene pero sin ellos: vienen por página con items(). */
+  /** Una lista, con cuántos regalos tiene pero sin ellos: vienen por página con gifts(). */
   async show(id: number): Promise<Wishlist> {
     const response = await firstValueFrom(this.http.get<{ data: Wishlist }>(`${this.base}/${id}`));
     return response.data;
@@ -38,13 +38,11 @@ export class WishlistsService {
 
   /**
    * Una página de los regalos de una lista, en su orden. Qué campos trae cada regalo depende de
-   * si la lista es mía (ver WishlistItem).
+   * si la lista es mía (ver Gift).
    */
-  items(id: number, page = 1, perPage = 20): Promise<Page<WishlistItem>> {
+  gifts(id: number, page = 1, perPage = 20): Promise<Page<Gift>> {
     const params = new HttpParams().set('page', page).set('per_page', perPage);
-    return firstValueFrom(
-      this.http.get<Page<WishlistItem>>(`${this.base}/${id}/items`, { params }),
-    );
+    return firstValueFrom(this.http.get<Page<Gift>>(`${this.base}/${id}/gifts`, { params }));
   }
 
   /**
@@ -73,7 +71,7 @@ export class WishlistsService {
     return response.data;
   }
 
-  /** Se lleva sus regalos y suelta las reservas que hubiera sobre ellos. */
+  /** Sus regalos no se borran: siguen en las otras listas donde estén, o sin ninguna. */
   async remove(id: number): Promise<void> {
     await firstValueFrom(this.http.delete(`${this.base}/${id}`));
   }

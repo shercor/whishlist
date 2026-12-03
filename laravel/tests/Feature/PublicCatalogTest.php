@@ -4,11 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\ItemPriority;
 use App\Models\Category;
+use App\Models\Gift;
 use App\Models\Product;
 use App\Models\ProductLike;
 use App\Models\User;
 use App\Models\Wishlist;
-use App\Models\WishlistItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,7 +30,8 @@ class PublicCatalogTest extends TestCase
     private function agregarRegalo(User $duenio, Wishlist $lista, array $extra = []): void
     {
         $this->actingAs($duenio, 'sanctum')
-            ->postJson(route('api.v1.items.store', $lista), [
+            ->postJson(route('api.v1.gifts.store'), [
+                'wishlist_ids' => [$lista->id],
                 'name' => 'Taza de greda de Pomaire',
                 'category_id' => Category::factory()->create()->id,
                 'priority' => ItemPriority::MEDIUM->label(),
@@ -137,7 +138,7 @@ class PublicCatalogTest extends TestCase
 
         $otra = User::factory()->create();
         $suLista = Wishlist::factory()->create(['user_id' => $otra->id]);
-        $suRegalo = WishlistItem::factory()->for($suLista)->for($producto)->create();
+        $suRegalo = Gift::factory()->in($suLista)->for($producto)->create();
 
         $this->actingAs($autor, 'sanctum')->deleteJson(route('api.v1.products.publication.destroy', $producto));
 

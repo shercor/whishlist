@@ -2,9 +2,9 @@ import { Component, computed, inject, input, output, signal } from '@angular/cor
 import { IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { closeOutline, heart, heartOutline, openOutline } from 'ionicons/icons';
-import { ItemPriority, Product, WishlistItem } from '../../core/api/models';
+import { GiftPriority, Product, Gift } from '../../core/api/models';
 import { CatalogService } from '../../core/api/catalog.service';
-import { ItemsService } from '../../core/api/items.service';
+import { GiftsService } from '../../core/api/gifts.service';
 import { errorMessage } from '../../core/http/api-error';
 import { formatPrice } from '../../shared/format';
 import { Notify } from '../../shared/notify';
@@ -17,19 +17,19 @@ import { PRIORITIES, priorityOf } from '../../shared/priority';
   templateUrl: './product-sheet.html',
 })
 export class ProductSheet {
-  private readonly items = inject(ItemsService);
+  private readonly gifts = inject(GiftsService);
   private readonly catalog = inject(CatalogService);
   private readonly notify = inject(Notify);
 
   readonly product = input.required<Product>();
   readonly wishlistId = input.required<number>();
-  readonly added = output<WishlistItem>();
+  readonly added = output<Gift>();
   /** Cambió el voto o se retiró del catálogo. */
   readonly productChanged = output<Product>();
   readonly closed = output<void>();
 
   protected readonly notes = signal('');
-  protected readonly priority = signal<ItemPriority>('media');
+  protected readonly priority = signal<GiftPriority>('media');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly priorities = PRIORITIES;
@@ -43,12 +43,13 @@ export class ProductSheet {
   protected async add(event: Event): Promise<void> {
     event.preventDefault();
     await this.run(async () => {
-      const item = await this.items.create(this.wishlistId(), {
+      const gift = await this.gifts.create({
+        wishlist_ids: [this.wishlistId()],
         product_id: this.product().id,
         notes: this.notes().trim() || null,
         priority: this.priority(),
       });
-      this.added.emit(item);
+      this.added.emit(gift);
     }, 'No se pudo agregar. Intenta de nuevo.');
   }
 

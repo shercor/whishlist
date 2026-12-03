@@ -7,11 +7,11 @@ use App\Enums\AccessSource;
 use App\Enums\ReservationStatus;
 use App\Enums\WishlistVisibility;
 use App\Models\Follow;
+use App\Models\Gift;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\WishlistAccess;
-use App\Models\WishlistItem;
 use App\Notifications\ReservationExpiring;
 use App\Notifications\ReservationReleased;
 use App\Services\ReservationService;
@@ -44,7 +44,7 @@ class ReservationSweepHardeningTest extends TestCase
      * Una lista privada con alguien invitado que sigue al dueño, y un regalo
      * suyo reservado.
      *
-     * @return array{0: User, 1: User, 2: Wishlist, 3: WishlistItem, 4: Reservation}
+     * @return array{0: User, 1: User, 2: Wishlist, 3: Gift, 4: Reservation}
      */
     private function escena(): array
     {
@@ -53,7 +53,7 @@ class ReservationSweepHardeningTest extends TestCase
         Follow::factory()->between($regalador, $duenio)->accepted()->create();
 
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PRIVATE)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
         WishlistAccess::factory()->status(AccessRequestStatus::APPROVED)->create([
             'wishlist_id' => $lista->id,
@@ -61,11 +61,11 @@ class ReservationSweepHardeningTest extends TestCase
             'source' => AccessSource::INVITATION->label(),
         ]);
 
-        $reserva = Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
+        $reserva = Reservation::factory()->for($gift)->for($regalador)->create();
 
         $this->assertTrue($regalador->can('view', $lista));
 
-        return [$duenio, $regalador, $lista, $item, $reserva];
+        return [$duenio, $regalador, $lista, $gift, $reserva];
     }
 
     /**
@@ -95,51 +95,104 @@ class ReservationSweepHardeningTest extends TestCase
     }
 
     /**
-     * Una reserva colgando de una lista borrada a mano.
-     *
-     * Los hooks de `Wishlist` y `WishlistItem` sueltan las reservas al borrar,
-     * pero solo si el borrado pasa por el modelo. Un update masivo o SQL
-     * directo deja la reserva viva bloqueando un ítem que ya nadie ve, y el
-     * barrido la **descartaba** —su `whereHas` pedía que la lista existiera—,
-     * así que no volvía a mirarla nunca. Ya hizo falta una migración de una
-     * vez para limpiar las que había; esto evita necesitar la siguiente.
+     * Borrar la lista no borra el regalo, pero quien lo reservó desde ella ya no
+     * lo alcanza: se suelta y se le avisa, porque el regalo sigue existiendo y
+     * podría estar por comprarlo.
      */
-    public function test_the_sweep_frees_a_reservation_stranded_under_a_deleted_list(): void
+    public function test_the_sweep_frees_a_reservation_whose_only_list_was_deleted(): void
     {
-        [, , $lista, , $reserva] = $this->escena();
+        Notification::fake();
 
-        DB::table('wishlists')->where('id', $lista->id)->update(['deleted_at' => now()]);
+        [$duenio, $regalador, $lista, $gift, $reserva] = $this->escena();
+
+        $lista->delete();
 
         $this->assertTrue($reserva->fresh()->isActive());
         $this->assertSame(1, $this->barrer());
-        $this->assertFalse($reserva->fresh()->isActive());
+        $this->assertSame(ReservationStatus::REVOKED, $reserva->fresh()->statusEnum());
+        $this->assertNotNull($gift->fresh());
+
+        Notification::assertSentTo($regalador, ReservationReleased::class);
+        Notification::assertNothingSentTo($duenio);
     }
 
     /**
-     * Lo mismo con el regalo en vez de la lista.
+     * Sacar el regalo de la lista deja a quien lo reservó en la misma situación.
      */
-    public function test_the_sweep_frees_a_reservation_stranded_under_a_deleted_gift(): void
+    public function test_the_sweep_frees_a_reservation_whose_gift_left_the_list(): void
     {
-        [, , , $item, $reserva] = $this->escena();
+        [, , $lista, $gift, $reserva] = $this->escena();
 
-        DB::table('wishlist_items')->where('id', $item->id)->update(['deleted_at' => now()]);
+        $lista->gifts()->detach($gift);
+
+        $this->assertSame(1, $this->barrer());
+        $this->assertSame(ReservationStatus::REVOKED, $reserva->fresh()->statusEnum());
+    }
+
+    /**
+     * Si el regalo está además en otra lista que esa persona puede ver, la
+     * reserva sigue en pie: todavía lo alcanza.
+     */
+    public function test_the_reservation_survives_through_another_list_you_can_see(): void
+    {
+        Notification::fake();
+
+        [$duenio, $regalador, $lista, $gift, $reserva] = $this->escena();
+
+        // Pública de alguien a quien sigue: la puede ver sin invitación.
+        $otra = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
+        $otra->addGift($gift);
+
+        $lista->delete();
+
+        $this->assertSame(0, $this->barrer());
+        $this->assertTrue($reserva->fresh()->isActive());
+        $this->assertTrue($otra->is(app(ReservationService::class)->reachableWishlist($reserva->fresh())));
+        Notification::assertNothingSentTo($regalador);
+    }
+
+    /**
+     * Estar en otra lista que esa persona **no** puede ver no le sirve.
+     */
+    public function test_another_list_you_cannot_see_does_not_keep_the_reservation(): void
+    {
+        [$duenio, , $lista, $gift, $reserva] = $this->escena();
+
+        Wishlist::factory()->visibility(WishlistVisibility::PRIVATE)->create(['user_id' => $duenio->id])->addGift($gift);
+        $lista->delete();
 
         $this->assertSame(1, $this->barrer());
         $this->assertFalse($reserva->fresh()->isActive());
     }
 
     /**
-     * A la huérfana se la suelta en silencio: el aviso nombra el regalo y de
-     * quién es, y ahí no hay ninguna de las dos cosas que nombrar. Es lo mismo
-     * que ya hacían los hooks de borrado.
+     * Una reserva colgando de un regalo borrado a mano.
+     *
+     * El hook de `Gift` suelta la reserva al borrar, pero solo si el borrado pasa
+     * por el modelo. Un update masivo o SQL directo deja la reserva viva de un
+     * regalo que ya nadie ve, y el barrido tiene que encontrarla igual.
+     */
+    public function test_the_sweep_frees_a_reservation_stranded_under_a_deleted_gift(): void
+    {
+        [, , , $gift, $reserva] = $this->escena();
+
+        DB::table('gifts')->where('id', $gift->id)->update(['deleted_at' => now()]);
+
+        $this->assertSame(1, $this->barrer());
+        $this->assertFalse($reserva->fresh()->isActive());
+    }
+
+    /**
+     * A la huérfana se la suelta en silencio: el aviso nombra el regalo, y ahí no
+     * hay regalo que nombrar. Es lo mismo que hace el hook de borrado.
      */
     public function test_a_stranded_reservation_is_freed_without_telling_anyone(): void
     {
         Notification::fake();
 
-        [, $regalador, $lista] = $this->escena();
+        [, $regalador, , $gift] = $this->escena();
 
-        DB::table('wishlists')->where('id', $lista->id)->update(['deleted_at' => now()]);
+        DB::table('gifts')->where('id', $gift->id)->update(['deleted_at' => now()]);
         $this->barrer();
 
         Notification::assertNothingSentTo($regalador);
@@ -162,7 +215,7 @@ class ReservationSweepHardeningTest extends TestCase
     }
 
     /**
-     * El estado nuevo no bloquea el ítem, que es lo único que la aplicación le
+     * El estado nuevo no bloquea el regalo, que es lo único que la aplicación le
      * pide a un estado terminado.
      */
     public function test_the_revoked_status_does_not_block_the_gift(): void
@@ -245,8 +298,8 @@ class ReservationSweepHardeningTest extends TestCase
         [, $regalador, $lista] = $this->escena();
 
         foreach (range(1, 2) as $ignorado) {
-            $item = WishlistItem::factory()->for($lista)->create();
-            Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
+            $gift = Gift::factory()->in($lista)->create();
+            Reservation::factory()->for($gift)->for($regalador)->create();
         }
 
         DB::enableQueryLog();
@@ -269,8 +322,8 @@ class ReservationSweepHardeningTest extends TestCase
         [, $regalador, $lista] = $this->escena();
 
         foreach (range(1, 2) as $ignorado) {
-            $item = WishlistItem::factory()->for($lista)->create();
-            Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
+            $gift = Gift::factory()->in($lista)->create();
+            Reservation::factory()->for($gift)->for($regalador)->create();
         }
 
         $this->quitarleElAcceso($lista, $regalador);

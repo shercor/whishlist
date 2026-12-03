@@ -6,10 +6,10 @@ use App\Enums\AccessRequestStatus;
 use App\Enums\AccessSource;
 use App\Enums\WishlistVisibility;
 use App\Models\Follow;
+use App\Models\Gift;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
-use App\Models\WishlistItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -30,7 +30,7 @@ class ApiGiverTest extends TestCase
 
         $visible = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)
             ->create(['user_id' => $abierta->id, 'name' => 'Cumple de Bruno']);
-        WishlistItem::factory()->count(2)->for($visible)->create();
+        Gift::factory()->count(2)->in($visible)->create();
         Wishlist::factory()->visibility(WishlistVisibility::PRIVATE)->create(['user_id' => $abierta->id]);
         // Pública pero vacía: todavía no tiene nada que regalar.
         Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $abierta->id]);
@@ -43,7 +43,7 @@ class ApiGiverTest extends TestCase
 
         $this->assertSame([$visible->id], array_column($respuesta->json('data'), 'id'));
         $this->assertSame($abierta->username, $respuesta->json('data.0.owner.username'));
-        $this->assertSame(2, $respuesta->json('data.0.items_count'));
+        $this->assertSame(2, $respuesta->json('data.0.gifts_count'));
     }
 
     public function test_discover_puts_people_i_follow_first_then_upcoming_then_undated_then_past(): void
@@ -56,7 +56,7 @@ class ApiGiverTest extends TestCase
 
         $publica = fn (User $dueno, ?string $fecha) => Wishlist::factory()
             ->visibility(WishlistVisibility::PUBLIC)
-            ->has(WishlistItem::factory(), 'items')
+            ->withGifts()
             ->create(['user_id' => $dueno->id, 'event_date' => $fecha]);
 
         $pasadaReciente = $publica($otra, '2026-11-20');
@@ -93,7 +93,7 @@ class ApiGiverTest extends TestCase
 
         $lista = fn (User $dueno, WishlistVisibility $visibilidad) => Wishlist::factory()
             ->visibility($visibilidad)
-            ->has(WishlistItem::factory(), 'items')
+            ->withGifts()
             ->create(['user_id' => $dueno->id]);
         $acceso = fn (Wishlist $lista, User $quien, AccessRequestStatus $estado) => $lista->accesses()->create([
             'user_id' => $quien->id,
@@ -139,7 +139,7 @@ class ApiGiverTest extends TestCase
 
         $publica = fn (User $dueno, string $nombre) => Wishlist::factory()
             ->visibility(WishlistVisibility::PUBLIC)
-            ->has(WishlistItem::factory(), 'items')
+            ->withGifts()
             ->create(['user_id' => $dueno->id, 'name' => $nombre]);
 
         $deBruno = $publica($bruno, 'Navidad');
@@ -188,14 +188,14 @@ class ApiGiverTest extends TestCase
         $duenio = User::factory()->create(['is_private' => false]);
         $yo = User::factory()->create();
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
-        $mio = WishlistItem::factory()->for($lista)->create(['position' => 1]);
-        $ajeno = WishlistItem::factory()->for($lista)->create(['position' => 2]);
-        $reserva = Reservation::factory()->for($mio, 'wishlistItem')->for($yo)->create();
-        Reservation::factory()->for($ajeno, 'wishlistItem')->create();
+        $mio = Gift::factory()->in($lista)->create();
+        $ajeno = Gift::factory()->in($lista)->create();
+        $reserva = Reservation::factory()->for($mio)->for($yo)->create();
+        Reservation::factory()->for($ajeno)->create();
 
         Sanctum::actingAs($yo);
 
-        $regalos = collect($this->getJson(route('api.v1.items.index', $lista))->assertOk()->json('data'))
+        $regalos = collect($this->getJson(route('api.v1.wishlists.gifts.index', $lista))->assertOk()->json('data'))
             ->keyBy('id');
 
         $this->assertSame($reserva->id, $regalos[$mio->id]['my_reservation_id']);
@@ -206,19 +206,21 @@ class ApiGiverTest extends TestCase
         $this->deleteJson(route('api.v1.reservations.destroy', $reserva))->assertNoContent();
     }
 
-    public function test_my_reservations_say_whose_list_they_are_from(): void
+    public function test_my_reservations_say_whose_they_are_and_from_which_list(): void
     {
         $duenio = User::factory()->create(['is_private' => false, 'username' => 'bruno']);
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)
             ->create(['user_id' => $duenio->id, 'name' => 'Cumple de Bruno']);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
         $yo = User::factory()->create();
-        Reservation::factory()->for($item, 'wishlistItem')->for($yo)->create();
+        Reservation::factory()->for($gift)->for($yo)->create();
 
         Sanctum::actingAs($yo);
 
         $this->getJson(route('api.v1.reservations.index'))
             ->assertOk()
+            ->assertJsonPath('data.0.owner.username', 'bruno')
+            ->assertJsonPath('data.0.gift.id', $gift->id)
             ->assertJsonPath('data.0.wishlist.id', $lista->id)
             ->assertJsonPath('data.0.wishlist.name', 'Cumple de Bruno')
             ->assertJsonPath('data.0.wishlist.owner.username', 'bruno')

@@ -1,13 +1,12 @@
-import { WishlistItem } from '../core/api/models';
+import { Gift } from '../core/api/models';
 import { giftStateOf } from './gift-state';
 
-function item(overrides: Partial<WishlistItem>): WishlistItem {
+function gift(overrides: Partial<Gift>): Gift {
   return {
     id: 1,
     name: 'Dixit',
     notes: null,
     priority: 'media',
-    position: 1,
     received: false,
     is_reserved: false,
     reserved_by_me: false,
@@ -17,13 +16,13 @@ function item(overrides: Partial<WishlistItem>): WishlistItem {
 
 describe('giftStateOf', () => {
   it('distingue libre, mío y de otra persona', () => {
-    expect(giftStateOf(item({}))).toBe('available');
-    expect(giftStateOf(item({ is_reserved: true, reserved_by_me: true }))).toBe('mine');
-    expect(giftStateOf(item({ is_reserved: true }))).toBe('taken');
+    expect(giftStateOf(gift({}))).toBe('available');
+    expect(giftStateOf(gift({ is_reserved: true, reserved_by_me: true }))).toBe('mine');
+    expect(giftStateOf(gift({ is_reserved: true }))).toBe('taken');
   });
 
   it('recibido gana sobre reservado', () => {
-    expect(giftStateOf(item({ received: true, is_reserved: true, reserved_by_me: true }))).toBe(
+    expect(giftStateOf(gift({ received: true, is_reserved: true, reserved_by_me: true }))).toBe(
       'received',
     );
   });

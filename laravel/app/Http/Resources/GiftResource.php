@@ -14,12 +14,13 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * Lo que sale depende de quién pregunta:
  *
- * - **Al dueño de la lista, nada de reservas.** Ni un booleano: saber que un
- *   regalo está tomado ya le dice que alguien se lo va a comprar.
- * - **A cualquier otro**, si está tomado y si lo tomó él mismo. Nunca quién
- *   lo tomó, ni el id de la reserva.
+ * - **Al dueño del regalo, nada de reservas.** Ni un booleano: saber que un
+ *   regalo está tomado ya le dice que alguien se lo va a comprar. A cambio, solo
+ *   a él se le dice en qué listas está.
+ * - **A cualquier otro**, si está tomado y si lo tomó él mismo. Nunca quién lo
+ *   tomó, ni en qué otras listas está: pueden ser privadas.
  */
-class WishlistItemResource extends JsonResource
+class GiftResource extends JsonResource
 {
     /**
      * @return array<string, mixed>
@@ -31,13 +32,20 @@ class WishlistItemResource extends JsonResource
             'name' => $this->displayName(),
             'notes' => $this->notes,
             'priority' => $this->priorityEnum()->label(),
-            'position' => $this->position,
             'received' => $this->isReceived(),
             'product' => ProductResource::make($this->whenLoaded('product')),
         ];
 
         if ($this->debeEsconderReservas($request)) {
-            return $comun;
+            return [
+                ...$comun,
+                // Solo si quien pide es el dueño de verdad, no si faltan datos para
+                // saberlo.
+                'wishlists' => $this->when(
+                    $this->user_id === $request->user()?->id && $this->relationLoaded('wishlists'),
+                    fn () => $this->wishlists->map->only(['id', 'name'])->values(),
+                ),
+            ];
         }
 
         $esMia = $this->reservedByViewer($request);
@@ -65,7 +73,7 @@ class WishlistItemResource extends JsonResource
      *
      * La pregunta está planteada al revés a propósito: **se esconde salvo que
      * se pueda demostrar que quien mira no es el dueño**. Hacen falta las dos
-     * cosas —saber de quién es la lista y saber quién pregunta—, y si falta
+     * cosas —saber de quién es el regalo y saber quién pregunta—, y si falta
      * cualquiera de las dos, se calla.
      *
      * Escrito de la otra forma («muestro salvo que sea el dueño») esto ya tuvo
@@ -79,7 +87,7 @@ class WishlistItemResource extends JsonResource
      */
     private function debeEsconderReservas(Request $request): bool
     {
-        $duenio = $this->wishlist?->user_id;
+        $duenio = $this->user_id;
         $quienMira = $request->user()?->id;
 
         return $duenio === null

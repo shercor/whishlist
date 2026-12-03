@@ -6,11 +6,11 @@ use App\Enums\AccessRequestStatus;
 use App\Enums\AccessSource;
 use App\Enums\WishlistVisibility;
 use App\Models\Follow;
+use App\Models\Gift;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\WishlistAccess;
-use App\Models\WishlistItem;
 use App\Notifications\ReservationReleased;
 use App\Services\ReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -46,7 +46,7 @@ class UnreachableReservationTest extends TestCase
         Follow::factory()->between($regalador, $duenio)->accepted()->create();
 
         $lista = Wishlist::factory()->visibility($visibilidad)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
         // Seguir abre las listas públicas, no las privadas: esas se reparten
         // una por una. Si la lista es privada hace falta la invitación.
@@ -61,7 +61,7 @@ class UnreachableReservationTest extends TestCase
         }
 
         $reserva = Reservation::factory()
-            ->for($item, 'wishlistItem')
+            ->for($gift)
             ->for($regalador)
             ->create();
 
@@ -142,11 +142,11 @@ class UnreachableReservationTest extends TestCase
     {
         $duenio = User::factory()->create(['is_private' => false]);
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
         // Reservó sin seguir a nadie: la lista era pública y el perfil abierto.
         $regalador = User::factory()->create();
-        $reserva = Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
+        $reserva = Reservation::factory()->for($gift)->for($regalador)->create();
 
         $this->assertTrue($regalador->can('view', $lista));
 
@@ -164,7 +164,7 @@ class UnreachableReservationTest extends TestCase
     {
         [$duenio, $regalador, $lista] = $this->conAcceso();
 
-        $item = $lista->items()->firstOrFail();
+        $gift = $lista->gifts()->firstOrFail();
 
         $this->actingAs($regalador, 'sanctum')->deleteJson(route('api.v1.follows.destroy', $duenio));
         $this->barrer();
@@ -172,8 +172,8 @@ class UnreachableReservationTest extends TestCase
         $otro = User::factory()->create();
         Follow::factory()->between($otro, $duenio)->accepted()->create();
 
-        $this->assertTrue($otro->can('create', [Reservation::class, $item->fresh()]));
-        $this->assertSame(1, WishlistItem::available()->whereKey($item->id)->count());
+        $this->assertTrue($otro->can('create', [Reservation::class, $gift->fresh(), $lista]));
+        $this->assertSame(1, Gift::available()->whereKey($gift->id)->count());
     }
 
     /**
@@ -206,7 +206,7 @@ class UnreachableReservationTest extends TestCase
         $this->barrer();
 
         $respuesta = $this->actingAs($duenio, 'sanctum')
-            ->getJson(route('api.v1.items.index', $lista))
+            ->getJson(route('api.v1.wishlists.gifts.index', $lista))
             ->assertOk()
             ->getContent();
 
@@ -255,7 +255,7 @@ class UnreachableReservationTest extends TestCase
         $regalador = User::factory()->create();
 
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PRIVATE)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
         WishlistAccess::factory()
             ->status(AccessRequestStatus::APPROVED)
@@ -265,7 +265,7 @@ class UnreachableReservationTest extends TestCase
                 'source' => AccessSource::LINK->label(),
             ]);
 
-        $reserva = Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
+        $reserva = Reservation::factory()->for($gift)->for($regalador)->create();
 
         $this->assertSame(0, $this->barrer());
         $this->assertTrue($reserva->fresh()->isActive());

@@ -4,16 +4,15 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { environment } from '../../../environments/environment';
-import { Wishlist, WishlistItem } from '../../core/api/models';
+import { Wishlist, Gift } from '../../core/api/models';
 import { WishlistPage, pageNumbers } from './wishlist.page';
 
-function item(overrides: Partial<WishlistItem>): WishlistItem {
+function gift(overrides: Partial<Gift>): Gift {
   return {
     id: 1,
     name: 'Dixit',
     notes: null,
     priority: 'media',
-    position: 1,
     received: false,
     ...overrides,
   };
@@ -38,13 +37,15 @@ describe('WishlistPage', () => {
   afterEach(() => backend.verify());
 
   /** La lista y su primera página de regalos llegan por dos pedidos. */
-  async function render(wishlist: Wishlist, gifts: WishlistItem[]): Promise<string> {
+  async function render(wishlist: Wishlist, gifts: Gift[]): Promise<string> {
     const fixture = TestBed.createComponent(WishlistPage);
     fixture.componentRef.setInput('id', String(wishlist.id));
     fixture.componentInstance.ionViewWillEnter();
     backend.expectOne(`${environment.apiUrl}/wishlists/${wishlist.id}`).flush({ data: wishlist });
     backend
-      .expectOne((request) => request.url === `${environment.apiUrl}/wishlists/${wishlist.id}/items`)
+      .expectOne(
+        (request) => request.url === `${environment.apiUrl}/wishlists/${wishlist.id}/gifts`,
+      )
       .flush({
         data: gifts,
         meta: { current_page: 1, last_page: 1, per_page: 10, total: gifts.length },
@@ -54,28 +55,31 @@ describe('WishlistPage', () => {
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   }
 
-  const items = [
-    item({ id: 1, name: 'Dixit', is_reserved: true, reserved_by_me: true, my_reservation_id: 9 }),
-    item({ id: 2, name: 'Dune', is_reserved: true }),
-    item({ id: 3, name: 'Acuarelas', is_reserved: false }),
+  const gifts = [
+    gift({ id: 1, name: 'Dixit', is_reserved: true, reserved_by_me: true, my_reservation_id: 9 }),
+    gift({ id: 2, name: 'Dune', is_reserved: true }),
+    gift({ id: 3, name: 'Acuarelas', is_reserved: false }),
   ];
 
   it('a quien regala le muestra qué está tomado, y en lo disponible el botón para reservarlo', async () => {
-    const text = await render({
-      id: 15,
-      name: 'Amigo secreto',
-      description: null,
-      visibility: 'publica',
-      event_date: null,
-      is_mine: false,
-      owner: {
-        username: 'bruno',
-        handle: '@bruno',
-        display_name: 'Bruno',
-        avatar: null,
-        initials: 'B',
+    const text = await render(
+      {
+        id: 15,
+        name: 'Amigo secreto',
+        description: null,
+        visibility: 'publica',
+        event_date: null,
+        is_mine: false,
+        owner: {
+          username: 'bruno',
+          handle: '@bruno',
+          display_name: 'Bruno',
+          avatar: null,
+          initials: 'B',
+        },
       },
-    }, items);
+      gifts,
+    );
 
     expect(text).toContain('Bruno no ve qué está reservado ni por quién');
     expect(text).toContain('Lo reservaste tú');
@@ -86,15 +90,18 @@ describe('WishlistPage', () => {
   });
 
   it('al dueño no le muestra nada de reservas, aunque la respuesta trajera esos campos', async () => {
-    const text = await render({
-      id: 2,
-      name: 'Navidad',
-      description: null,
-      visibility: 'privada',
-      event_date: null,
-      is_mine: true,
-      share_token: 'abc',
-    }, items);
+    const text = await render(
+      {
+        id: 2,
+        name: 'Navidad',
+        description: null,
+        visibility: 'privada',
+        event_date: null,
+        is_mine: true,
+        share_token: 'abc',
+      },
+      gifts,
+    );
 
     expect(text).toContain('No verás si alguien reservó tus regalos');
     expect(text).not.toContain('Lo reservaste tú');

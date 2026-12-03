@@ -51,11 +51,6 @@ class Product extends Model
         return $this->belongsToMany(Tag::class);
     }
 
-    public function wishlistItems(): HasMany
-    {
-        return $this->hasMany(WishlistItem::class);
-    }
-
     public function likes(): HasMany
     {
         return $this->hasMany(ProductLike::class);

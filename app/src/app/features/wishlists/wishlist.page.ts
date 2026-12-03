@@ -28,7 +28,7 @@ import {
   shareSocialOutline,
   star,
 } from 'ionicons/icons';
-import { LockedWishlist, Page, Wishlist, WishlistItem } from '../../core/api/models';
+import { LockedWishlist, Page, Wishlist, Gift } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { environment } from '../../../environments/environment';
@@ -40,7 +40,7 @@ import { priorityOf } from '../../shared/priority';
 import { visibilityOf } from '../../shared/visibility';
 import { LockedWishlistView } from '../access/locked-wishlist';
 import { GiftSheet } from './gift-sheet';
-import { ItemSheet } from './item-sheet';
+import { MyGiftSheet } from '../gifts/my-gift-sheet';
 import { ShareSheet } from './share-sheet';
 import { Avatar } from '../../shared/avatar';
 import { ReserveGift } from './reserve-gift';
@@ -60,7 +60,7 @@ const PER_PAGE = 10;
     RouterLink,
     GiftSheet,
     LockedWishlistView,
-    ItemSheet,
+    MyGiftSheet,
     ShareSheet,
     IonButton,
     IonContent,
@@ -90,7 +90,7 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
 
   protected readonly wishlist = signal<Wishlist | null>(null);
   /** Los regalos de la página que se ve, no todos. */
-  protected readonly items = signal<WishlistItem[]>([]);
+  protected readonly gifts = signal<Gift[]>([]);
   protected readonly page = signal(1);
   protected readonly lastPage = signal(1);
   /** Cuántos regalos tiene la lista entera. */
@@ -101,7 +101,7 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
   /** «11–20 de 26». */
   protected readonly pageRange = computed(() => {
     const from = (this.page() - 1) * PER_PAGE + 1;
-    return `${from}–${from + this.items().length - 1} de ${this.total()}`;
+    return `${from}–${from + this.gifts().length - 1} de ${this.total()}`;
   });
   /** Adonde sube la pantalla al cambiar de página: el título de los regalos. */
   private readonly giftsTop = viewChild<ElementRef<HTMLElement>>('giftsTop');
@@ -120,7 +120,7 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
   });
 
   /** El regalo del modal. Se conserva al cerrarlo, para que no se vacíe mientras se anima. */
-  protected readonly editing = signal<WishlistItem | null>(null);
+  protected readonly editing = signal<Gift | null>(null);
   protected readonly modalOpen = signal(false);
   /** El regalo que se está reservando desde su tarjeta, para mostrar la espera en su botón. */
   protected readonly reservingId = signal<number | null>(null);
@@ -169,28 +169,28 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
     await event.target.complete();
   }
 
-  protected open(item: WishlistItem): void {
-    this.editing.set(item);
+  protected open(gift: Gift): void {
+    this.editing.set(gift);
     this.modalOpen.set(true);
   }
 
-  protected onChanged(item: WishlistItem): void {
-    this.items.update((list) => list.map((current) => (current.id === item.id ? item : current)));
-    this.editing.set(item);
+  protected onChanged(gift: Gift): void {
+    this.gifts.update((list) => list.map((current) => (current.id === gift.id ? gift : current)));
+    this.editing.set(gift);
   }
 
   /** «Lo regalo yo» en la tarjeta: reserva sin abrir la hoja (que se abre con el resto de la tarjeta). */
-  protected async reserve(event: Event, item: WishlistItem): Promise<void> {
+  protected async reserve(event: Event, gift: Gift): Promise<void> {
     event.stopPropagation();
     if (this.reservingId() !== null) {
       return;
     }
-    this.reservingId.set(item.id);
-    const result = await this.reserveGift.reserve(item, this.ownerName());
+    this.reservingId.set(gift.id);
+    const result = await this.reserveGift.reserve(gift, this.numericId(), this.ownerName());
     this.reservingId.set(null);
     if (result.ok) {
-      this.items.update((list) =>
-        list.map((current) => (current.id === item.id ? result.item : current)),
+      this.gifts.update((list) =>
+        list.map((current) => (current.id === gift.id ? result.gift : current)),
       );
       return;
     }
@@ -206,7 +206,7 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
 
   protected onRemoved(id: number): void {
     this.modalOpen.set(false);
-    this.items.update((list) => list.filter((item) => item.id !== id));
+    this.gifts.update((list) => list.filter((gift) => gift.id !== id));
     this.total.update((total) => total - 1);
     // Lo que venía en la página siguiente sube a llenar el hueco.
     void this.fetchPage(this.page(), false);
@@ -263,21 +263,21 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
   }
 
   /** Una página de regalos; si ya no existe (se quitaron regalos), la última que queda. */
-  private async pageOf(id: number, page: number): Promise<Page<WishlistItem>> {
-    const result = await this.api.items(id, page, PER_PAGE);
+  private async pageOf(id: number, page: number): Promise<Page<Gift>> {
+    const result = await this.api.gifts(id, page, PER_PAGE);
     return result.data.length === 0 && result.meta.last_page < page
-      ? this.api.items(id, result.meta.last_page, PER_PAGE)
+      ? this.api.gifts(id, result.meta.last_page, PER_PAGE)
       : result;
   }
 
-  private showPage(result: Page<WishlistItem>): void {
-    const items = result.data;
-    this.items.set(items);
+  private showPage(result: Page<Gift>): void {
+    const gifts = result.data;
+    this.gifts.set(gifts);
     this.page.set(result.meta.current_page);
     this.lastPage.set(result.meta.last_page);
     this.total.set(result.meta.total);
     // Si el modal está abierto, que muestre el regalo al día.
-    this.editing.update((current) => items.find((item) => item.id === current?.id) ?? current);
+    this.editing.update((current) => gifts.find((gift) => gift.id === current?.id) ?? current);
     this.syncUrl(result.meta.current_page);
   }
 

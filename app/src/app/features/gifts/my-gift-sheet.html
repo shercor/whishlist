@@ -1,6 +1,6 @@
 <div class="modal-body p-4 md:p-5">
   <div class="mb-3 flex items-start justify-between gap-3">
-    <h2 class="m-0 text-lg font-semibold">{{ item().name }}</h2>
+    <h2 class="m-0 text-lg font-semibold">{{ gift().name }}</h2>
     <ion-button
       fill="clear"
       color="medium"
@@ -12,7 +12,7 @@
     </ion-button>
   </div>
 
-  @if (item().product; as product) {
+  @if (gift().product; as product) {
     <div class="mb-4 flex gap-4">
       @if (product.image) {
         <div class="photo-frame size-24 shrink-0 rounded-xl ring-1 ring-black/5 dark:ring-white/10">
@@ -29,7 +29,7 @@
         </span>
       }
       <div class="min-w-0 text-sm">
-        @if (product.name !== item().name) {
+        @if (product.name !== gift().name) {
           <p class="m-0 font-medium">{{ product.name }}</p>
         }
         <p class="m-0 text-neutral-500 dark:text-neutral-400">
@@ -83,8 +83,8 @@
           </div>
           @if (product.is_public) {
             <p class="hint mt-2 mb-0">
-              Esta ficha está en el catálogo: la foto cambia también para quienes ya la tienen en
-              su lista.
+              Esta ficha está en el catálogo: la foto cambia también para quienes ya la tienen en su
+              lista.
             </p>
           }
         }
@@ -96,7 +96,7 @@
     <label class="flex flex-col gap-1.5 text-sm font-medium">
       <span>
         Cómo lo llamas
-        @if (item().product; as product) {
+        @if (gift().product; as product) {
           <span class="font-normal text-neutral-500 dark:text-neutral-400">
             (en blanco usa «{{ product.name }}»)
           </span>
@@ -164,12 +164,12 @@
     <button
       type="button"
       class="control pressable"
-      [attr.aria-pressed]="item().received"
+      [attr.aria-pressed]="gift().received"
       [disabled]="busy()"
       (click)="toggleReceived()"
     >
       <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
-      {{ item().received ? 'No lo he recibido' : 'Ya lo recibí' }}
+      {{ gift().received ? 'No lo he recibido' : 'Ya lo recibí' }}
     </button>
     <button
       type="button"

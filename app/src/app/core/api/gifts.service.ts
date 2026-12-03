@@ -2,24 +2,23 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ItemChanges, NewItem, WishlistItem } from './models';
+import { GiftChanges, NewGift, Gift } from './models';
 
 @Injectable({ providedIn: 'root' })
-export class ItemsService {
+export class GiftsService {
   private readonly http = inject(HttpClient);
-  private readonly base = `${environment.apiUrl}/items`;
+  private readonly base = `${environment.apiUrl}/gifts`;
 
   /** Con foto viaja como multipart; sin ella, como json. */
-  async create(wishlistId: number, item: NewItem): Promise<WishlistItem> {
-    const url = `${environment.apiUrl}/wishlists/${wishlistId}/items`;
-    const body = item.image ? toFormData(item) : withoutEmpty(item);
-    const response = await firstValueFrom(this.http.post<{ data: WishlistItem }>(url, body));
+  async create(gift: NewGift): Promise<Gift> {
+    const body = gift.image ? toFormData(gift) : withoutEmpty(gift);
+    const response = await firstValueFrom(this.http.post<{ data: Gift }>(this.base, body));
     return response.data;
   }
 
-  async update(id: number, changes: ItemChanges): Promise<WishlistItem> {
+  async update(id: number, changes: GiftChanges): Promise<Gift> {
     const response = await firstValueFrom(
-      this.http.patch<{ data: WishlistItem }>(`${this.base}/${id}`, changes),
+      this.http.patch<{ data: Gift }>(`${this.base}/${id}`, changes),
     );
     return response.data;
   }
@@ -29,29 +28,31 @@ export class ItemsService {
   }
 
   /** «Ya me llegó»: cierra la reserva que hubiera, como cumplida. */
-  async setReceived(id: number, received: boolean): Promise<WishlistItem> {
+  async setReceived(id: number, received: boolean): Promise<Gift> {
     const url = `${this.base}/${id}/receipt`;
     const request = received
-      ? this.http.put<{ data: WishlistItem }>(url, {})
-      : this.http.delete<{ data: WishlistItem }>(url);
+      ? this.http.put<{ data: Gift }>(url, {})
+      : this.http.delete<{ data: Gift }>(url);
     const response = await firstValueFrom(request);
     return response.data;
   }
 }
 
 /** Los campos vacíos no se mandan: la API los trata como «no lo dijo». */
-function withoutEmpty(item: NewItem): Partial<NewItem> {
+function withoutEmpty(gift: NewGift): Partial<NewGift> {
   return Object.fromEntries(
-    Object.entries(item).filter(
+    Object.entries(gift).filter(
       ([, value]) => value !== null && value !== undefined && value !== '',
     ),
   );
 }
 
-function toFormData(item: NewItem): FormData {
+function toFormData(gift: NewGift): FormData {
   const form = new FormData();
-  for (const [key, value] of Object.entries(withoutEmpty(item))) {
-    if (value instanceof File) {
+  for (const [key, value] of Object.entries(withoutEmpty(gift))) {
+    if (Array.isArray(value)) {
+      value.forEach((one) => form.append(`${key}[]`, String(one)));
+    } else if (value instanceof File) {
       form.append(key, value);
     } else if (typeof value === 'boolean') {
       // La regla boolean de Laravel acepta 1 y 0, pero no "true".

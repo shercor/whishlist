@@ -3,9 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\ReservationStatus;
+use App\Models\Gift;
 use App\Models\Reservation;
 use App\Models\User;
-use App\Models\WishlistItem;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -19,51 +19,51 @@ class ReservationInvariantTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_the_database_rejects_a_second_active_reservation_on_the_same_item(): void
+    public function test_the_database_rejects_a_second_active_reservation_on_the_same_gift(): void
     {
-        $item = WishlistItem::factory()->create();
+        $gift = Gift::factory()->create();
 
-        Reservation::factory()->for($item, 'wishlistItem')->create();
+        Reservation::factory()->for($gift)->create();
 
         try {
-            Reservation::factory()->for($item, 'wishlistItem')->create();
-            $this->fail('La base aceptó dos reservas activas sobre el mismo ítem.');
+            Reservation::factory()->for($gift)->create();
+            $this->fail('La base aceptó dos reservas activas sobre el mismo regalo.');
         } catch (QueryException $e) {
             // 23000 es la violación de restricción de integridad. Si esto
-            // cambia, es que el índice reservations_one_active_per_item ya no
+            // cambia, es que el índice reservations_one_active_per_gift ya no
             // está haciendo su trabajo.
             $this->assertSame('23000', $e->getCode());
         }
 
-        $this->assertSame(1, $item->reservations()->count());
+        $this->assertSame(1, $gift->reservations()->count());
     }
 
-    public function test_releasing_a_reservation_lets_someone_else_reserve_the_item(): void
+    public function test_releasing_a_reservation_lets_someone_else_reserve_the_gift(): void
     {
-        $item = WishlistItem::factory()->create();
-        $reservation = Reservation::factory()->for($item, 'wishlistItem')->create();
+        $gift = Gift::factory()->create();
+        $reservation = Reservation::factory()->for($gift)->create();
 
         $reservation->release(ReservationStatus::CANCELLED);
 
-        $nueva = Reservation::factory()->for($item, 'wishlistItem')->create();
+        $nueva = Reservation::factory()->for($gift)->create();
 
         $this->assertNull($reservation->fresh()->active_flag);
         $this->assertNotNull($reservation->fresh()->released_at);
         $this->assertSame(ReservationStatus::CANCELLED->label(), $reservation->fresh()->status);
         $this->assertTrue($nueva->isActive());
-        $this->assertSame(2, $item->reservations()->count());
+        $this->assertSame(2, $gift->reservations()->count());
     }
 
-    public function test_many_finished_reservations_of_the_same_item_can_coexist(): void
+    public function test_many_finished_reservations_of_the_same_gift_can_coexist(): void
     {
-        $item = WishlistItem::factory()->create();
+        $gift = Gift::factory()->create();
 
         // Tres personas que reservaron y soltaron, más la que lo tiene ahora.
-        Reservation::factory()->count(3)->for($item, 'wishlistItem')->released()->create();
-        Reservation::factory()->for($item, 'wishlistItem')->create();
+        Reservation::factory()->count(3)->for($gift)->released()->create();
+        Reservation::factory()->for($gift)->create();
 
-        $this->assertSame(4, $item->reservations()->count());
-        $this->assertSame(1, $item->reservations()->whereNotNull('active_flag')->count());
+        $this->assertSame(4, $gift->reservations()->count());
+        $this->assertSame(1, $gift->reservations()->whereNotNull('active_flag')->count());
     }
 
     public function test_the_active_scope_only_returns_live_reservations(): void
@@ -93,16 +93,16 @@ class ReservationInvariantTest extends TestCase
         $this->assertTrue($expiradas->first()->is($vencida));
     }
 
-    public function test_release_frees_the_item_for_the_available_scope(): void
+    public function test_release_frees_the_gift_for_the_available_scope(): void
     {
-        $item = WishlistItem::factory()->create();
-        $reservation = Reservation::factory()->for($item, 'wishlistItem')->create();
+        $gift = Gift::factory()->create();
+        $reservation = Reservation::factory()->for($gift)->create();
 
-        $this->assertSame(0, WishlistItem::available()->whereKey($item->id)->count());
+        $this->assertSame(0, Gift::available()->whereKey($gift->id)->count());
 
         $reservation->release(ReservationStatus::EXPIRED);
 
-        $this->assertSame(1, WishlistItem::available()->whereKey($item->id)->count());
+        $this->assertSame(1, Gift::available()->whereKey($gift->id)->count());
     }
 
     public function test_a_reservation_belongs_to_the_person_who_made_it(): void

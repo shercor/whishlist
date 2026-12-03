@@ -16,7 +16,7 @@ use Illuminate\Notifications\Notification;
  * que quien pensaba comprarlo se enteraba al volver y encontrarlo tomado por
  * otro. Este aviso llega antes de que eso ocurra.
  *
- * Va únicamente a quien reservó. El dueño de la lista no se entera de nada:
+ * Va únicamente a quien reservó. El dueño del regalo no se entera de nada:
  * saber que su regalo está reservado, y por quién, es exactamente la sorpresa
  * que la aplicación protege.
  */
@@ -53,7 +53,7 @@ class ReservationExpiring extends Notification implements ShouldQueue
      */
     public function toArray(object $notifiable): array
     {
-        $item = $this->reserva->wishlistItem;
+        $regalo = $this->reserva->gift;
         $dias = max(0, (int) now()->startOfDay()->diffInDays($this->reserva->expires_at->startOfDay(), false));
 
         return [
@@ -62,7 +62,7 @@ class ReservationExpiring extends Notification implements ShouldQueue
                 : ($dias === 1 ? 'Tu reserva vence mañana' : "Tu reserva vence en {$dias} días"),
             // displayName() respeta el alias que le puso el dueño, que es como
             // el regalo se llama en la lista donde lo viste.
-            'detalle' => $item->displayName().' · para '.$item->wishlist->user->publicName(),
+            'detalle' => $regalo->displayName().' · para '.$regalo->user->publicName(),
             'url' => AppPath::reservations(),
             'icono' => '⏳',
         ];

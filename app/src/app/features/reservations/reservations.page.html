@@ -125,24 +125,22 @@
           └─────────┘ └─────────┘
       -->
       <div class="flex flex-col gap-9">
-        @for (group of groups(); track group.wishlist?.id ?? group.reservations[0].id) {
+        @for (group of groups(); track group.key) {
           <section
             class="enter-up"
             [style.--i]="staggerIndex($index)"
             [attr.aria-labelledby]="'para-' + $index"
           >
-            @if (group.wishlist; as wishlist) {
-              <header class="mb-3 flex items-start gap-3 px-1">
-                @if (wishlist.owner; as owner) {
-                  <app-avatar [user]="owner" class="size-12 shrink-0 text-base" />
-                }
-                <div class="flex min-w-0 flex-1 flex-col items-start">
-                  <h2
-                    class="m-0 max-w-full truncate text-xl leading-tight font-semibold"
-                    [id]="'para-' + $index"
-                  >
-                    Para {{ wishlist.owner?.display_name }}
-                  </h2>
+            <header class="mb-3 flex items-start gap-3 px-1">
+              <app-avatar [user]="group.owner" class="size-12 shrink-0 text-base" />
+              <div class="flex min-w-0 flex-1 flex-col items-start">
+                <h2
+                  class="m-0 max-w-full truncate text-xl leading-tight font-semibold"
+                  [id]="'para-' + $index"
+                >
+                  Para {{ group.owner.display_name }}
+                </h2>
+                @if (group.wishlist; as wishlist) {
                   <a
                     class="list-link inline-flex max-w-full items-center gap-0.5 text-sm"
                     [routerLink]="['/regalar', wishlist.id]"
@@ -153,13 +151,15 @@
                   @if (wishlist.event_date; as date) {
                     <app-event-chip class="mt-1.5" [date]="date" />
                   }
-                </div>
-              </header>
-            }
+                } @else {
+                  <p class="hint m-0">Ya no está en una lista que puedas ver.</p>
+                }
+              </div>
+            </header>
 
             <div role="list" aria-label="Lo que le llevas" class="gift-grid">
               @for (reservation of group.reservations; track reservation.id) {
-                @let item = reservation.item;
+                @let gift = reservation.gift;
                 <div
                   role="listitem"
                   tabindex="0"
@@ -169,7 +169,7 @@
                   (keydown.enter)="open(reservation)"
                 >
                   <div class="gift-card-media">
-                    @if (item.product?.image; as image) {
+                    @if (gift.product?.image; as image) {
                       <!-- La foto completa (.photo-frame). -->
                       <div class="photo-frame">
                         <img [src]="image" alt="" loading="lazy" aria-hidden="true" />
@@ -186,27 +186,27 @@
                     }
                     <span
                       class="gift-card-priority"
-                      [class.gift-card-priority-high]="item.priority === 'alta'"
-                      [title]="priorityOf(item.priority).hint"
+                      [class.gift-card-priority-high]="gift.priority === 'alta'"
+                      [title]="priorityOf(gift.priority).hint"
                     >
-                      @if (item.priority === 'alta') {
+                      @if (gift.priority === 'alta') {
                         <ion-icon name="star" aria-hidden="true" />
                       }
-                      {{ priorityOf(item.priority).title }}
+                      {{ priorityOf(gift.priority).title }}
                     </span>
                   </div>
 
                   <div class="flex flex-1 flex-col gap-1 p-3">
                     <h3
                       class="m-0 line-clamp-2 text-base leading-snug font-medium"
-                      [title]="item.name"
+                      [title]="gift.name"
                     >
-                      {{ item.name }}
+                      {{ gift.name }}
                     </h3>
                     <div class="mt-auto flex flex-col gap-1 pt-1">
-                      @if (item.product?.reference_price; as price) {
+                      @if (gift.product?.reference_price; as price) {
                         <span class="text-lg leading-tight font-semibold tracking-tight">
-                          {{ formatPrice(price, item.product?.currency ?? null) }}
+                          {{ formatPrice(price, gift.product?.currency ?? null) }}
                         </span>
                       }
                       <!-- Cuándo se suelta sola: en ámbar con 3 días o menos, para no perderla. -->
@@ -254,9 +254,10 @@
     <ng-template>
       @if (opened(); as reservation) {
         <app-gift-sheet
-          [item]="reservation.item"
-          [ownerName]="reservation.wishlist?.owner?.display_name ?? 'Su dueño'"
+          [gift]="reservation.gift"
+          [ownerName]="reservation.owner.display_name"
           [wishlistId]="reservation.wishlist?.id ?? null"
+          [withListLink]="true"
           (changed)="onChanged($event)"
           (closed)="modalOpen.set(false)"
         />

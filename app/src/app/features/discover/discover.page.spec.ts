@@ -13,7 +13,7 @@ function lists(from: number, count: number): Wishlist[] {
     description: null,
     visibility: 'publica',
     event_date: null,
-    items_count: 1,
+    gifts_count: 1,
     is_mine: false,
   }));
 }

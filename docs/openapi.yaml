@@ -15,7 +15,7 @@ info:
     `Resource` del servidor, que **cambian los campos de la respuesta según
     quién pregunta**.
 
-    En concreto, un regalo (`WishlistItem`) sale con dos formas distintas:
+    En concreto, un regalo (`Gift`) sale con dos formas distintas:
 
     - **A su dueño**: sin `is_reserved` y sin `reserved_by_me`. No es que
       lleguen en `false` — es que las claves **no existen** en el json.
@@ -24,8 +24,17 @@ info:
       (`my_reservation_id`), para poder soltarla.
 
     Un cliente no debe deducir "si no viene `is_reserved`, está libre". Lo que
-    significa su ausencia es "estás mirando tu propia lista, y aquí no se
-    responde esa pregunta".
+    significa su ausencia es "este regalo es tuyo, y aquí no se responde esa
+    pregunta".
+
+    ## El regalo es de la persona, no de la lista
+
+    Un regalo se crea una vez y puede estar en varias listas de su dueño, o en
+    ninguna. Su nombre, sus notas, su prioridad y si ya llegó son los mismos en
+    todas, y reservarlo desde una lo deja reservado en todas.
+
+    **Las listas son lo único que lo abre a los demás.** Uno sin lista lo ve solo
+    su dueño, y en qué otras listas está no se le dice a nadie más.
 
     ## Códigos
 
@@ -70,7 +79,7 @@ tags:
   - name: Listas
     description: Las listas de deseos.
   - name: Regalos
-    description: Los ítems de una lista.
+    description: Lo que una persona quiere que le regalen, y en qué listas está.
   - name: Reservas
     description: Tomar un regalo para regalarlo. Invisible para el dueño.
   - name: Catálogo
@@ -118,8 +127,8 @@ components:
       description: Id de la lista.
       schema: { type: integer }
 
-    itemId:
-      name: item
+    giftId:
+      name: gift
       in: path
       required: true
       description: Id del regalo.
@@ -401,10 +410,10 @@ components:
           description: Si tú ya lo votaste. Presente solo donde se calcula.
       required: [id, name, is_public, is_mine]
 
-    NewItem:
+    NewGift:
       type: object
       description: |
-        Lo que se manda al agregar un regalo. **O `product_id` (del catálogo), o
+        Lo que se manda al crear un regalo. **O `product_id` (del catálogo), o
         `name` + `category_id` (escrito a mano)** — los dos campos de la segunda
         forma son obligatorios si no mandas el primero.
       required: [priority]
@@ -440,10 +449,20 @@ components:
           description: Cómo quieres llamarlo tú. Le gana al nombre del catálogo.
         notes:    { type: [string, "null"], maxLength: 500 }
         priority: { $ref: '#/components/schemas/Priority' }
+        wishlist_ids: { $ref: '#/components/schemas/WishlistIds' }
+
+    WishlistIds:
+      type: array
+      maxItems: 100
+      uniqueItems: true
+      items: { type: integer }
+      description: |
+        En qué listas va. **Solo listas tuyas**: una ajena o una borrada da 422.
+        Vacío o sin mandar al crear, el regalo queda sin lista y lo ves solo tú.
 
     # --- regalos: las dos formas --------------------------------------------
 
-    WishlistItemBase:
+    GiftBase:
       type: object
       properties:
         id: { type: integer }
@@ -452,29 +471,44 @@ components:
           description: El alias que le puso el dueño, o el nombre del producto.
         notes:    { type: [string, "null"] }
         priority: { $ref: '#/components/schemas/Priority' }
-        position: { type: integer }
         received:
           type: boolean
           description: Si ya le llegó. Esto sí lo ve todo el mundo.
         product:
           $ref: '#/components/schemas/Product'
-      required: [id, name, priority, position, received]
+      required: [id, name, priority, received]
 
-    WishlistItemForOwner:
+    GiftForOwner:
       description: |
         El regalo **tal como lo recibe su dueño**. Fíjate en lo que NO está:
         no hay `is_reserved` ni `reserved_by_me`, y no porque vengan en `false`
         sino porque las claves no existen. Es la protección de la sorpresa.
-      allOf:
-        - $ref: '#/components/schemas/WishlistItemBase'
 
-    WishlistItemForViewer:
+        A cambio, solo a su dueño se le dice en qué listas está.
+      allOf:
+        - $ref: '#/components/schemas/GiftBase'
+        - type: object
+          properties:
+            wishlists:
+              type: array
+              description: |
+                Las listas donde está. Vacío si no está en ninguna: lo ve solo su
+                dueño.
+              items:
+                type: object
+                properties:
+                  id:   { type: integer }
+                  name: { type: string }
+                required: [id, name]
+          required: [wishlists]
+
+    GiftForViewer:
       description: |
         El regalo tal como lo recibe cualquiera **que no sea el dueño**. Trae
         si está tomado y si lo tomaste tú — nunca quién lo tomó, ni el id de una
-        reserva que no sea tuya.
+        reserva que no sea tuya, ni en qué otras listas está.
       allOf:
-        - $ref: '#/components/schemas/WishlistItemBase'
+        - $ref: '#/components/schemas/GiftBase'
         - type: object
           properties:
             is_reserved:
@@ -490,14 +524,14 @@ components:
                 `DELETE /reservations/{reservation}`. `null` si no lo tomaste tú.
           required: [is_reserved, reserved_by_me, my_reservation_id]
 
-    WishlistItem:
+    Gift:
       description: |
         Un regalo. **La forma depende de quién pregunta** — mira las dos
         variantes. Un cliente no debe interpretar la ausencia de `is_reserved`
-        como "está libre", sino como "estás mirando tu propia lista".
+        como "está libre", sino como "este regalo es tuyo".
       oneOf:
-        - $ref: '#/components/schemas/WishlistItemForOwner'
-        - $ref: '#/components/schemas/WishlistItemForViewer'
+        - $ref: '#/components/schemas/GiftForOwner'
+        - $ref: '#/components/schemas/GiftForViewer'
 
     # --- listas --------------------------------------------------------------
 
@@ -512,7 +546,7 @@ components:
           type: [string, "null"]
           format: date
           description: La fecha del cumpleaños o lo que sea. Solo el día.
-        items_count:
+        gifts_count:
           type: integer
           description: |
             Cuántos regalos tiene. Presente en los listados que lo cuentan y en
@@ -550,12 +584,20 @@ components:
             Las reservas caducan y se sueltan solas, para que un regalo no quede
             bloqueado para siempre por alguien que se olvidó.
         created_at: { type: [string, "null"], format: date-time }
-        item:       { $ref: '#/components/schemas/WishlistItem' }
+        gift:       { $ref: '#/components/schemas/Gift' }
+        owner:
+          $ref: '#/components/schemas/User'
+          description: Para quién es el regalo.
         wishlist:
-          $ref: '#/components/schemas/Wishlist'
           description: |
-            La lista del regalo, con su dueño. Viene en `GET /reservations`; no
-            al reservar.
+            Una lista donde está el regalo y que todavía puedes ver: la misma
+            desde la que reservaste, si sigue sirviendo. Es `null` si ya no
+            alcanzas ninguna; la reserva se suelta sola dentro de la hora
+            siguiente y te llega un aviso.
+          oneOf:
+            - $ref: '#/components/schemas/Wishlist'
+            - type: 'null'
+      required: [id, status, gift, owner, wishlist]
 
     # --- seguidores y accesos ------------------------------------------------
 
@@ -1073,9 +1115,9 @@ paths:
       tags: [Listas]
       summary: Ver una lista
       description: |
-        La lista con su dueño y **cuántos regalos tiene** (`items_count`), pero
+        La lista con su dueño y **cuántos regalos tiene** (`gifts_count`), pero
         sin los regalos: una lista puede tener muchos, y vienen por página en
-        `GET /wishlists/{wishlist}/items`.
+        `GET /wishlists/{wishlist}/gifts`.
 
         Sirve igual para tu lista y para la de otro.
 
@@ -1089,7 +1131,7 @@ paths:
         - $ref: '#/components/parameters/wishlistId'
       responses:
         '200':
-          description: La lista, con `owner` e `items_count`.
+          description: La lista, con `owner` y `gifts_count`.
           content:
             application/json:
               schema:
@@ -1188,9 +1230,12 @@ paths:
       tags: [Listas]
       summary: Borrar una lista
       description: |
-        Borrado suave. Se lleva por delante sus regalos y suelta las reservas
-        que hubiera sobre ellos — a quien las tenía se le avisa, porque si no
-        iría a comprar un regalo que ya no tiene tomado.
+        Borrado suave. **Sus regalos no se borran**: siguen en las otras listas
+        donde estén, o quedan sin lista.
+
+        Quien tenía reservado uno y ya no lo alcanza por ninguna otra lista pierde
+        la reserva dentro de la hora siguiente, y se le avisa: si no, iría a
+        comprar un regalo que ya no tiene tomado.
       parameters:
         - $ref: '#/components/parameters/wishlistId'
       responses:
@@ -1201,7 +1246,193 @@ paths:
   # ===========================================================================
   # Regalos
   # ===========================================================================
-  /wishlists/{wishlist}/items:
+  /gifts:
+    get:
+      tags: [Regalos]
+      summary: Mis regalos
+      description: |
+        Todos los tuyos, estén o no en alguna lista, cada uno con las listas donde
+        está. Lo último que agregaste va primero; lo que ya te llegó, al final.
+      parameters:
+        - $ref: '#/components/parameters/page'
+        - $ref: '#/components/parameters/perPage'
+        - name: without_wishlist
+          in: query
+          required: false
+          description: |
+            El id de una lista. Deja fuera los que ya están en ella y los que ya
+            te llegaron: lo que queda es lo que tiene sentido ofrecer para sumarle.
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Una página de tus regalos.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/GiftForOwner' }
+                  links: { $ref: '#/components/schemas/PaginationLinks' }
+                  meta:  { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+    post:
+      tags: [Regalos]
+      summary: Crear un regalo
+      description: |
+        Dos formas de pedirlo, y hay que elegir una:
+
+        - **Del catálogo**: manda `product_id`. Tiene que ser un producto que
+          tú puedas ver — público, o privado tuyo. Mandar el id de un producto
+          privado ajeno da 422, no 403: si respondiera distinto, probar ids
+          sería una forma de espiar el catálogo privado de otros.
+        - **Escrito a mano**: manda `name` y `category_id`. Nace como ficha
+          privada tuya, salvo que marques `share_with_catalog`.
+
+        En `wishlist_ids` van las listas donde quieres que esté.
+
+        Acepta `multipart/form-data` para poder subir la foto.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewGift' }
+            examples:
+              delCatalogo:
+                summary: Elegido del catálogo, en dos listas
+                value: { product_id: 12, priority: "alta", notes: "Talla M", wishlist_ids: [3, 8] }
+              escritoAMano:
+                summary: Escrito a mano, sin lista todavía
+                value: { name: "Taza de cerámica", category_id: 3, priority: "media", share_with_catalog: true }
+          multipart/form-data:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/NewGift'
+                - type: object
+                  properties:
+                    image:
+                      type: string
+                      format: binary
+                      description: |
+                        Solo con producto escrito a mano. jpeg, png o webp hasta
+                        4 MB; se achica a 800 px en segundo plano. Nada de svg,
+                        que es xml y puede traer scripts dentro.
+      responses:
+        '201':
+          description: Regalo creado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Gift' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /gifts/{gift}:
+    patch:
+      tags: [Regalos]
+      summary: Editar un regalo
+      description: |
+        Cambia lo que mandas y deja el resto como está. Con `wishlist_ids`, el
+        regalo queda **en esas listas y en ninguna otra**; sin mandarlo, sus listas
+        no cambian.
+
+        **El producto no se cambia.** Si el regalo pasa a ser otro, se borra y se
+        crea uno nuevo: cambiarlo por debajo confundiría a quien ya lo hubiera
+        reservado, que iría a comprar otra cosa.
+      parameters:
+        - $ref: '#/components/parameters/giftId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                alias:
+                  type: [string, "null"]
+                  maxLength: 200
+                  description: Cómo quieres llamarlo tú. Le gana al nombre del catálogo.
+                notes:    { type: [string, "null"], maxLength: 500 }
+                priority: { $ref: '#/components/schemas/Priority' }
+                wishlist_ids: { $ref: '#/components/schemas/WishlistIds' }
+      responses:
+        '200':
+          description: Regalo actualizado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Gift' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+    delete:
+      tags: [Regalos]
+      summary: Eliminar un regalo
+      description: |
+        Borrado suave, de todas sus listas, y suelta la reserva que hubiera sobre
+        él. Para sacarlo de una sola lista está
+        `DELETE /wishlists/{wishlist}/gifts/{gift}`.
+      parameters:
+        - $ref: '#/components/parameters/giftId'
+      responses:
+        '204': { description: "Regalo borrado." }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /gifts/{gift}/receipt:
+    put:
+      tags: [Regalos]
+      summary: Marcar que ya te llegó
+      description: |
+        «Ya me llegó» va como sub-recurso y no como un campo del regalo: un
+        PATCH con `received_at` obligaría a exponer una fecha que en realidad
+        nadie elige, y a confiar en que el cliente mande la de hoy.
+
+        Vale en todas sus listas, y cierra la reserva que hubiera: cumplió su
+        función. Solo el dueño del regalo.
+      parameters:
+        - $ref: '#/components/parameters/giftId'
+      responses:
+        '200':
+          description: Regalo marcado como recibido.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Gift' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+    delete:
+      tags: [Regalos]
+      summary: Desmarcar que te llegó
+      description: |
+        Deshace lo anterior. **No resucita la reserva** que se cerró al
+        marcarlo: el regalo vuelve a estar disponible para quien sea.
+      parameters:
+        - $ref: '#/components/parameters/giftId'
+      responses:
+        '200':
+          description: Regalo desmarcado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Gift' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /wishlists/{wishlist}/gifts:
     get:
       tags: [Regalos]
       summary: Los regalos de una lista, por página
@@ -1209,7 +1440,7 @@ paths:
         En el orden de la lista. El mismo endpoint sirve para tu lista y para
         la de otro, y **la respuesta no tiene la misma forma en los dos
         casos**: si la lista es tuya, sus regalos vienen sin `is_reserved` ni
-        `reserved_by_me`. Ver el esquema `WishlistItem`.
+        `reserved_by_me`. Ver el esquema `Gift`.
 
         Quién puede verlos es lo mismo que en `GET /wishlists/{wishlist}`, pero
         si no puedes, aquí el 403 es seco: de quién es la lista y si puedes
@@ -1230,7 +1461,7 @@ paths:
                 properties:
                   data:
                     type: array
-                    items: { $ref: '#/components/schemas/WishlistItem' }
+                    items: { $ref: '#/components/schemas/Gift' }
                   links: { $ref: '#/components/schemas/PaginationLinks' }
                   meta:  { $ref: '#/components/schemas/PaginationMeta' }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -1238,159 +1469,37 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationError' }
 
-    post:
-      tags: [Regalos]
-      summary: Agregar un regalo a una lista
-      description: |
-        Dos formas de pedirlo, y hay que elegir una:
-
-        - **Del catálogo**: manda `product_id`. Tiene que ser un producto que
-          tú puedas ver — público, o privado tuyo. Mandar el id de un producto
-          privado ajeno da 422, no 403: si respondiera distinto, probar ids
-          sería una forma de espiar el catálogo privado de otros.
-        - **Escrito a mano**: manda `name` y `category_id`. Nace como ficha
-          privada tuya, salvo que marques `share_with_catalog`.
-
-        Solo el dueño de la lista puede agregar. Cuelga de la lista porque un
-        regalo necesita saber en cuál va; para editarlo, en cambio, basta su id.
-
-        Acepta `multipart/form-data` para poder subir la foto.
-      parameters:
-        - $ref: '#/components/parameters/wishlistId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/NewItem' }
-            examples:
-              delCatalogo:
-                summary: Elegido del catálogo
-                value: { product_id: 12, priority: "alta", notes: "Talla M" }
-              escritoAMano:
-                summary: Escrito a mano
-                value: { name: "Taza de cerámica", category_id: 3, priority: "media", share_with_catalog: true }
-          multipart/form-data:
-            schema:
-              allOf:
-                - $ref: '#/components/schemas/NewItem'
-                - type: object
-                  properties:
-                    image:
-                      type: string
-                      format: binary
-                      description: |
-                        Solo con producto escrito a mano. jpeg, png o webp hasta
-                        4 MB; se achica a 800 px en segundo plano. Nada de svg,
-                        que es xml y puede traer scripts dentro.
-      responses:
-        '201':
-          description: Regalo agregado.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data: { $ref: '#/components/schemas/WishlistItem' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
-
-  /items/{item}:
-    patch:
-      tags: [Regalos]
-      summary: Editar un regalo
-      description: |
-        **El producto no se cambia.** Si el regalo pasa a ser otro, se borra el
-        ítem y se agrega uno nuevo: cambiarlo por debajo confundiría a quien ya
-        lo hubiera reservado, que iría a comprar otra cosa.
-      parameters:
-        - $ref: '#/components/parameters/itemId'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [priority]
-              properties:
-                alias:
-                  type: [string, "null"]
-                  maxLength: 200
-                  description: Cómo quieres llamarlo tú. Le gana al nombre del catálogo.
-                notes:    { type: [string, "null"], maxLength: 500 }
-                priority: { $ref: '#/components/schemas/Priority' }
-                position: { type: [integer, "null"], minimum: 0, maximum: 65535 }
-      responses:
-        '200':
-          description: Regalo actualizado.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data: { $ref: '#/components/schemas/WishlistItem' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '422': { $ref: '#/components/responses/ValidationError' }
-
-    delete:
-      tags: [Regalos]
-      summary: Quitar un regalo de la lista
-      description: |
-        Borrado suave, y suelta la reserva que hubiera sobre él avisando a quien
-        la tenía.
-      parameters:
-        - $ref: '#/components/parameters/itemId'
-      responses:
-        '204': { description: "Regalo borrado." }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-
-  /items/{item}/receipt:
+  /wishlists/{wishlist}/gifts/{gift}:
     put:
       tags: [Regalos]
-      summary: Marcar que ya te llegó
+      summary: Poner en una lista un regalo que ya tengo
       description: |
-        «Ya me llegó» va como sub-recurso y no como un campo del regalo: un
-        PATCH con `received_at` obligaría a exponer una fecha que en realidad
-        nadie elige, y a confiar en que el cliente mande la de hoy.
-
-        Marcarlo cierra la reserva que hubiera: cumplió su función.
-
-        Solo el dueño de la lista.
+        Entra al final de la lista. Pedirlo dos veces deja lo mismo. Hace falta que
+        la lista y el regalo sean tuyos.
       parameters:
-        - $ref: '#/components/parameters/itemId'
+        - $ref: '#/components/parameters/wishlistId'
+        - $ref: '#/components/parameters/giftId'
       responses:
-        '200':
-          description: Regalo marcado como recibido.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data: { $ref: '#/components/schemas/WishlistItem' }
+        '204': { description: "El regalo está en la lista." }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
     delete:
       tags: [Regalos]
-      summary: Desmarcar que te llegó
+      summary: Sacar un regalo de una lista
       description: |
-        Deshace lo anterior. **No resucita la reserva** que se cerró al
-        marcarlo: el regalo vuelve a estar disponible para quien sea.
+        El regalo no se borra: sigue en sus otras listas, o sin ninguna. Quien lo
+        tenía reservado y ya no lo alcanza por otra pierde la reserva dentro de la
+        hora siguiente, con un aviso.
       parameters:
-        - $ref: '#/components/parameters/itemId'
+        - $ref: '#/components/parameters/wishlistId'
+        - $ref: '#/components/parameters/giftId'
       responses:
-        '200':
-          description: Regalo desmarcado.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data: { $ref: '#/components/schemas/WishlistItem' }
+        '204': { description: "El regalo ya no está en la lista." }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 
   # ===========================================================================
   # Reservas
@@ -1424,9 +1533,14 @@ paths:
       summary: Reservar un regalo
       description: |
         El regalo va en el cuerpo y no en la ruta porque lo que se crea es una
-        **reserva**, y el regalo es uno de sus datos.
+        **reserva**, y el regalo es uno de sus datos. `wishlist_id` es la lista
+        desde donde lo estás mirando, y la que da el permiso: hace falta que la
+        puedas ver y que el regalo esté en ella.
 
-        **El dueño de una lista no puede reservar en la suya** (403): sería
+        Vale para todas las listas donde esté el regalo: en cualquiera aparece
+        tomado.
+
+        **El dueño de un regalo no puede reservarlo** (403): sería
         quitarse a sí mismo la sorpresa, y además bloquearía el regalo a los
         demás.
 
@@ -1438,14 +1552,15 @@ paths:
           application/json:
             schema:
               type: object
-              required: [wishlist_item_id]
+              required: [gift_id, wishlist_id]
               properties:
-                wishlist_item_id: { type: integer }
+                gift_id:     { type: integer }
+                wishlist_id: { type: integer }
                 note:
                   type: [string, "null"]
                   maxLength: 300
                   description: Nota privada tuya. El dueño jamás la ve.
-            example: { wishlist_item_id: 42, note: "Lo compro el viernes" }
+            example: { gift_id: 42, wishlist_id: 5, note: "Lo compro el viernes" }
       responses:
         '201':
           description: Reservado.
@@ -1458,7 +1573,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403':
           description: |
-            No te corresponde: o es tu propia lista, o no tienes acceso a ella.
+            No te corresponde: el regalo es tuyo, no puedes ver esa lista, el
+            regalo no está en ella, o ya está tomado o recibido.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
@@ -1499,7 +1615,7 @@ paths:
       summary: Listar las categorías
       description: |
         Las categorías activas, por nombre. Hacen falta para escribir un regalo
-        a mano: `POST /wishlists/{id}/items` sin `product_id` exige `category_id`.
+        a mano: `POST /gifts` sin `product_id` exige `category_id`.
       responses:
         '200':
           content:

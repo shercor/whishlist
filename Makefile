@@ -199,8 +199,10 @@ test: ## Corre la suite de tests (contra MariaDB, no SQLite)
 	@$(RUN) php artisan config:clear
 	@$(RUN) php artisan test
 
+# Un solo proceso: Vitest abre uno por núcleo, y con ng serve encendido al lado se lleva varios GB.
+# Para estas pruebas, además, tarda menos.
 test-web: ## Corre los tests de la app Angular (Vitest) dentro del contenedor web
-	@$(DC) exec -T web npx ng test --watch=false
+	@$(DC) exec -T -e VITEST_MAX_WORKERS=1 web npx ng test --watch=false
 
 optimize: ## Limpia todas las cachés de Laravel
 	@$(RUN) php artisan optimize:clear

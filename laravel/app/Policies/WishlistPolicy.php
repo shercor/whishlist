@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Enums\WishlistVisibility;
+use App\Models\Gift;
 use App\Models\User;
 use App\Models\Wishlist;
 
@@ -81,11 +82,12 @@ class WishlistPolicy
     }
 
     /**
-     * Agregar, editar o borrar regalos de la lista.
+     * Poner un regalo en la lista o sacarlo de ella. Los dos tienen que ser de
+     * quien lo pide.
      */
-    public function manageItems(User $user, Wishlist $wishlist): bool
+    public function manageGift(User $user, Wishlist $wishlist, Gift $gift): bool
     {
-        return $this->owns($user, $wishlist);
+        return $this->owns($user, $wishlist) && $gift->user_id === $user->id;
     }
 
     /**

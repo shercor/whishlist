@@ -6,12 +6,12 @@ use App\Enums\AccessRequestStatus;
 use App\Enums\AccessSource;
 use App\Enums\WishlistVisibility;
 use App\Models\Follow;
+use App\Models\Gift;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\WishlistAccess;
-use App\Models\WishlistItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -32,7 +32,7 @@ class ApiAuthorizationTest extends TestCase
     {
         $duenio = User::factory()->create(['is_private' => true]);
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PRIVATE)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
         $acceso = WishlistAccess::factory()->create(['wishlist_id' => $lista->id]);
 
         $extranio = User::factory()->create();
@@ -44,11 +44,12 @@ class ApiAuthorizationTest extends TestCase
             'ver la lista' => ['getJson', route('api.v1.wishlists.show', $lista), []],
             'editarla' => ['patchJson', route('api.v1.wishlists.update', $lista), ['name' => 'Secuestrada', 'visibility' => 'publica']],
             'borrarla' => ['deleteJson', route('api.v1.wishlists.destroy', $lista), []],
-            'agregarle un regalo' => ['postJson', route('api.v1.items.store', $lista), ['name' => 'Colado', 'priority' => 'media']],
-            'editar el regalo' => ['patchJson', route('api.v1.items.update', $item), ['priority' => 'alta']],
-            'borrar el regalo' => ['deleteJson', route('api.v1.items.destroy', $item), []],
-            'marcarlo recibido' => ['putJson', route('api.v1.items.receipt.store', $item), []],
-            'desmarcarlo' => ['deleteJson', route('api.v1.items.receipt.destroy', $item), []],
+            'agregarle un regalo' => ['putJson', route('api.v1.wishlists.gifts.store', [$lista, Gift::factory()->for($extranio)->create()]), []],
+            'sacarle un regalo' => ['deleteJson', route('api.v1.wishlists.gifts.destroy', [$lista, $gift]), []],
+            'editar el regalo' => ['patchJson', route('api.v1.gifts.update', $gift), ['priority' => 'alta']],
+            'borrar el regalo' => ['deleteJson', route('api.v1.gifts.destroy', $gift), []],
+            'marcarlo recibido' => ['putJson', route('api.v1.gifts.receipt.store', $gift), []],
+            'desmarcarlo' => ['deleteJson', route('api.v1.gifts.receipt.destroy', $gift), []],
             'invitar a alguien' => ['postJson', route('api.v1.access.invite', $lista), ['username' => $extranio->username]],
             'quitar un acceso' => ['deleteJson', route('api.v1.access.revoke', [$lista, $acceso]), []],
             'responder el acceso' => ['patchJson', route('api.v1.access.update', $acceso), ['status' => 'aprobada']],
@@ -66,8 +67,8 @@ class ApiAuthorizationTest extends TestCase
         }
 
         $this->assertNotSame('Secuestrada', $lista->fresh()->name);
-        $this->assertSame(1, $lista->items()->count());
-        $this->assertNull($item->fresh()->received_at);
+        $this->assertSame(1, $lista->gifts()->count());
+        $this->assertNull($gift->fresh()->received_at);
     }
 
     public function test_nobody_can_release_a_reservation_that_is_not_theirs(): void
@@ -88,10 +89,10 @@ class ApiAuthorizationTest extends TestCase
     public function test_the_list_owner_cannot_release_someone_elses_reservation(): void
     {
         $duenio = User::factory()->create();
-        $item = WishlistItem::factory()->for(
+        $gift = Gift::factory()->in(
             Wishlist::factory()->create(['user_id' => $duenio->id])
         )->create();
-        $reserva = Reservation::factory()->for($item, 'wishlistItem')->create();
+        $reserva = Reservation::factory()->for($gift)->create();
 
         Sanctum::actingAs($duenio);
 

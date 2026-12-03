@@ -3,9 +3,9 @@
 namespace Database\Factories;
 
 use App\Enums\ReservationStatus;
+use App\Models\Gift;
 use App\Models\Reservation;
 use App\Models\User;
-use App\Models\WishlistItem;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -15,14 +15,16 @@ class ReservationFactory extends Factory
 {
     /**
      * Por defecto la reserva está viva: status activa y active_flag en 1, que
-     * es lo que hace valer el índice único de una reserva activa por ítem.
+     * es lo que hace valer el índice único de una reserva activa por regalo.
      *
      * @return array<string, mixed>
      */
     public function definition(): array
     {
         return [
-            'wishlist_item_id' => WishlistItem::factory(),
+            'gift_id' => Gift::factory(),
+            // Desde la primera lista donde está el regalo, si está en alguna.
+            'wishlist_id' => fn (array $datos) => Gift::find($datos['gift_id'])?->wishlists()->value('wishlists.id'),
             'user_id' => User::factory(),
             'status' => ReservationStatus::ACTIVE->label(),
             'expires_at' => now()->addDays(14),
@@ -33,7 +35,7 @@ class ReservationFactory extends Factory
     }
 
     /**
-     * Reserva terminada: soltar active_flag es lo que libera el ítem.
+     * Reserva terminada: soltar active_flag es lo que libera el regalo.
      */
     public function released(ReservationStatus $status = ReservationStatus::CANCELLED): static
     {

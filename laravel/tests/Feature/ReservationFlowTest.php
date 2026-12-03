@@ -3,10 +3,10 @@
 namespace Tests\Feature;
 
 use App\Enums\WishlistVisibility;
+use App\Models\Gift;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
-use App\Models\WishlistItem;
 use App\Services\ReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -15,7 +15,7 @@ use Tests\TestCase;
  * Reservar por HTTP: las dos cosas que la base de datos no puede decidir sola.
  *
  * Que el dueño no reserve en su propia lista lo sostiene únicamente la policy
- * —`reservations` no sabe de listas, así que ningún índice puede impedirlo—, y
+ * —ningún índice de `reservations` puede saber de quién es el regalo—, y
  * que perder la carrera termine en un 409 y no en un error 500 lo sostiene
  * únicamente el controlador. Ninguna de las dos se cae sola si se rompe.
  */
@@ -32,7 +32,7 @@ class ReservationFlowTest extends TestCase
      * fuera del alcance de quien no lo sigue: sin esto, todos los 403 de acá
      * abajo saldrían por la razón equivocada.
      */
-    private function regaloDeOtro(?User $duenio = null): WishlistItem
+    private function regaloDeOtro(?User $duenio = null): Gift
     {
         $duenio ??= User::factory()->create(['is_private' => false]);
 
@@ -40,38 +40,48 @@ class ReservationFlowTest extends TestCase
             ->visibility(WishlistVisibility::PUBLIC)
             ->create(['user_id' => $duenio->id]);
 
-        return WishlistItem::factory()->for($lista)->create();
+        return Gift::factory()->in($lista)->create();
+    }
+
+    /**
+     * Lo que manda la app al reservar: el regalo y la lista desde donde se mira.
+     *
+     * @return array{gift_id: int, wishlist_id: int}
+     */
+    private function pedido(Gift $gift): array
+    {
+        return ['gift_id' => $gift->id, 'wishlist_id' => $gift->wishlists()->value('wishlists.id')];
     }
 
     public function test_the_owner_cannot_reserve_a_gift_from_their_own_wishlist(): void
     {
-        $item = $this->regaloDeOtro();
-        $duenio = $item->wishlist->user;
+        $gift = $this->regaloDeOtro();
+        $duenio = $gift->user;
 
-        $this->assertFalse($duenio->can('create', [Reservation::class, $item]));
+        $this->assertFalse($duenio->can('create', [Reservation::class, $gift, $gift->wishlists->first()]));
 
         $this->actingAs($duenio, 'sanctum')
-            ->postJson(route('api.v1.reservations.store'), ['wishlist_item_id' => $item->id])
+            ->postJson(route('api.v1.reservations.store'), $this->pedido($gift))
             ->assertForbidden();
 
         // Y sobre todo: no quedó nada guardado. Una reserva del dueño sobre su
         // propia lista bloquearía el regalo para quien sí iba a comprarlo.
-        $this->assertSame(0, $item->reservations()->count());
+        $this->assertSame(0, $gift->reservations()->count());
     }
 
     public function test_someone_else_can_reserve_it_with_a_note(): void
     {
         $regalador = User::factory()->create();
-        $item = $this->regaloDeOtro();
+        $gift = $this->regaloDeOtro();
 
         $this->actingAs($regalador, 'sanctum')
             ->postJson(route('api.v1.reservations.store'), [
-                'wishlist_item_id' => $item->id,
+                ...$this->pedido($gift),
                 'note' => 'Se lo llevo el sábado',
             ])
             ->assertCreated();
 
-        $reserva = $item->reservations()->firstOrFail();
+        $reserva = $gift->reservations()->firstOrFail();
 
         $this->assertSame($regalador->id, $reserva->user_id);
         $this->assertTrue($reserva->isActive());
@@ -84,21 +94,21 @@ class ReservationFlowTest extends TestCase
      */
     public function test_a_gift_that_is_already_taken_cannot_be_reserved_again(): void
     {
-        $item = $this->regaloDeOtro();
+        $gift = $this->regaloDeOtro();
 
-        Reservation::factory()->for($item, 'wishlistItem')->create();
+        Reservation::factory()->for($gift)->create();
 
         $tardio = User::factory()->create();
 
         // Alcanza la lista de sobra: lo único que lo detiene es que el regalo
         // ya está tomado.
-        $this->assertTrue($tardio->can('view', $item->wishlist));
+        $this->assertTrue($tardio->can('view', $gift->wishlists->first()));
 
         $this->actingAs($tardio, 'sanctum')
-            ->postJson(route('api.v1.reservations.store'), ['wishlist_item_id' => $item->id])
+            ->postJson(route('api.v1.reservations.store'), $this->pedido($gift))
             ->assertForbidden();
 
-        $this->assertSame(1, $item->reservations()->count());
+        $this->assertSame(1, $gift->reservations()->count());
     }
 
     /**
@@ -109,16 +119,17 @@ class ReservationFlowTest extends TestCase
      */
     public function test_the_service_returns_null_instead_of_throwing_when_someone_else_won(): void
     {
-        $item = WishlistItem::factory()->create();
+        $lista = Wishlist::factory()->create();
+        $gift = Gift::factory()->in($lista)->create();
         $ganador = User::factory()->create();
         $perdedor = User::factory()->create();
 
         $reservations = app(ReservationService::class);
 
-        $this->assertNotNull($reservations->reserve($item, $ganador));
-        $this->assertNull($reservations->reserve($item, $perdedor));
+        $this->assertNotNull($reservations->reserve($gift, $lista, $ganador));
+        $this->assertNull($reservations->reserve($gift, $lista, $perdedor));
 
-        $this->assertSame(1, $item->reservations()->whereNotNull('active_flag')->count());
+        $this->assertSame(1, $gift->reservations()->whereNotNull('active_flag')->count());
     }
 
     /**
@@ -130,7 +141,7 @@ class ReservationFlowTest extends TestCase
     public function test_losing_the_race_answers_409_instead_of_blowing_up(): void
     {
         $perdedor = User::factory()->create();
-        $item = $this->regaloDeOtro();
+        $gift = $this->regaloDeOtro();
 
         $this->mock(ReservationService::class)
             ->shouldReceive('reserve')
@@ -138,7 +149,7 @@ class ReservationFlowTest extends TestCase
             ->andReturnNull();
 
         $this->actingAs($perdedor, 'sanctum')
-            ->postJson(route('api.v1.reservations.store'), ['wishlist_item_id' => $item->id])
+            ->postJson(route('api.v1.reservations.store'), $this->pedido($gift))
             ->assertConflict();
     }
 
@@ -149,15 +160,15 @@ class ReservationFlowTest extends TestCase
     public function test_letting_go_of_your_reservation_frees_the_gift(): void
     {
         $regalador = User::factory()->create();
-        $item = $this->regaloDeOtro();
+        $gift = $this->regaloDeOtro();
 
-        $reserva = Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
+        $reserva = Reservation::factory()->for($gift)->for($regalador)->create();
 
         $this->actingAs($regalador, 'sanctum')
             ->deleteJson(route('api.v1.reservations.destroy', $reserva))
             ->assertNoContent();
 
-        $this->assertSame(0, $item->reservations()->whereNotNull('active_flag')->count());
-        $this->assertSame(1, WishlistItem::available()->whereKey($item->id)->count());
+        $this->assertSame(0, $gift->reservations()->whereNotNull('active_flag')->count());
+        $this->assertSame(1, Gift::available()->whereKey($gift->id)->count());
     }
 }

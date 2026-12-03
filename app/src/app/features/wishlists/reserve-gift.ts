@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { WishlistItem } from '../../core/api/models';
+import { Gift } from '../../core/api/models';
 import { ReservationsService } from '../../core/api/reservations.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Notify } from '../../shared/notify';
@@ -10,8 +10,7 @@ import { Notify } from '../../shared/notify';
  * quedó viejo (alguien se adelantó) y hay que volver a pedir la lista.
  */
 export type ReserveResult =
-  | { ok: true; item: WishlistItem }
-  | { ok: false; message: string; stale: boolean };
+  { ok: true; gift: Gift } | { ok: false; message: string; stale: boolean };
 
 /**
  * Reservar un regalo de una lista ajena. Lo usan la hoja del regalo (gift-sheet.ts) y el botón
@@ -22,13 +21,18 @@ export class ReserveGift {
   private readonly api = inject(ReservationsService);
   private readonly notify = inject(Notify);
 
-  async reserve(item: WishlistItem, ownerName: string): Promise<ReserveResult> {
+  async reserve(gift: Gift, wishlistId: number, ownerName: string): Promise<ReserveResult> {
     try {
-      const reservation = await this.api.reserve(item.id);
+      const reservation = await this.api.reserve(gift.id, wishlistId);
       await this.notify.toast(`Reservado. ${ownerName} no se va a enterar.`);
       return {
         ok: true,
-        item: { ...item, is_reserved: true, reserved_by_me: true, my_reservation_id: reservation.id },
+        gift: {
+          ...gift,
+          is_reserved: true,
+          reserved_by_me: true,
+          my_reservation_id: reservation.id,
+        },
       };
     } catch (error) {
       // 409: otra persona reservó en el mismo instante. 403: ya estaba tomado, recibido o la

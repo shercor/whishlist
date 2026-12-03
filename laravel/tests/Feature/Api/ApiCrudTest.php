@@ -5,11 +5,11 @@ namespace Tests\Feature\Api;
 use App\Enums\ItemPriority;
 use App\Enums\WishlistVisibility;
 use App\Models\Category;
+use App\Models\Gift;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
-use App\Models\WishlistItem;
 use App\Notifications\ReservationExpiring;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -69,19 +69,20 @@ class ApiCrudTest extends TestCase
 
         Sanctum::actingAs($duenio);
 
-        $creado = $this->postJson(route('api.v1.items.store', $lista), [
+        $creado = $this->postJson(route('api.v1.gifts.store'), [
+            'wishlist_ids' => [$lista->id],
             'product_id' => $producto->id,
             'priority' => ItemPriority::HIGH->label(),
         ])->assertCreated();
 
-        $itemId = $creado->json('data.id');
+        $giftId = $creado->json('data.id');
 
-        $this->patchJson(route('api.v1.items.update', $itemId), [
+        $this->patchJson(route('api.v1.gifts.update', $giftId), [
             'alias' => 'El azul',
             'priority' => ItemPriority::LOW->label(),
         ])->assertOk()->assertJsonPath('data.name', 'El azul');
 
-        $this->deleteJson(route('api.v1.items.destroy', $itemId))->assertNoContent();
+        $this->deleteJson(route('api.v1.gifts.destroy', $giftId))->assertNoContent();
     }
 
     public function test_a_handwritten_gift_creates_a_private_product(): void
@@ -91,7 +92,8 @@ class ApiCrudTest extends TestCase
 
         Sanctum::actingAs($duenio);
 
-        $this->postJson(route('api.v1.items.store', $lista), [
+        $this->postJson(route('api.v1.gifts.store'), [
+            'wishlist_ids' => [$lista->id],
             'name' => 'Una tetera de greda',
             'category_id' => Category::factory()->create()->id,
             'priority' => ItemPriority::MEDIUM->label(),
@@ -111,18 +113,18 @@ class ApiCrudTest extends TestCase
     {
         $duenio = User::factory()->create(['is_private' => false]);
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
-        $reserva = Reservation::factory()->for($item, 'wishlistItem')->create();
+        $gift = Gift::factory()->in($lista)->create();
+        $reserva = Reservation::factory()->for($gift)->create();
 
         Sanctum::actingAs($duenio);
 
-        $this->putJson(route('api.v1.items.receipt.store', $item))
+        $this->putJson(route('api.v1.gifts.receipt.store', $gift))
             ->assertOk()
             ->assertJsonPath('data.received', true);
 
         $this->assertFalse($reserva->fresh()->isActive());
 
-        $this->deleteJson(route('api.v1.items.receipt.destroy', $item))
+        $this->deleteJson(route('api.v1.gifts.receipt.destroy', $gift))
             ->assertOk()
             ->assertJsonPath('data.received', false);
     }
@@ -131,13 +133,14 @@ class ApiCrudTest extends TestCase
     {
         $duenio = User::factory()->create(['is_private' => false]);
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
         $regalador = User::factory()->create();
         Sanctum::actingAs($regalador);
 
         $creada = $this->postJson(route('api.v1.reservations.store'), [
-            'wishlist_item_id' => $item->id,
+            'gift_id' => $gift->id,
+            'wishlist_id' => $lista->id,
             'note' => 'Lo compro el viernes',
         ])->assertCreated();
 
@@ -150,7 +153,7 @@ class ApiCrudTest extends TestCase
         $this->deleteJson(route('api.v1.reservations.destroy', $creada->json('data.id')))
             ->assertNoContent();
 
-        $this->assertSame(0, $item->reservations()->whereNotNull('active_flag')->count());
+        $this->assertSame(0, $gift->reservations()->whereNotNull('active_flag')->count());
     }
 
     /**
@@ -161,33 +164,34 @@ class ApiCrudTest extends TestCase
     {
         $duenio = User::factory()->create(['is_private' => false]);
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
-        $item = WishlistItem::factory()->for($lista)->create();
+        $gift = Gift::factory()->in($lista)->create();
 
-        Reservation::factory()->for($item, 'wishlistItem')->create();
+        Reservation::factory()->for($gift)->create();
 
         Sanctum::actingAs(User::factory()->create());
 
         // La policy corta antes de llegar a la base, así que hoy es 403. El 409
         // es para la carrera de verdad, que solo ocurre por milisegundos.
         $this->postJson(route('api.v1.reservations.store'), [
-            'wishlist_item_id' => $item->id,
+            'gift_id' => $gift->id,
+            'wishlist_id' => $lista->id,
         ])->assertForbidden();
     }
 
     public function test_the_owner_cannot_reserve_in_their_own_list(): void
     {
         $duenio = User::factory()->create();
-        $item = WishlistItem::factory()->for(
-            Wishlist::factory()->create(['user_id' => $duenio->id])
-        )->create();
+        $lista = Wishlist::factory()->create(['user_id' => $duenio->id]);
+        $gift = Gift::factory()->in($lista)->create();
 
         Sanctum::actingAs($duenio);
 
         $this->postJson(route('api.v1.reservations.store'), [
-            'wishlist_item_id' => $item->id,
+            'gift_id' => $gift->id,
+            'wishlist_id' => $lista->id,
         ])->assertForbidden();
 
-        $this->assertSame(0, $item->reservations()->count());
+        $this->assertSame(0, $gift->reservations()->count());
     }
 
     public function test_liking_is_idempotent_and_private_products_cannot_be_liked(): void
@@ -268,7 +272,8 @@ class ApiCrudTest extends TestCase
 
         Sanctum::actingAs($autor);
 
-        $this->postJson(route('api.v1.items.store', $lista), [
+        $this->postJson(route('api.v1.gifts.store'), [
+            'wishlist_ids' => [$lista->id],
             'name' => 'Cuaderno de la feria',
             'category_id' => Category::factory()->create()->id,
             'priority' => ItemPriority::MEDIUM->label(),
@@ -297,7 +302,8 @@ class ApiCrudTest extends TestCase
 
         Sanctum::actingAs($autor);
 
-        $this->postJson(route('api.v1.items.store', $lista), [
+        $this->postJson(route('api.v1.gifts.store'), [
+            'wishlist_ids' => [$lista->id],
             'name' => 'Algo muy mío',
             'category_id' => Category::factory()->create()->id,
             'priority' => ItemPriority::MEDIUM->label(),

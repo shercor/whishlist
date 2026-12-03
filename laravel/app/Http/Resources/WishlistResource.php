@@ -27,11 +27,10 @@ class WishlistResource extends JsonResource
             'description' => $this->description,
             'visibility' => $this->visibilityEnum()->label(),
             'event_date' => $this->event_date?->toDateString(),
-            'items_count' => $this->when(isset($this->items_count), fn () => $this->items_count),
+            'gifts_count' => $this->when(isset($this->gifts_count), fn () => $this->gifts_count),
             'owner' => UserResource::make($this->whenLoaded('user')),
             'is_mine' => $esMia,
             'share_token' => $this->when($esMia, fn () => $this->share_token),
-            'items' => WishlistItemResource::collection($this->whenLoaded('items')),
         ];
     }
 }
