@@ -191,18 +191,22 @@ Ionic 9 + Tailwind 4** en `app/`, para tener también la app de teléfono
   Las reglas están en la skill `.claude/skills/diseno-wishlist/SKILL.md`, y los
   estilos en `app/src/tailwind.css` y `app/src/animations.css`.
 
-**Las pantallas:** entrar con correo y contraseña (`/login`), «Mis listas»
-(`/listas`), «Nueva lista» (`/listas/nueva`), el detalle de una lista propia
-con su enlace para compartir y sus regalos (`/listas/:id`; tocar un regalo
-abre una hoja para cambiarle el alias, las notas, la prioridad, marcarlo
-recibido o quitarlo), editar y eliminar una lista (`/listas/:id/editar`) y
-agregar un regalo del catálogo o escrito a mano con foto
-(`/listas/:id/regalos/nuevo`). Y las de quien regala: «Descubrir»
+**Las pantallas:** entrar con correo y contraseña (`/login`), «Mis regalos»
+(`/regalos`, con dos pestañas: Regalos, todos los tuyos con las listas en que
+está cada uno, y Listas; `/listas` lleva a la segunda), «Agregar un regalo»
+del catálogo o escrito a mano con foto, eligiendo en qué listas va
+(`/regalos/nuevo`), «Nueva lista» (`/listas/nueva`), el detalle de una lista
+propia con su enlace para compartir y sus regalos (`/listas/:id`), editar y
+eliminar una lista (`/listas/:id/editar`) y agregarle un regalo
+(`/listas/:id/regalos/nuevo`: la misma pantalla, con esa lista marcada y una
+pestaña más para sumar los que ya tienes). Tocar un regalo propio abre una hoja
+para elegir sus listas, cambiarle el alias, las notas y la prioridad, marcarlo
+recibido, sacarlo de la lista que se mira o eliminarlo. Y las de quien regala: «Descubrir»
 (`/descubrir`: arriba las listas de quienes sigues, todas las que puedes abrir, y
 debajo las públicas del resto), buscar personas (`/personas`), el perfil de alguien con
 seguir, pedir seguirlo o dejar de seguir (`/u/:username`), la lista de otra
 persona para reservar o soltar un regalo (`/regalar/:id`, la misma pantalla
-que `/listas/:id` con otra ruta para que el menú no marque «Mis listas») y
+que `/listas/:id` con otra ruta para que el menú no marque «Mis regalos») y
 «Voy a regalar» (`/reservas`). Y las de la gente y los accesos: «Amigos»
 (`/amigos`, antes «Mi gente» en `/mi-gente`: buscar a alguien, quién te sigue y
 a quién sigues), «Notificaciones» (`/avisos`, una sola pantalla con dos pestañas:

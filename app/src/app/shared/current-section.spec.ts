@@ -30,7 +30,7 @@ describe('CurrentSection', () => {
   }
 
   it('en una pantalla de más adentro sigue la sección desde la que se llegó', async () => {
-    expect(await go('/listas', '/listas/5', '/listas/5/editar')).toBe('/listas');
+    expect(await go('/regalos', '/listas/5', '/listas/5/editar')).toBe('/regalos');
     expect(await go('/reservas', '/regalar/8', '/u/camila')).toBe('/reservas');
     expect(await go('/avisos?ver=solicitudes', '/regalar/8', '/perfil')).toBe('/avisos');
   });
@@ -42,6 +42,9 @@ describe('CurrentSection', () => {
   });
 
   it('entrando directo, la que corresponde a la dirección', async () => {
+    expect(await go('/listas/5')).toBe('/regalos');
+    sessionStorage.clear();
+    start();
     expect(await go('/regalar/8')).toBe('/descubrir');
     sessionStorage.clear();
     start();

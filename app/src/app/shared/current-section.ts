@@ -60,7 +60,8 @@ function pathOf(url: string): string {
 /** La sección de una pantalla de más adentro cuando no se sabe desde dónde se abrió. */
 function homeOf(path: string): Section | undefined {
   const homes: Record<string, string> = {
-    '/listas/': '/listas',
+    '/regalos/': '/regalos',
+    '/listas/': '/regalos',
     '/regalar/': '/descubrir',
     '/u/': '/amigos',
   };

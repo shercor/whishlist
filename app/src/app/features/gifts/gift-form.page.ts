@@ -1,4 +1,12 @@
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import {
   IonButton,
   IonContent,
@@ -14,20 +22,27 @@ import { addIcons } from 'ionicons';
 import { createOutline, heart, imageOutline, searchOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/api/catalog.service';
 import { GiftsService } from '../../core/api/gifts.service';
-import { Category, GiftPriority, Product } from '../../core/api/models';
+import { Category, Gift, GiftPriority, Page, Product } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Notify } from '../../shared/notify';
 import { PRIORITIES, priorityOf } from '../../shared/priority';
 import { Segmented, SegmentedOption } from '../../shared/segmented';
+import { ListPicker } from './list-picker';
+import { OwnGifts } from './own-gifts';
 import { ProductSheet } from './product-sheet';
 
-type Mode = 'catalogo' | 'manual';
+type Mode = 'propios' | 'catalogo' | 'manual';
 
-/** Agregar un regalo a una lista propia: elegido del catálogo o escrito a mano. */
+/**
+ * Agregar un regalo: elegido del catálogo o escrito a mano, y en qué listas va. Si se entra desde una
+ * lista, esa viene marcada y además se puede sumar uno que ya tengo, si hay alguno que no esté en ella.
+ */
 @Component({
   selector: 'app-gift-form',
   imports: [
+    ListPicker,
+    OwnGifts,
     ProductSheet,
     Segmented,
     IonButton,
@@ -47,15 +62,33 @@ export class GiftFormPage implements ViewWillEnter {
   private readonly nav = inject(NavController);
   private readonly notify = inject(Notify);
 
-  /** El :id de la lista, de la ruta. */
-  readonly id = input.required<string>();
-  protected readonly wishlistId = computed(() => Number(this.id()));
+  /** El :id de la lista desde la que se entró, de la ruta. Sin él, se entró desde Mis regalos. */
+  readonly id = input<string>();
+  protected readonly wishlistId = computed(() => (this.id() ? Number(this.id()) : null));
   protected readonly wishlistName = signal('');
+  /** En qué listas va: la de origen, marcada. Vale para el catálogo y para lo escrito a mano. */
+  protected readonly wishlistIds = linkedSignal(() => {
+    const id = this.wishlistId();
+    return id === null ? [] : [id];
+  });
+
+  /** Los míos que no están en la lista. Hasta saber si hay, no se muestran las pestañas. */
+  protected readonly own = signal<{ wishlistId: number; page: Page<Gift> } | null>(null);
+  protected readonly ready = signal(false);
   protected readonly mode = signal<Mode>('catalogo');
-  protected readonly modes: SegmentedOption<Mode>[] = [
-    { id: 'catalogo', title: 'Del catálogo', icon: 'search-outline' },
-    { id: 'manual', title: 'Escribirlo yo', icon: 'create-outline' },
-  ];
+  protected readonly modes = computed<SegmentedOption<Mode>[]>(() =>
+    this.own()
+      ? // Con tres no caben los íconos en el teléfono.
+        [
+          { id: 'propios', title: 'Mis regalos' },
+          { id: 'catalogo', title: 'Catálogo' },
+          { id: 'manual', title: 'Escribirlo' },
+        ]
+      : [
+          { id: 'catalogo', title: 'Del catálogo', icon: 'search-outline' },
+          { id: 'manual', title: 'Escribirlo yo', icon: 'create-outline' },
+        ],
+  );
 
   // --- Catálogo ---------------------------------------------------------------
   protected readonly query = signal('');
@@ -100,15 +133,32 @@ export class GiftFormPage implements ViewWillEnter {
   }
 
   ionViewWillEnter(): void {
-    this.wishlists
-      .show(this.wishlistId())
-      .then((wishlist) => this.wishlistName.set(wishlist.name))
-      .catch(() => undefined);
+    void this.loadOwn();
     this.catalog
       .categories()
       .then((categories) => this.categories.set(categories))
       .catch(() => undefined);
     void this.search();
+  }
+
+  private async loadOwn(): Promise<void> {
+    const id = this.wishlistId();
+    if (id !== null) {
+      this.wishlists
+        .show(id)
+        .then((wishlist) => this.wishlistName.set(wishlist.name))
+        .catch(() => undefined);
+      try {
+        const page = await this.gifts.mine(1, id);
+        if (page.data.length > 0) {
+          this.own.set({ wishlistId: id, page });
+          this.mode.set('propios');
+        }
+      } catch {
+        // Sin esa pestaña igual se puede agregar uno nuevo.
+      }
+    }
+    this.ready.set(true);
   }
 
   /** Busca al dejar de escribir, no con cada letra. */
@@ -164,7 +214,7 @@ export class GiftFormPage implements ViewWillEnter {
     this.saveError.set(null);
     try {
       await this.gifts.create({
-        wishlist_ids: [this.wishlistId()],
+        wishlist_ids: this.wishlistIds(),
         name: this.name().trim(),
         category_id: this.categoryId() ?? undefined,
         description: this.description().trim() || null,
@@ -209,6 +259,12 @@ export class GiftFormPage implements ViewWillEnter {
 
   private async done(): Promise<void> {
     await this.notify.toast('Regalo agregado.');
-    await this.nav.navigateBack(['/listas', this.id()]);
+    await this.back();
+  }
+
+  /** A la lista desde la que se entró, o a Mis regalos. */
+  protected async back(): Promise<void> {
+    const id = this.id();
+    await this.nav.navigateBack(id ? ['/listas', id] : '/regalos');
   }
 }

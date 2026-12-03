@@ -15,6 +15,15 @@ export class WishlistsService {
     return firstValueFrom(this.http.get<Page<Wishlist>>(this.base, { params }));
   }
 
+  /** Todas mis listas, para elegir en cuáles va un regalo. */
+  async all(): Promise<Wishlist[]> {
+    const first = await this.mine();
+    const rest = Array.from({ length: first.meta.last_page - 1 }, (_, index) =>
+      this.mine(index + 2),
+    );
+    return [first, ...(await Promise.all(rest))].flatMap((page) => page.data);
+  }
+
   /**
    * Listas de otra gente («Descubrir»): `following`, todas las que puedo abrir de quienes sigo;
    * `others`, las públicas del resto. `query` busca en el nombre de la lista y en el usuario de su
@@ -43,6 +52,16 @@ export class WishlistsService {
   gifts(id: number, page = 1, perPage = 20): Promise<Page<Gift>> {
     const params = new HttpParams().set('page', page).set('per_page', perPage);
     return firstValueFrom(this.http.get<Page<Gift>>(`${this.base}/${id}/gifts`, { params }));
+  }
+
+  /** Pone en una lista mía un regalo que ya tengo. */
+  async addGift(id: number, giftId: number): Promise<void> {
+    await firstValueFrom(this.http.put(`${this.base}/${id}/gifts/${giftId}`, {}));
+  }
+
+  /** Lo saca de esa lista; el regalo sigue en Mis regalos. */
+  async removeGift(id: number, giftId: number): Promise<void> {
+    await firstValueFrom(this.http.delete(`${this.base}/${id}/gifts/${giftId}`));
   }
 
   /**

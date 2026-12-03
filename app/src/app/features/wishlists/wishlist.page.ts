@@ -26,17 +26,15 @@ import {
   chevronBack,
   chevronForward,
   shareSocialOutline,
-  star,
 } from 'ionicons/icons';
-import { LockedWishlist, Page, Wishlist, Gift } from '../../core/api/models';
+import { Gift, LockedWishlist, Page, Wishlist } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { environment } from '../../../environments/environment';
 import { EventChip } from '../../shared/event-chip';
-import { formatPrice } from '../../shared/format';
+import { GiftCard } from '../../shared/gift-card';
 import { GIFT_STATES, giftStateOf } from '../../shared/gift-state';
 import { Notify } from '../../shared/notify';
-import { priorityOf } from '../../shared/priority';
 import { visibilityOf } from '../../shared/visibility';
 import { LockedWishlistView } from '../access/locked-wishlist';
 import { GiftSheet } from './gift-sheet';
@@ -58,6 +56,7 @@ const PER_PAGE = 10;
     EventChip,
     Avatar,
     RouterLink,
+    GiftCard,
     GiftSheet,
     LockedWishlistView,
     MyGiftSheet,
@@ -110,7 +109,6 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
   /** Lista privada que no puedo ver: de quién es y si puedo pedirla. */
   protected readonly locked = signal<LockedWishlist | null>(null);
 
-  /** Sin historial, «Volver» lleva a la sección de la que suele venir cada una. */
   protected readonly ownerName = computed(() => this.wishlist()?.owner?.display_name ?? 'Su dueño');
 
   protected readonly shareLink = computed(() => {
@@ -131,8 +129,6 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
     typeof matchMedia === 'function' && matchMedia('(max-width: 47.99rem)').matches;
 
   protected readonly skeletonRows = ['70%', '55%', '80%'];
-  protected readonly formatPrice = formatPrice;
-  protected readonly priorityOf = priorityOf;
   protected readonly visibilityOf = visibilityOf;
   protected readonly giftStateOf = giftStateOf;
   protected readonly giftStates = GIFT_STATES;
@@ -149,7 +145,6 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
       chevronBack,
       chevronForward,
       shareSocialOutline,
-      star,
     });
   }
 
@@ -175,6 +170,11 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
   }
 
   protected onChanged(gift: Gift): void {
+    // Un regalo mío que ya no está en esta lista: se sacó, o se eligieron otras en su hoja.
+    if (gift.wishlists && !gift.wishlists.some((list) => list.id === this.numericId())) {
+      this.onRemoved(gift.id);
+      return;
+    }
     this.gifts.update((list) => list.map((current) => (current.id === gift.id ? gift : current)));
     this.editing.set(gift);
   }

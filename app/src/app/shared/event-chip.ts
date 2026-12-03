@@ -8,7 +8,7 @@ import { eventCountdown, formatEventDate } from './format';
  * La fecha del evento de una lista, en un chip con cuánto falta («Faltan 12 días»). En ámbar si
  * todavía no pasa, porque es lo que apura a quien regala; en gris si ya pasó. La fecha completa
  * queda en el title, o a la vista con `withDate` (el detalle de la lista, donde cabe).
- * Es el mismo chip en Mis listas, Descubrir, un perfil, Voy a regalar y el detalle.
+ * Es el mismo chip en Mis regalos, Descubrir, un perfil, Voy a regalar y el detalle.
  */
 @Component({
   selector: 'app-event-chip',

@@ -13,6 +13,7 @@ import { checkmarkCircle, globeOutline, lockClosedOutline, trashOutline } from '
 import { WishlistVisibility } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
+import { MY_LISTS_PATH } from '../../shared/navigation';
 import { Notify } from '../../shared/notify';
 import { VISIBILITIES } from '../../shared/visibility';
 
@@ -113,8 +114,8 @@ export class WishlistFormPage implements ViewWillEnter {
     }
 
     const confirmed = await this.notify.confirm(
-      `¿Eliminar «${this.savedName()}» y todos sus regalos?`,
-      '',
+      `¿Eliminar «${this.savedName()}»?`,
+      'Sus regalos no se borran: quedan en Mis regalos.',
       'Eliminar',
     );
     if (!confirmed) {
@@ -125,7 +126,7 @@ export class WishlistFormPage implements ViewWillEnter {
     try {
       await this.api.remove(Number(id));
       await this.notify.toast('Lista eliminada.');
-      await this.nav.navigateRoot('/listas');
+      await this.nav.navigateRoot(MY_LISTS_PATH);
     } catch (error) {
       this.error.set(errorMessage(error, 'No se pudo eliminar la lista.'));
     } finally {

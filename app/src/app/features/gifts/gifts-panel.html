@@ -1,0 +1,94 @@
+@if (error(); as message) {
+  <div
+    role="alert"
+    animate.enter="enter-down"
+    class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"
+  >
+    {{ message }}
+  </div>
+}
+
+@if (loading()) {
+  <div role="status" aria-label="Cargando tus regalos" class="gift-grid">
+    @for (width of skeletonRows; track $index) {
+      <div aria-hidden="true" class="card flex flex-col overflow-hidden">
+        <ion-skeleton-text animated class="m-0 aspect-square h-auto w-full rounded-none" />
+        <div class="flex flex-col gap-2 p-3">
+          <ion-skeleton-text animated class="m-0 h-3 w-1/3" />
+          <ion-skeleton-text animated class="m-0 h-4" [style.width]="width" />
+        </div>
+      </div>
+    }
+  </div>
+} @else if (gifts().length === 0 && !error()) {
+  <div class="card enter-up flex flex-col items-center gap-2 px-6 py-12 text-center">
+    <div
+      class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+    >
+      <ion-icon name="gift-outline" aria-hidden="true" />
+    </div>
+    <h2 class="mt-2 mb-0 text-lg font-semibold">Todavía no tienes regalos</h2>
+    <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
+      Agrega algo que te gustaría que te regalaran y ponlo en las listas que quieras. Sin lista,
+      solo tú lo ves.
+    </p>
+    <ion-button class="pressable mt-3" routerLink="/regalos/nuevo">Agregar el primero</ion-button>
+  </div>
+} @else if (gifts().length > 0) {
+  <div role="list" aria-label="Mis regalos" class="gift-grid">
+    @for (gift of gifts(); track gift.id) {
+      <app-gift-card
+        animate.enter="enter-up"
+        [style.--i]="staggerIndex($index)"
+        [class.opacity-60]="gift.received"
+        [gift]="gift"
+        (click)="open(gift)"
+      >
+        @if (gift.received) {
+          <span
+            class="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+          >
+            <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
+            Recibido
+          </span>
+        }
+        <!-- En qué listas está. Sin ninguna va en ámbar: le falta su siguiente paso. -->
+        <span
+          class="flex w-full min-w-0 items-center gap-1 text-xs"
+          [class]="
+            gift.wishlists?.length || gift.received
+              ? 'text-neutral-500 dark:text-neutral-400'
+              : 'text-[var(--accent-text)]'
+          "
+          [title]="namesOf(gift)"
+        >
+          <ion-icon name="list-outline" aria-hidden="true" class="shrink-0" />
+          <span class="truncate">{{ giftLists(gift.wishlists) }}</span>
+        </span>
+      </app-gift-card>
+    }
+  </div>
+
+  <ion-infinite-scroll [disabled]="!hasMore()" (ionInfinite)="loadMore($event)">
+    <ion-infinite-scroll-content />
+  </ion-infinite-scroll>
+}
+
+<ion-modal
+  class="auto-height"
+  [isOpen]="modalOpen()"
+  [breakpoints]="sheet ? [0, 1] : undefined"
+  [initialBreakpoint]="sheet ? 1 : undefined"
+  (didDismiss)="modalOpen.set(false)"
+>
+  <ng-template>
+    @if (opened(); as gift) {
+      <app-my-gift-sheet
+        [gift]="gift"
+        (changed)="onChanged($event)"
+        (removed)="onRemoved($event)"
+        (closed)="modalOpen.set(false)"
+      />
+    }
+  </ng-template>
+</ion-modal>

@@ -1,0 +1,61 @@
+@if (error(); as message) {
+  <div
+    role="alert"
+    animate.enter="enter-down"
+    class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"
+  >
+    {{ message }}
+  </div>
+}
+
+@if (loading()) {
+  <!-- Esqueleto con la forma de las tarjetas: la vista no salta cuando llegan los datos. -->
+  <div role="status" aria-label="Cargando tus listas" class="wishlist-grid">
+    @for (width of skeletonRows; track $index) {
+      <div aria-hidden="true" class="card flex flex-col gap-4 p-4">
+        <div class="flex items-center gap-3">
+          <ion-skeleton-text animated class="m-0 size-11 shrink-0 [--border-radius:0.75rem]" />
+          <ion-skeleton-text animated class="m-0 h-4" [style.width]="width" />
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <ion-skeleton-text animated class="m-0 h-3 w-1/4" />
+          <ion-skeleton-text animated class="m-0 h-5 w-24" />
+        </div>
+      </div>
+    }
+  </div>
+} @else if (wishlists().length === 0 && !error()) {
+  <div class="card enter-up flex flex-col items-center gap-2 px-6 py-12 text-center">
+    <div
+      class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+    >
+      <ion-icon name="list-outline" aria-hidden="true" />
+    </div>
+    <h2 class="mt-2 mb-0 text-lg font-semibold">Todavía no tienes listas</h2>
+    <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
+      Una lista reúne regalos tuyos para un cumpleaños, Navidad o lo que sea, y es lo que compartes.
+      Quien la abra puede reservar algo sin que tú te enteres.
+    </p>
+    <ion-button class="pressable mt-3" routerLink="/listas/nueva">Crear la primera</ion-button>
+  </div>
+} @else if (wishlists().length > 0) {
+  <!--
+    Una tarjeta por lista (wishlist-card.ts), la misma de Descubrir y de un perfil: el nombre,
+    la descripción y, al pie, cuántos regalos tiene, si es privada y cuánto falta para el evento.
+  -->
+  <div role="list" aria-label="Mis listas" class="wishlist-grid">
+    @for (wishlist of wishlists(); track wishlist.id) {
+      <app-wishlist-card
+        animate.enter="enter-up"
+        [style.--i]="staggerIndex($index)"
+        [wishlist]="wishlist"
+        [link]="['/listas', wishlist.id]"
+        [withVisibility]="true"
+      />
+    }
+  </div>
+
+  <ion-infinite-scroll [disabled]="!hasMore()" (ionInfinite)="loadMore($event)">
+    <ion-infinite-scroll-content />
+  </ion-infinite-scroll>
+}

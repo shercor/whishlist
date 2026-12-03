@@ -16,11 +16,11 @@ export interface Section {
 /**
  * Las secciones, en orden: el menú lateral en escritorio y la barra inferior en el teléfono son la
  * misma lista. Son cinco porque es lo que cabe cómodo en la barra inferior; por eso Personas vive
- * dentro de Amigos (el buscador) y Avisos y Solicitudes, dentro de Notificaciones. Notificaciones va
- * al final: a la derecha en la barra inferior.
+ * dentro de Amigos (el buscador), Avisos y Solicitudes, dentro de Notificaciones, y las listas, dentro
+ * de Mis regalos. Notificaciones va al final: a la derecha en la barra inferior.
  */
 export const SECTIONS: Section[] = [
-  { url: '/listas', title: 'Mis listas', icon: 'gift-outline' },
+  { url: '/regalos', title: 'Mis regalos', icon: 'gift-outline' },
   { url: '/descubrir', title: 'Descubrir', icon: 'compass-outline' },
   { url: '/reservas', title: 'Voy a regalar', icon: 'bag-handle-outline' },
   { url: '/amigos', title: 'Amigos', icon: 'people-outline' },
@@ -31,6 +31,9 @@ export const SECTIONS: Section[] = [
     counts: ['unread_notifications', 'pending_requests'],
   },
 ];
+
+/** Mis listas: una pestaña de Mis regalos. */
+export const MY_LISTS_PATH = '/regalos?ver=listas';
 
 /**
  * La sección de una ruta, o undefined en las pantallas de más adentro (una lista, editar...). Para

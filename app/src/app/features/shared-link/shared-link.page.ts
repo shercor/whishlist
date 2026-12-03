@@ -32,7 +32,7 @@ import { errorMessage } from '../../core/http/api-error';
             <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
               {{ message }}
             </p>
-            <ion-button class="pressable mt-3" routerLink="/listas">Ir a mis listas</ion-button>
+            <ion-button class="pressable mt-3" routerLink="/regalos">Ir a mis regalos</ion-button>
           </div>
         } @else {
           <div

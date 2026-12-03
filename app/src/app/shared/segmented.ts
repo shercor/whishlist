@@ -11,7 +11,7 @@ export interface SegmentedOption<T extends string> {
 }
 
 /**
- * Las pestañas dentro de una pantalla: Amigos, Notificaciones y Agregar regalo usan estas mismas.
+ * Las pestañas dentro de una pantalla: Mis regalos, Amigos, Notificaciones y Agregar regalo.
  * Solo avisan cuál se eligió (`[(selected)]`); la pantalla cambia lo que muestra.
  *
  * Nunca llevan a otra dirección: cambiar de pestaña tiene que ser inmediato, y navegar crea la

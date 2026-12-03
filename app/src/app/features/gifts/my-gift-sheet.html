@@ -92,7 +92,9 @@
     </div>
   }
 
-  <form class="flex flex-col gap-3" (submit)="save($event)">
+  <form class="flex flex-col gap-4" (submit)="save($event)">
+    <app-list-picker [(selected)]="wishlistIds" />
+
     <label class="flex flex-col gap-1.5 text-sm font-medium">
       <span>
         Cómo lo llamas
@@ -171,13 +173,25 @@
       <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
       {{ gift().received ? 'No lo he recibido' : 'Ya lo recibí' }}
     </button>
-    <button
-      type="button"
-      class="link-button link-danger text-sm"
-      [disabled]="busy()"
-      (click)="remove()"
-    >
-      Quitar de la lista
-    </button>
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+      @if (wishlist(); as wishlist) {
+        <button
+          type="button"
+          class="link-button text-sm"
+          [disabled]="busy()"
+          (click)="takeOut(wishlist)"
+        >
+          Sacar de esta lista
+        </button>
+      }
+      <button
+        type="button"
+        class="link-button link-danger text-sm"
+        [disabled]="busy()"
+        (click)="remove()"
+      >
+        Eliminar regalo
+      </button>
+    </div>
   </div>
 </div>

@@ -119,8 +119,8 @@
           }
           @if (wishlist.is_mine) {
             <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
-              Elige algo del catálogo o escríbelo tú. Hasta que no tenga regalos, compartirla no le
-              sirve a nadie.
+              Elige entre tus regalos, busca en el catálogo o escribe uno nuevo. Hasta que no tenga
+              regalos, compartirla no le sirve a nadie.
             </p>
             <ion-button
               class="pressable mt-3"
@@ -146,8 +146,8 @@
         </div>
 
         <!--
-          Regalos en tarjetas: la foto arriba con la prioridad encima, y debajo categoría, nombre,
-          notas y precio. Las columnas las decide el ancho disponible (.gift-grid).
+          Regalos en tarjetas (gift-card.ts), con las columnas que deje el ancho disponible
+          (.gift-grid).
         -->
         <div
           role="list"
@@ -157,118 +157,57 @@
           [attr.aria-busy]="pageLoading()"
         >
           @for (gift of gifts(); track gift.id) {
-            <div
-              role="listitem"
-              tabindex="0"
-              aria-haspopup="dialog"
+            @let state = giftStateOf(gift);
+            <app-gift-card
               animate.enter="enter-up"
-              class="card gift-card tappable-row flex flex-col overflow-hidden"
               [class.opacity-60]="
                 gift.received || (!wishlist.is_mine && gift.is_reserved && !gift.reserved_by_me)
               "
               [style.--i]="staggerIndex($index)"
+              [gift]="gift"
               (click)="open(gift)"
-              (keydown.enter)="open(gift)"
             >
-              <div class="gift-card-media">
-                @if (gift.product?.image; as image) {
-                  <!-- La foto completa, y lo que sobra a los lados, con ella misma borrosa (.photo-frame). -->
-                  <div class="photo-frame">
-                    <img [src]="image" alt="" loading="lazy" aria-hidden="true" />
-                    <img [src]="image" alt="" loading="lazy" />
-                  </div>
-                } @else {
-                  <!-- Sin foto, el regalo de la marca. -->
-                  <div
-                    aria-hidden="true"
-                    class="flex size-full items-center justify-center bg-amber-50 dark:bg-amber-500/10"
-                  >
-                    <span class="gift-mark size-14 opacity-80"></span>
-                  </div>
-                }
+              <!-- «Disponible» no se marca: lo dice el botón «Lo regalo yo». -->
+              @if (!wishlist.is_mine && state !== 'available') {
                 <span
-                  class="gift-card-priority"
-                  [class.gift-card-priority-high]="gift.priority === 'alta'"
-                  [title]="priorityOf(gift.priority).hint"
+                  class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
+                  [class]="giftStates[state].chip"
                 >
-                  @if (gift.priority === 'alta') {
-                    <ion-icon name="star" aria-hidden="true" />
-                  }
-                  {{ priorityOf(gift.priority).title }}
+                  {{ giftStates[state].title }}
                 </span>
-              </div>
-
-              <div class="flex flex-1 flex-col gap-1 p-3">
-                @if (gift.product?.category?.name; as category) {
-                  <p class="m-0 truncate text-xs text-neutral-500 dark:text-neutral-400">
-                    {{ category }}
-                  </p>
-                }
-                <h3 class="m-0 line-clamp-2 text-base leading-snug font-medium" [title]="gift.name">
-                  {{ gift.name }}
-                </h3>
-                @if (gift.notes) {
-                  <p class="m-0 line-clamp-2 text-sm text-neutral-500 dark:text-neutral-400">
-                    {{ gift.notes }}
-                  </p>
-                }
-                @let state = giftStateOf(gift);
-                @if (
-                  (!wishlist.is_mine && state !== 'available') ||
-                  (wishlist.is_mine && gift.received) ||
-                  gift.product?.reference_price
-                ) {
-                  <div class="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1 pt-1">
-                    @if (gift.product?.reference_price; as price) {
-                      <span class="text-lg font-semibold tracking-tight">
-                        {{ formatPrice(price, gift.product?.currency ?? null) }}
-                      </span>
-                    }
-                    <!-- «Disponible» no se marca: lo dice el botón «Lo regalo yo». -->
-                    @if (!wishlist.is_mine && state !== 'available') {
-                      <span
-                        class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
-                        [class]="giftStates[state].chip"
-                      >
-                        {{ giftStates[state].title }}
-                      </span>
-                    }
-                    @if (wishlist.is_mine && gift.received) {
-                      <span
-                        class="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
-                      >
-                        <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
-                        Recibido
-                      </span>
-                    }
-                  </div>
-                }
-                <!--
-                  Reservar sin abrir la hoja: lo que viene a hacer quien regala, a un toque. Con
-                  contorno y no sólido: una grilla de botones ámbar no deja ver nada más. La hoja
-                  sigue abriéndose al tocar el resto de la tarjeta, con la ficha completa.
-                -->
-                @if (!wishlist.is_mine && state === 'available') {
-                  <ion-button
-                    fill="outline"
-                    expand="block"
-                    class="pressable gift-card-action"
-                    [class.mt-auto]="!gift.product?.reference_price"
-                    [disabled]="reservingId() !== null"
-                    [attr.aria-label]="'Lo regalo yo: ' + gift.name"
-                    (click)="reserve($event, gift)"
-                    (keydown.enter)="$event.stopPropagation()"
-                  >
-                    @if (reservingId() === gift.id) {
-                      <ion-spinner name="crescent" aria-label="Reservando" />
-                    } @else {
-                      <ion-icon slot="start" name="gift-outline" aria-hidden="true" />
-                      Lo regalo yo
-                    }
-                  </ion-button>
-                }
-              </div>
-            </div>
+              }
+              @if (wishlist.is_mine && gift.received) {
+                <span
+                  class="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                >
+                  <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
+                  Recibido
+                </span>
+              }
+              <!--
+                Reservar sin abrir la hoja: lo que viene a hacer quien regala, a un toque. Con
+                contorno y no sólido: una grilla de botones ámbar no deja ver nada más. La hoja
+                sigue abriéndose al tocar el resto de la tarjeta, con la ficha completa.
+              -->
+              @if (!wishlist.is_mine && state === 'available') {
+                <ion-button
+                  action
+                  fill="outline"
+                  expand="block"
+                  class="pressable gift-card-action"
+                  [disabled]="reservingId() !== null"
+                  [attr.aria-label]="'Lo regalo yo: ' + gift.name"
+                  (click)="reserve($event, gift)"
+                >
+                  @if (reservingId() === gift.id) {
+                    <ion-spinner name="crescent" aria-label="Reservando" />
+                  } @else {
+                    <ion-icon slot="start" name="gift-outline" aria-hidden="true" />
+                    Lo regalo yo
+                  }
+                </ion-button>
+              }
+            </app-gift-card>
           }
         </div>
 
@@ -330,6 +269,7 @@
         @if (wishlist()?.is_mine) {
           <app-my-gift-sheet
             [gift]="gift"
+            [wishlist]="wishlist()"
             (changed)="onChanged($event)"
             (removed)="onRemoved($event)"
             (closed)="modalOpen.set(false)"

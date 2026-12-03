@@ -199,11 +199,17 @@ Son tres recursos que se repiten y amarran la identidad:
   la pantalla, así que el `<main>` lleva `@container`. Son 2 en el teléfono y,
   desde ahí, tantas como quepan hasta un **máximo de 5**; con más espacio, las
   tarjetas crecen en vez de sumar columnas.
-- **Tarjeta** (`.card.gift-card`): foto **cuadrada** arriba, con la prioridad
+- **Tarjeta** (`<app-gift-card>`, `shared/gift-card.ts`; no armar otra): foto **cuadrada** arriba, con la prioridad
   encima en un chip sólido (`.gift-card-priority`, "★ Alta" en ámbar). Abajo,
   la categoría pequeña, el nombre en hasta 2 líneas, las notas en hasta 2
   líneas y el precio al pie (`mt-auto`), con los chips de estado a su lado. Al
-  pasar el mouse sube 2 px y su borde se enciende de ámbar.
+  pasar el mouse sube 2 px y su borde se enciende de ámbar. La usan Mis
+  regalos, una lista y Voy a regalar. Lo que cambia entre ellas va adentro: un
+  chip, junto al precio; un botón, al pie, con el atributo `action`.
+- **En qué listas está un regalo** (solo en lo propio): una línea chica bajo el
+  precio, con `giftLists()`: el nombre si es una, "En 2 listas" si son más y
+  "Sin lista" en ámbar, porque le falta su siguiente paso. A quien mira una
+  lista ajena no se le dice nunca en qué otras está.
 - **Fotos de producto: siempre completas, nunca recortadas.** Se usa
   `.photo-frame` con dos `<img>` de la misma URL: la primera (`aria-hidden`) es
   el relleno ampliado y borroso, y la segunda la foto en `object-fit: contain`.
@@ -215,7 +221,7 @@ Son tres recursos que se repiten y amarran la identidad:
   (`rounded-xl bg-amber-50 dark:bg-amber-500/15`). Las iniciales quedan solo
   para las personas (`app-avatar`).
 - **Listas en tarjetas** (`shared/wishlist-card.ts` dentro de
-  `.wishlist-grid`, con `role="list"`): Mis listas, Descubrir y el perfil de
+  `.wishlist-grid`, con `role="list"`): Mis regalos, Descubrir y el perfil de
   alguien muestran una lista igual. Arriba el regalo (o, con `withOwner`, la
   foto y el usuario de la dueña) y el nombre; debajo la descripción en 2
   líneas; al pie, cuántos regalos tiene y sus chips. Una columna en el
@@ -290,6 +296,16 @@ Son tres recursos que se repiten y amarran la identidad:
   `label.option-card`, una tarjeta por opción con ícono, nombre y una línea de
   qué significa, y el visto en la esquina al elegirla. Para elegir un valor
   rápido (la prioridad), `label.control` con radio y la explicación debajo.
+- **Elegir en qué listas va un regalo** (`<app-list-picker>`,
+  `features/gifts/list-picker.ts`): una casilla `.control` por lista y, debajo,
+  una línea que dice quién lo verá ("Sin lista, solo tú lo ves."). Es la misma
+  en la ficha del catálogo, en Escribirlo yo y en la hoja de un regalo propio.
+- **Sumar algo que ya existe** (Agregar regalo desde una lista, pestaña Mis
+  regalos): filas con "Agregar", que al tocarlo pasa a "En la lista" sin salir
+  de la pantalla, porque se suelen sumar varios. Al final, "Listo".
+- **Sacar no es eliminar.** "Sacar de esta lista" va en gris y no pregunta: se
+  deshace volviendo a agregarlo, y el aviso dice dónde quedó. "Eliminar regalo"
+  va en rojo, pregunta y dice de cuántas listas se quita.
 - **Lo que espera respuesta** (Solicitudes, "Por responder"; Amigos, "Quieren
   seguirte"): cada pedido entero, sin cortar, con `app-request-item`
   (`shared/request-item.ts`): foto, "Camila quiere ver «Lista»", una línea
@@ -316,10 +332,11 @@ Son tres recursos que se repiten y amarran la identidad:
   desde abajo (`breakpoints [0, 1]`) y en escritorio son una tarjeta de 28rem.
   Arriba llevan un `h2` y el botón de cerrar (`fill="clear" color="medium"`).
 - **Las secciones son cinco**, definidas en `shared/navigation.ts` (`SECTIONS`):
-  Mis listas, Descubrir, Voy a regalar, Amigos y Notificaciones, esta última
+  Mis regalos, Descubrir, Voy a regalar, Amigos y Notificaciones, esta última
   siempre al final. Cinco es lo que cabe cómodo en la barra inferior. Antes de
-  sumar una sección nueva, busca dentro de cuál cabe: así Personas vive dentro
-  de Amigos, como buscador, y Avisos y Solicitudes dentro de Notificaciones.
+  sumar una sección nueva, busca dentro de cuál cabe: así tus listas viven
+  dentro de Mis regalos, Personas dentro de Amigos, como buscador, y Avisos y
+  Solicitudes dentro de Notificaciones.
 - **En el teléfono, barra inferior** (`shared/tab-bar.ts`), como la de Tenpo.
   - Es de vidrio, con la línea ámbar tenue arriba.
   - La sección actual lleva la barrita encendida en el borde de arriba, y su
@@ -339,16 +356,20 @@ Son tres recursos que se repiten y amarran la identidad:
   inferior, abajo en vez de arriba). Sin cajas se leen como pestañas y no
   como botones sueltos. La barrita la pone el CSS solo, según cuál esté
   elegida: no hace falta marcarla en el HTML.
-  - Las usan Amigos, Notificaciones y Agregar regalo. Siempre ese componente:
-    no escribir `.segmented` a mano en una pantalla.
+  - Las usan Mis regalos, Amigos, Notificaciones y Agregar regalo. Siempre ese
+    componente: no escribir `.segmented` a mano en una pantalla.
+  - Con tres pestañas, los textos son cortos y sin ícono ("Mis regalos",
+    "Catálogo", "Escribirlo"), para que quepan en el teléfono.
   - **Cambiar de pestaña es inmediato**: no navega, no carga y no muestra
     esqueleto. Las dos son parte de la misma pantalla, que carga todo al
     entrar. Si cada una es grande, va en su propio componente y se esconde con
-    `[hidden]` (Notificaciones: `notices-panel.ts` y `requests-panel.ts`).
+    `[hidden]` (Notificaciones: `notices-panel.ts` y `requests-panel.ts`; Mis
+    regalos: `gifts-panel.ts` y `wishlists-panel.ts`).
   - Nada salta al cambiar: si un botón del título es de una sola pestaña, la
     fila guarda su alto.
   - Para abrir una desde afuera (un aviso), la pantalla la recibe por la
-    dirección: `/amigos?ver=te-siguen`, `/avisos?ver=solicitudes`.
+    dirección: `/amigos?ver=te-siguen`, `/avisos?ver=solicitudes`,
+    `/regalos?ver=listas`.
   - Nunca `.control` en una pestaña (le vuelve a poner caja) ni
     `ion-segment`: sus mayúsculas y su raya son de Android.
 - **Flecha de volver:** la muestra la barra superior en las pantallas de más

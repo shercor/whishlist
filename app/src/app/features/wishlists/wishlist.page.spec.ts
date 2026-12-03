@@ -37,7 +37,7 @@ describe('WishlistPage', () => {
   afterEach(() => backend.verify());
 
   /** La lista y su primera página de regalos llegan por dos pedidos. */
-  async function render(wishlist: Wishlist, gifts: Gift[]): Promise<string> {
+  async function open(wishlist: Wishlist, gifts: Gift[]) {
     const fixture = TestBed.createComponent(WishlistPage);
     fixture.componentRef.setInput('id', String(wishlist.id));
     fixture.componentInstance.ionViewWillEnter();
@@ -52,7 +52,12 @@ describe('WishlistPage', () => {
       });
     await fixture.whenStable();
     fixture.detectChanges();
-    return (fixture.nativeElement as HTMLElement).textContent ?? '';
+    return fixture;
+  }
+
+  async function render(wishlist: Wishlist, gifts: Gift[]): Promise<string> {
+    const { nativeElement } = await open(wishlist, gifts);
+    return (nativeElement as HTMLElement).textContent ?? '';
   }
 
   const gifts = [
@@ -62,7 +67,7 @@ describe('WishlistPage', () => {
   ];
 
   it('a quien regala le muestra qué está tomado, y en lo disponible el botón para reservarlo', async () => {
-    const text = await render(
+    const { nativeElement } = await open(
       {
         id: 15,
         name: 'Amigo secreto',
@@ -81,12 +86,16 @@ describe('WishlistPage', () => {
       gifts,
     );
 
+    const root: HTMLElement = nativeElement;
+    const text = root.textContent ?? '';
     expect(text).toContain('Bruno no ve qué está reservado ni por quién');
     expect(text).toContain('Lo reservaste tú');
     expect(text).toContain('Ya lo reservaron');
     expect(text).not.toContain('Disponible');
     // Solo Acuarelas está libre: un único «Lo regalo yo».
     expect(text.split('Lo regalo yo').length - 1).toBe(1);
+    // Al pie de la tarjeta, no en la fila del precio y los estados.
+    expect(root.querySelector('app-gift-card .mt-auto .gift-card-action')).toBeNull();
   });
 
   it('al dueño no le muestra nada de reservas, aunque la respuesta trajera esos campos', async () => {
@@ -107,6 +116,39 @@ describe('WishlistPage', () => {
     expect(text).not.toContain('Lo reservaste tú');
     expect(text).not.toContain('Lo regalo yo');
     expect(text).not.toContain('Ya lo reservaron');
+  });
+
+  it('un regalo mío que sale de la lista desaparece de la pantalla; si sigue en ella, se queda', async () => {
+    const navidad = { id: 2, name: 'Navidad' };
+    const mine = [
+      gift({ id: 1, name: 'Dixit', wishlists: [navidad] }),
+      gift({ id: 2, name: 'Dune', wishlists: [navidad] }),
+    ];
+    const fixture = await open(
+      { ...navidad, description: null, visibility: 'privada', event_date: null, is_mine: true },
+      mine,
+    );
+    const names = () =>
+      [...fixture.nativeElement.querySelectorAll('app-gift-card')].map(
+        (card: HTMLElement) => card.textContent?.match(/Dixit|Dune/)?.[0],
+      );
+
+    // En su hoja se suma otra lista: sigue en esta.
+    const lists = [navidad, { id: 7, name: 'Cumpleaños' }];
+    fixture.componentInstance['onChanged']({ ...mine[0], wishlists: lists });
+    fixture.detectChanges();
+    expect(names()).toEqual(['Dixit', 'Dune']);
+
+    fixture.componentInstance['onChanged']({ ...mine[0], wishlists: [lists[1]] });
+    fixture.detectChanges();
+    expect(names()).toEqual(['Dune']);
+    // Y pide la página otra vez, por si otro regalo sube a ocupar su lugar.
+    backend
+      .expectOne(({ url }) => url === `${environment.apiUrl}/wishlists/2/gifts`)
+      .flush({
+        data: [mine[1]],
+        meta: { current_page: 1, last_page: 1, per_page: 10, total: 1 },
+      });
   });
 
   it('numera las páginas con «…» cuando son muchas', () => {

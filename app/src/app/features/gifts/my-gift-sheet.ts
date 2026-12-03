@@ -3,33 +3,43 @@ import { IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmarkCircleOutline, closeOutline, imageOutline, openOutline } from 'ionicons/icons';
 import { CatalogService } from '../../core/api/catalog.service';
-import { GiftPriority, Product, Gift } from '../../core/api/models';
+import { Gift, GiftPriority, Product, Wishlist } from '../../core/api/models';
 import { GiftsService } from '../../core/api/gifts.service';
+import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { formatPrice } from '../../shared/format';
 import { Notify } from '../../shared/notify';
 import { PRIORITIES, priorityOf } from '../../shared/priority';
+import { ListPicker } from './list-picker';
 
 /**
- * Un regalo de mi propia lista: su ficha, editar cómo lo llamo, las notas y la prioridad,
- * marcarlo como recibido o quitarlo. Nada aquí habla de reservas: es lo que protege la sorpresa.
+ * Un regalo mío: su ficha, en qué listas está, cómo lo llamo, las notas y la prioridad, marcarlo como
+ * recibido, sacarlo de una lista o eliminarlo. Se abre desde Mis regalos y desde una lista mía. Nada
+ * aquí habla de reservas: es lo que protege la sorpresa.
  */
 @Component({
   selector: 'app-my-gift-sheet',
-  imports: [IonButton, IonIcon, IonSpinner],
+  imports: [ListPicker, IonButton, IonIcon, IonSpinner],
   templateUrl: './my-gift-sheet.html',
 })
 export class MyGiftSheet {
   private readonly api = inject(GiftsService);
   private readonly notify = inject(Notify);
   private readonly catalog = inject(CatalogService);
+  private readonly lists = inject(WishlistsService);
 
   readonly gift = input.required<Gift>();
+  /** La lista desde la que se abrió, para poder sacarlo de ella. Sin valor en Mis regalos. */
+  readonly wishlist = input<Wishlist | null>(null);
   readonly changed = output<Gift>();
+  /** Se eliminó: ya no está en ninguna parte. */
   readonly removed = output<number>();
   readonly closed = output<void>();
 
-  /** Vacío si usa el nombre del producto, igual que en la web. */
+  protected readonly wishlistIds = linkedSignal(() =>
+    (this.gift().wishlists ?? []).map((list) => list.id),
+  );
+  /** Vacío si usa el nombre del producto. */
   protected readonly alias = linkedSignal(() => {
     const gift = this.gift();
     return gift.name !== gift.product?.name ? gift.name : '';
@@ -56,6 +66,7 @@ export class MyGiftSheet {
         alias: this.alias().trim() || null,
         notes: this.notes().trim() || null,
         priority: this.priority(),
+        wishlist_ids: this.wishlistIds(),
       });
       this.changed.emit(gift);
       await this.notify.toast('Regalo guardado.');
@@ -69,11 +80,25 @@ export class MyGiftSheet {
     });
   }
 
+  /** Sin preguntar: se deshace volviendo a agregarlo. */
+  protected async takeOut(wishlist: Wishlist): Promise<void> {
+    await this.run(async () => {
+      const gift = this.gift();
+      await this.lists.removeGift(wishlist.id, gift.id);
+      this.changed.emit({
+        ...gift,
+        wishlists: gift.wishlists?.filter((list) => list.id !== wishlist.id) ?? [],
+      });
+      await this.notify.toast('Ya no está en la lista. Sigue en Mis regalos.');
+    });
+  }
+
   protected async remove(): Promise<void> {
+    const count = this.gift().wishlists?.length ?? 0;
     const confirmed = await this.notify.confirm(
-      `¿Quitar «${this.gift().name}» de la lista?`,
-      '',
-      'Quitar',
+      `¿Eliminar «${this.gift().name}»?`,
+      count > 1 ? `Se quita también de las ${count} listas donde está.` : '',
+      'Eliminar',
     );
     if (!confirmed) {
       return;
@@ -82,7 +107,7 @@ export class MyGiftSheet {
     await this.run(async () => {
       await this.api.remove(this.gift().id);
       this.removed.emit(this.gift().id);
-      await this.notify.toast('Regalo quitado de la lista.');
+      await this.notify.toast('Regalo eliminado.');
     });
   }
 

@@ -49,7 +49,7 @@ describe('TabBar', () => {
   });
 
   it('a una de más a la izquierda, al revés', async () => {
-    expect(await tap('/amigos', '/listas')).toBe(SECTION_SLIDE.left);
+    expect(await tap('/amigos', '/regalos')).toBe(SECTION_SLIDE.left);
   });
 
   it('con ?ver= sigue contando su sección (Solicitudes, en Notificaciones)', async () => {
@@ -66,12 +66,12 @@ describe('TabBar', () => {
     await fixture.whenStable();
     const back = vi.spyOn(TestBed.inject(NavController), 'navigateBack').mockResolvedValue(true);
 
-    const item = fixture.nativeElement.querySelector('a[href="/listas"]');
+    const item = fixture.nativeElement.querySelector('a[href="/regalos"]');
     expect(item.getAttribute('aria-current')).toBe('true');
     expect(fixture.nativeElement.querySelector('.tab-bar-indicator.is-hidden')).toBeNull();
     item.click();
 
-    expect(back).toHaveBeenCalledExactlyOnceWith('/listas');
+    expect(back).toHaveBeenCalledExactlyOnceWith('/regalos');
   });
 
   it('sin la barra a la vista o pidiendo menos movimiento no desliza', async () => {

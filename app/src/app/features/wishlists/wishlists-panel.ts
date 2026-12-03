@@ -3,46 +3,41 @@ import { RouterLink } from '@angular/router';
 import {
   InfiniteScrollCustomEvent,
   IonButton,
-  IonContent,
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
-  IonRefresher,
-  IonRefresherContent,
   IonSkeletonText,
-  RefresherCustomEvent,
-  ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline, giftOutline } from 'ionicons/icons';
+import { listOutline } from 'ionicons/icons';
 import { Wishlist } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { WishlistCard } from '../../shared/wishlist-card';
 
+/** La pestaña Listas de Mis regalos. La carga la pide la pantalla (my-gifts.page.ts). */
 @Component({
-  selector: 'app-wishlists',
+  selector: 'app-wishlists-panel',
   imports: [
     WishlistCard,
     RouterLink,
     IonButton,
-    IonContent,
     IonIcon,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
-    IonRefresher,
-    IonRefresherContent,
     IonSkeletonText,
   ],
-  templateUrl: './wishlists.page.html',
+  templateUrl: './wishlists-panel.html',
 })
-export class WishlistsPage implements ViewWillEnter {
+export class WishlistsPanel {
   private readonly api = inject(WishlistsService);
 
   protected readonly wishlists = signal<Wishlist[]>([]);
   /** Primera carga: la vista aún no tiene nada que mostrar. */
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** Cuántas tengo en total, también las que no se han cargado. null hasta saberlo. */
+  readonly total = signal<number | null>(null);
 
   private readonly page = signal(0);
   private readonly lastPage = signal(1);
@@ -52,17 +47,11 @@ export class WishlistsPage implements ViewWillEnter {
   protected readonly skeletonRows = ['55%', '70%', '45%'];
 
   constructor() {
-    addIcons({ addOutline, giftOutline });
+    addIcons({ listOutline });
   }
 
-  /** Al volver de crear una lista, la nueva ya aparece. */
-  ionViewWillEnter(): void {
-    void this.loadPage(1);
-  }
-
-  protected async refresh(event: RefresherCustomEvent): Promise<void> {
-    await this.loadPage(1);
-    await event.target.complete();
+  load(): Promise<void> {
+    return this.loadPage(1);
   }
 
   protected async loadMore(event: InfiniteScrollCustomEvent): Promise<void> {
@@ -83,6 +72,7 @@ export class WishlistsPage implements ViewWillEnter {
       this.wishlists.update((list) => (page === 1 ? result.data : [...list, ...result.data]));
       this.page.set(result.meta.current_page);
       this.lastPage.set(result.meta.last_page);
+      this.total.set(result.meta.total);
     } catch (error) {
       this.error.set(errorMessage(error, 'No se pudieron cargar tus listas.'));
     } finally {

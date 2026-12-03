@@ -4,20 +4,34 @@
       Agregar un regalo
     </h1>
     <p class="enter-up mt-0 mb-4 text-sm text-neutral-500 md:mb-6 dark:text-neutral-400">
-      @if (wishlistName()) {
+      @if (wishlistId() === null) {
+        Después puedes cambiar en qué listas está.
+      } @else if (wishlistName()) {
         A «{{ wishlistName() }}».
       }
     </p>
 
-    <app-segmented
-      class="enter-up mb-4"
-      style="--i: 1"
-      label="De dónde sale el regalo"
-      [options]="modes"
-      [(selected)]="mode"
-    />
+    @if (ready()) {
+      <app-segmented
+        class="enter-up mb-4"
+        style="--i: 1"
+        label="De dónde sale el regalo"
+        [options]="modes()"
+        [(selected)]="mode"
+      />
+    } @else {
+      <!-- El alto de las pestañas, para que nada salte cuando llegan. -->
+      <div aria-hidden="true" class="mb-4 h-11"></div>
+    }
 
-    @if (mode() === 'catalogo') {
+    <!-- Escondida y no quitada al cambiar de pestaña: recuerda cuáles se sumaron. -->
+    @if (own(); as own) {
+      <div [hidden]="mode() !== 'propios'">
+        <app-own-gifts [wishlistId]="own.wishlistId" [first]="own.page" (done)="back()" />
+      </div>
+    }
+
+    @if (ready() && mode() === 'catalogo') {
       <!-- El margen va en un contenedor: .control lo pone en 0 y le gana a mb-3. -->
       <div class="enter-up mb-3" style="--i: 2">
         <input
@@ -136,7 +150,7 @@
           }
         </div>
       }
-    } @else {
+    } @else if (mode() === 'manual') {
       <!--
         Los campos por tema, cada grupo en su tarjeta con su título (como Mi perfil): qué es, dónde
         se consigue y cuánto cuesta, y lo que le sirve a quien lo compre. Al final, compartir la
@@ -292,6 +306,13 @@
           </fieldset>
         </div>
 
+        <h2 class="section-title">En qué listas va</h2>
+        <app-list-picker
+          class="card mb-6 p-4 md:p-5"
+          [withTitle]="false"
+          [(selected)]="wishlistIds"
+        />
+
         <!-- Un ajuste que se prende o se apaga: interruptor, con lo que cambia a su izquierda. -->
         <div class="card mb-4 flex items-center gap-4 px-4 py-3 md:px-5">
           <div class="min-w-0 flex-1">
@@ -300,7 +321,7 @@
               @if (shareWithCatalog()) {
                 Cualquiera puede agregarlo a su lista, pero nadie sabe que tú lo pediste.
               } @else {
-                Solo lo ven tú y quien mire esta lista.
+                La ficha no sale en el catálogo: solo la ve quien vea tu regalo.
               }
             </p>
           </div>
@@ -328,7 +349,7 @@
             @if (saving()) {
               <ion-spinner name="crescent" aria-label="Agregando" />
             } @else {
-              Agregar a la lista
+              Agregar a mis regalos
             }
           </ion-button>
         </div>
@@ -347,7 +368,7 @@
       @if (selected(); as product) {
         <app-product-sheet
           [product]="product"
-          [wishlistId]="wishlistId()"
+          [(wishlistIds)]="wishlistIds"
           (added)="onAdded()"
           (productChanged)="onProductChanged($event)"
           (closed)="modalOpen.set(false)"

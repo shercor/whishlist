@@ -1,13 +1,25 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { GiftChanges, NewGift, Gift } from './models';
+import { Gift, GiftChanges, NewGift, Page } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class GiftsService {
   private readonly http = inject(HttpClient);
   private readonly base = `${environment.apiUrl}/gifts`;
+
+  /**
+   * Mis regalos, primero lo último que agregué y al final lo que ya me llegó. Con `withoutWishlist`,
+   * solo los que no están en esa lista y todavía no llegan: los que tiene sentido sumarle.
+   */
+  mine(page = 1, withoutWishlist?: number): Promise<Page<Gift>> {
+    let params = new HttpParams().set('page', page);
+    if (withoutWishlist !== undefined) {
+      params = params.set('without_wishlist', withoutWishlist);
+    }
+    return firstValueFrom(this.http.get<Page<Gift>>(this.base, { params }));
+  }
 
   /** Con foto viaja como multipart; sin ella, como json. */
   async create(gift: NewGift): Promise<Gift> {
@@ -23,6 +35,7 @@ export class GiftsService {
     return response.data;
   }
 
+  /** Lo elimina de todas sus listas. Para sacarlo de una sola, WishlistsService.removeGift(). */
   async remove(id: number): Promise<void> {
     await firstValueFrom(this.http.delete(`${this.base}/${id}`));
   }

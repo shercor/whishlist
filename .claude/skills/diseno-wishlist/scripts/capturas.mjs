@@ -33,7 +33,7 @@ if (!args.token || !args.out) {
 }
 
 const base = args.base || 'http://localhost:4202';
-const paths = (args.paths || '/listas').split(',');
+const paths = (args.paths || '/regalos').split(',');
 const widths = (args.widths || '420,1280').split(',').map(Number);
 const themes = (args.themes || 'oscuro,claro').split(',');
 const scale = Number(args.scale || 1);

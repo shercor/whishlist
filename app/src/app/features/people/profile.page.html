@@ -158,7 +158,7 @@
         <h2 class="section-title enter-up" style="--i: 1">
           Listas · {{ person.wishlists.length }}
         </h2>
-        <!-- Las mismas tarjetas de Mis listas y Descubrir (wishlist-card.ts). -->
+        <!-- Las mismas tarjetas de Mis regalos y Descubrir (wishlist-card.ts). -->
         <div role="list" [attr.aria-label]="'Listas de ' + person.handle" class="wishlist-grid">
           @for (wishlist of person.wishlists; track wishlist.id) {
             <app-wishlist-card

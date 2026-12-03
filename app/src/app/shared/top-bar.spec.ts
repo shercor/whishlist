@@ -41,7 +41,7 @@ describe('TopBar', () => {
     return navigate.mock.calls[0]?.[0];
   }
 
-  it.each(['/listas', '/avisos?ver=solicitudes', '/perfil', '/s/abc', '/no/existe'])(
+  it.each(['/regalos', '/avisos?ver=solicitudes', '/perfil', '/s/abc', '/no/existe'])(
     'en %s no hay flecha',
     async (url) => {
       expect(await backFrom(url)).toBeNull();
@@ -59,7 +59,16 @@ describe('TopBar', () => {
     expect(await backFrom('/reservas', '/regalar/8')).toBe('/reservas');
   });
 
-  it('crear una lista vuelve a Mis listas', async () => {
-    expect(await backFrom('/listas/nueva')).toBe('/listas');
+  it('de una lista mía, o de crear una, vuelve a la pestaña Listas de Mis regalos', async () => {
+    expect(await backFrom('/regalos', '/listas/5')).toBe('/regalos?ver=listas');
+    expect(await backFrom('/listas/nueva')).toBe('/regalos?ver=listas');
+  });
+
+  it('una lista mía abierta desde otra sección vuelve a ella', async () => {
+    expect(await backFrom('/avisos', '/listas/5')).toBe('/avisos');
+  });
+
+  it('agregar un regalo vuelve a Mis regalos', async () => {
+    expect(await backFrom('/regalos/nuevo')).toBe('/regalos');
   });
 });

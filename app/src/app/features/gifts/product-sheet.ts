@@ -1,19 +1,20 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, model, output, signal } from '@angular/core';
 import { IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { closeOutline, heart, heartOutline, openOutline } from 'ionicons/icons';
-import { GiftPriority, Product, Gift } from '../../core/api/models';
+import { Gift, GiftPriority, Product } from '../../core/api/models';
 import { CatalogService } from '../../core/api/catalog.service';
 import { GiftsService } from '../../core/api/gifts.service';
 import { errorMessage } from '../../core/http/api-error';
 import { formatPrice } from '../../shared/format';
 import { Notify } from '../../shared/notify';
 import { PRIORITIES, priorityOf } from '../../shared/priority';
+import { ListPicker } from './list-picker';
 
-/** Una ficha del catálogo: verla, votarla y agregarla a la lista con su prioridad y notas. */
+/** Una ficha del catálogo: verla, votarla y agregarla a mis regalos, en las listas que elija. */
 @Component({
   selector: 'app-product-sheet',
-  imports: [IonButton, IonIcon, IonSpinner],
+  imports: [ListPicker, IonButton, IonIcon, IonSpinner],
   templateUrl: './product-sheet.html',
 })
 export class ProductSheet {
@@ -22,7 +23,8 @@ export class ProductSheet {
   private readonly notify = inject(Notify);
 
   readonly product = input.required<Product>();
-  readonly wishlistId = input.required<number>();
+  /** Las listas elegidas. Las guarda la pantalla: son las mismas para toda ficha que se abra. */
+  readonly wishlistIds = model.required<number[]>();
   readonly added = output<Gift>();
   /** Cambió el voto o se retiró del catálogo. */
   readonly productChanged = output<Product>();
@@ -44,7 +46,7 @@ export class ProductSheet {
     event.preventDefault();
     await this.run(async () => {
       const gift = await this.gifts.create({
-        wishlist_ids: [this.wishlistId()],
+        wishlist_ids: this.wishlistIds(),
         product_id: this.product().id,
         notes: this.notes().trim() || null,
         priority: this.priority(),

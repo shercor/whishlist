@@ -15,19 +15,13 @@ import {
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import {
-  alertCircleOutline,
-  bagHandleOutline,
-  chevronForward,
-  star,
-  timeOutline,
-} from 'ionicons/icons';
+import { alertCircleOutline, bagHandleOutline, chevronForward, timeOutline } from 'ionicons/icons';
 import { Gift, Reservation, User, Wishlist } from '../../core/api/models';
 import { ReservationsService } from '../../core/api/reservations.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Avatar } from '../../shared/avatar';
 import { formatDay, formatPrice, releaseCountdown } from '../../shared/format';
-import { priorityOf } from '../../shared/priority';
+import { GiftCard } from '../../shared/gift-card';
 import { EventChip } from '../../shared/event-chip';
 import { GiftSheet } from '../wishlists/gift-sheet';
 
@@ -46,6 +40,7 @@ interface ReservationGroup {
     EventChip,
     Avatar,
     RouterLink,
+    GiftCard,
     GiftSheet,
     IonButton,
     IonContent,
@@ -81,8 +76,6 @@ export class ReservationsPage implements ViewWillEnter {
   protected readonly skeletonRows = ['70%', '55%'];
   protected readonly formatDay = formatDay;
   protected readonly releaseCountdown = releaseCountdown;
-  protected readonly formatPrice = formatPrice;
-  protected readonly priorityOf = priorityOf;
 
   /**
    * Las reservas juntas por lista: así se ve de un vistazo qué le llevas a cada persona. Las
@@ -130,7 +123,6 @@ export class ReservationsPage implements ViewWillEnter {
       alertCircleOutline,
       bagHandleOutline,
       chevronForward,
-      star,
       timeOutline,
     });
   }

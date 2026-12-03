@@ -159,79 +159,32 @@
 
             <div role="list" aria-label="Lo que le llevas" class="gift-grid">
               @for (reservation of group.reservations; track reservation.id) {
-                @let gift = reservation.gift;
-                <div
-                  role="listitem"
-                  tabindex="0"
-                  aria-haspopup="dialog"
-                  class="card gift-card tappable-row flex flex-col overflow-hidden"
+                <app-gift-card
+                  [gift]="reservation.gift"
+                  [withDetails]="false"
                   (click)="open(reservation)"
-                  (keydown.enter)="open(reservation)"
                 >
-                  <div class="gift-card-media">
-                    @if (gift.product?.image; as image) {
-                      <!-- La foto completa (.photo-frame). -->
-                      <div class="photo-frame">
-                        <img [src]="image" alt="" loading="lazy" aria-hidden="true" />
-                        <img [src]="image" alt="" loading="lazy" />
-                      </div>
-                    } @else {
-                      <!-- Sin foto, el regalo de la marca. -->
-                      <div
-                        aria-hidden="true"
-                        class="flex size-full items-center justify-center bg-amber-50 dark:bg-amber-500/10"
-                      >
-                        <span class="gift-mark size-14 opacity-80"></span>
-                      </div>
-                    }
+                  <!-- Cuándo se suelta sola: en ámbar con 3 días o menos, para no perderla. -->
+                  @if (reservation.expires_at; as expires) {
+                    @let release = releaseCountdown(expires);
                     <span
-                      class="gift-card-priority"
-                      [class.gift-card-priority-high]="gift.priority === 'alta'"
-                      [title]="priorityOf(gift.priority).hint"
+                      class="flex w-full items-center gap-1 text-xs"
+                      [class]="
+                        release.soon
+                          ? 'font-medium text-[var(--accent-text)]'
+                          : 'text-neutral-500 dark:text-neutral-400'
+                      "
+                      [title]="'El ' + formatDay(expires)"
                     >
-                      @if (gift.priority === 'alta') {
-                        <ion-icon name="star" aria-hidden="true" />
-                      }
-                      {{ priorityOf(gift.priority).title }}
+                      <ion-icon
+                        class="shrink-0"
+                        [name]="release.soon ? 'alert-circle-outline' : 'time-outline'"
+                        aria-hidden="true"
+                      />
+                      {{ release.text }}
                     </span>
-                  </div>
-
-                  <div class="flex flex-1 flex-col gap-1 p-3">
-                    <h3
-                      class="m-0 line-clamp-2 text-base leading-snug font-medium"
-                      [title]="gift.name"
-                    >
-                      {{ gift.name }}
-                    </h3>
-                    <div class="mt-auto flex flex-col gap-1 pt-1">
-                      @if (gift.product?.reference_price; as price) {
-                        <span class="text-lg leading-tight font-semibold tracking-tight">
-                          {{ formatPrice(price, gift.product?.currency ?? null) }}
-                        </span>
-                      }
-                      <!-- Cuándo se suelta sola: en ámbar con 3 días o menos, para no perderla. -->
-                      @if (reservation.expires_at; as expires) {
-                        @let release = releaseCountdown(expires);
-                        <span
-                          class="flex items-center gap-1 text-xs"
-                          [class]="
-                            release.soon
-                              ? 'font-medium text-[var(--accent-text)]'
-                              : 'text-neutral-500 dark:text-neutral-400'
-                          "
-                          [title]="'El ' + formatDay(expires)"
-                        >
-                          <ion-icon
-                            class="shrink-0"
-                            [name]="release.soon ? 'alert-circle-outline' : 'time-outline'"
-                            aria-hidden="true"
-                          />
-                          {{ release.text }}
-                        </span>
-                      }
-                    </div>
-                  </div>
-                </div>
+                  }
+                </app-gift-card>
               }
             </div>
           </section>

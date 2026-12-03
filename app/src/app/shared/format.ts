@@ -50,6 +50,15 @@ export function eventCountdown(
   return { text: days === -1 ? 'Fue ayer' : `Fue hace ${-days} días`, upcoming: false };
 }
 
+/** En qué listas está un regalo: «Sin lista», el nombre si es una, «En 3 listas» si son más. */
+export function giftLists(lists: { name: string }[] | undefined): string {
+  if (!lists?.length) {
+    return 'Sin lista';
+  }
+
+  return lists.length === 1 ? lists[0].name : `En ${lists.length} listas`;
+}
+
 /** «Vacía todavía», «1 regalo», «3 regalos». */
 export function giftCount(count: number): string {
   if (count === 0) {

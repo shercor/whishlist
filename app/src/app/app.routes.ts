@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'listas' },
+  { path: '', pathMatch: 'full', redirectTo: 'regalos' },
   {
     path: 'login',
     canActivate: [guestGuard],
@@ -21,10 +21,17 @@ export const routes: Routes = [
       import('./features/shared-link/shared-link.page').then((m) => m.SharedLinkPage),
   },
   {
-    path: 'listas',
+    path: 'regalos',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/wishlists/wishlists.page').then((m) => m.WishlistsPage),
+    loadComponent: () => import('./features/gifts/my-gifts.page').then((m) => m.MyGiftsPage),
   },
+  {
+    path: 'regalos/nuevo',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/gifts/gift-form.page').then((m) => m.GiftFormPage),
+  },
+  // Mis listas es una pestaña de Mis regalos; antes era una pantalla con esta dirección.
+  { path: 'listas', pathMatch: 'full', redirectTo: '/regalos?ver=listas' },
   {
     path: 'listas/nueva',
     canActivate: [authGuard],
@@ -37,7 +44,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/wishlists/wishlist.page').then((m) => m.WishlistPage),
   },
   {
-    // La misma pantalla para una lista ajena, con otra ruta: el menú no marca «Mis listas».
+    // La misma pantalla para una lista ajena, con otra ruta: el menú no marca «Mis regalos».
     path: 'regalar/:id',
     canActivate: [authGuard],
     loadComponent: () => import('./features/wishlists/wishlist.page').then((m) => m.WishlistPage),
@@ -49,6 +56,7 @@ export const routes: Routes = [
       import('./features/wishlists/wishlist-form.page').then((m) => m.WishlistFormPage),
   },
   {
+    // La misma pantalla de agregar, con esta lista ya elegida.
     path: 'listas/:id/regalos/nuevo',
     canActivate: [authGuard],
     loadComponent: () => import('./features/gifts/gift-form.page').then((m) => m.GiftFormPage),

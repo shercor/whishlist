@@ -6,6 +6,7 @@ import {
   formatEventDate,
   formatShortEventDate,
   giftCount,
+  giftLists,
   releaseCountdown,
 } from './format';
 
@@ -22,6 +23,14 @@ describe('giftCount', () => {
     expect(giftCount(0)).toBe('Vacía todavía');
     expect(giftCount(1)).toBe('1 regalo');
     expect(giftCount(3)).toBe('3 regalos');
+  });
+});
+
+describe('giftLists', () => {
+  it('nombra la lista si es una, y las cuenta si son más', () => {
+    expect(giftLists([])).toBe('Sin lista');
+    expect(giftLists([{ name: 'Navidad' }])).toBe('Navidad');
+    expect(giftLists([{ name: 'Navidad' }, { name: 'Cumpleaños' }])).toBe('En 2 listas');
   });
 });
 
