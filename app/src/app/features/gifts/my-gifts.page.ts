@@ -11,6 +11,7 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { addOutline } from 'ionicons/icons';
+import { AddButton } from '../../shared/add-button';
 import { Segmented, SegmentedOption } from '../../shared/segmented';
 import { WishlistsPanel } from '../wishlists/wishlists-panel';
 import { GiftsPanel } from './gifts-panel';
@@ -24,6 +25,7 @@ type Tab = 'regalos' | 'listas';
 @Component({
   selector: 'app-my-gifts',
   imports: [
+    AddButton,
     GiftsPanel,
     WishlistsPanel,
     RouterLink,
@@ -48,9 +50,9 @@ type Tab = 'regalos' | 'listas';
               Lo que pides. Quién te lo regala es sorpresa.
             </p>
           </div>
-          <!-- Con la pestaña vacía, la acción está en el medio de la pantalla. -->
+          <!-- En el teléfono es el «+» de abajo. Con la pestaña vacía, está en el medio de la pantalla. -->
           @if (action(); as action) {
-            <ion-button class="pressable m-0 shrink-0" [routerLink]="action.url">
+            <ion-button class="pressable m-0 shrink-0 max-md:hidden" [routerLink]="action.url">
               <ion-icon slot="start" name="add-outline" aria-hidden="true" />
               {{ action.title }}
             </ion-button>
@@ -72,6 +74,10 @@ type Tab = 'regalos' | 'listas';
           <app-wishlists-panel />
         </div>
       </main>
+
+      @if (action(); as action) {
+        <app-add-button slot="fixed" [label]="action.title" [link]="action.url" />
+      }
     </ion-content>
   `,
 })

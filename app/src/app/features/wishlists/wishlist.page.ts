@@ -31,6 +31,7 @@ import { Gift, LockedWishlist, Page, Wishlist } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { environment } from '../../../environments/environment';
+import { AddButton } from '../../shared/add-button';
 import { EventChip } from '../../shared/event-chip';
 import { GiftCard } from '../../shared/gift-card';
 import { GIFT_STATES, giftStateOf } from '../../shared/gift-state';
@@ -53,6 +54,7 @@ const PER_PAGE = 10;
 @Component({
   selector: 'app-wishlist',
   imports: [
+    AddButton,
     EventChip,
     Avatar,
     RouterLink,

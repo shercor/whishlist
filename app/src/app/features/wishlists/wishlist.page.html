@@ -61,11 +61,11 @@
         }
 
         @if (wishlist.is_mine) {
-          <!-- En el teléfono los botones van debajo del chip: Editar y Compartir solo con su ícono y
-               «Agregar regalo» llena la fila. Desde md, con texto y a la derecha del chip. -->
-          <div class="mt-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <!-- A la derecha del chip. En el teléfono, Editar y Compartir solo con su ícono, y «Agregar
+               regalo» es el «+» de abajo. -->
+          <div class="mt-4 flex items-center justify-between gap-3">
             @if (visibilityOf(wishlist.visibility); as visibility) {
-              <span class="status-chip self-start md:self-center" [title]="visibility.description">
+              <span class="status-chip" [title]="visibility.description">
                 <ion-icon [name]="visibility.icon" aria-hidden="true" />
                 {{ visibility.title }}
               </span>
@@ -93,7 +93,7 @@
                 </ion-button>
               }
               <ion-button
-                class="pressable m-0 flex-1 md:flex-none"
+                class="pressable m-0 max-md:hidden"
                 [routerLink]="['/listas', wishlist.id, 'regalos', 'nuevo']"
               >
                 <ion-icon slot="start" name="add-outline" aria-hidden="true" />
@@ -255,6 +255,15 @@
       }
     }
   </main>
+
+  <!-- Con la lista vacía, la acción está en el medio de la pantalla. -->
+  @if (wishlist()?.is_mine && total() > 0) {
+    <app-add-button
+      slot="fixed"
+      label="Agregar regalo"
+      [link]="['/listas', numericId(), 'regalos', 'nuevo']"
+    />
+  }
 
   <!-- En el teléfono es una hoja que sube desde abajo; en escritorio, una tarjeta al centro. -->
   <ion-modal

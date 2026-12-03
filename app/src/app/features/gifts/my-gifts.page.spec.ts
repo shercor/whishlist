@@ -78,6 +78,11 @@ describe('MyGiftsPage', () => {
         ),
       /** La acción de arriba a la derecha, que depende de la pestaña. */
       action: () => text(root.querySelector('h1')!.parentElement!.nextElementSibling),
+      /** El «+» del teléfono: adónde lleva y cómo lo nombra un lector de pantalla. */
+      add: () => {
+        const link = root.querySelector('app-add-button a');
+        return link && [link.getAttribute('aria-label'), link.getAttribute('href')];
+      },
       tap(index: number) {
         root.querySelectorAll<HTMLElement>('.segmented-item')[index].click();
         fixture.detectChanges();
@@ -121,10 +126,12 @@ describe('MyGiftsPage', () => {
   it('la acción de arriba cambia con la pestaña, sin volver a cargar', async () => {
     const view = await render([gift({})], [wishlist({})]);
     expect(view.action()).toBe('Agregar regalo');
+    expect(view.add()).toEqual(['Agregar regalo', '/regalos/nuevo']);
 
     view.tap(1);
     expect(view.shown()).toEqual(['app-wishlists-panel']);
     expect(view.action()).toBe('Nueva lista');
+    expect(view.add()).toEqual(['Nueva lista', '/listas/nueva']);
   });
 
   it('con ?ver=listas abre en Listas (la dirección vieja /listas)', async () => {
@@ -159,5 +166,7 @@ describe('MyGiftsPage', () => {
     );
     expect(view.root.querySelector('ion-button[routerLink="/regalos/nuevo"]')).not.toBeNull();
     expect(view.root.querySelector('ion-button[routerLink="/listas/nueva"]')).not.toBeNull();
+    // Esa es la acción: sin el «+», que diría lo mismo.
+    expect(view.add()).toBeNull();
   });
 });

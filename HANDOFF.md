@@ -237,7 +237,7 @@ llevan de fondo un patrón de regalos naranjas que se oscurece hacia abajo
 `app.ts` (clase `.app-background`) y las pantallas son transparentes, así que queda
 quieto mientras ellas se animan.
 
-**Menú de administrador** (botón abajo a la derecha, `features/admin/admin-menu.ts`):
+**Menú de administrador** (botón abajo a la izquierda, `features/admin/admin-menu.ts`):
 solo aparece mientras se desarrolla (`isDevMode()`), no en el build de
 producción. Por ahora sirve para probar otra animación al cambiar de pantalla.
 La de la app es «Fundido», la primera de `PAGE_TRANSITIONS` en
@@ -585,13 +585,9 @@ make queue-restart
 
 **Falta:**
 
-- **Revisar a la vista «Voy a regalar» (`/reservas`) y una lista ajena
-  (`/regalar/:id`).** Ahora usan la tarjeta compartida `shared/gift-card.ts`. Las
-  pruebas pasan, pero no se miraron en el navegador.
-- **Recorrer en el navegador:** sumar un regalo existente desde una lista
-  (Agregar regalo, pestaña Mis regalos), «Sacar de esta lista» y «Eliminar
-  regalo». Están comprobados con pruebas y con llamadas a la API, no con clics.
-- **Probar en un teléfono real.**
+- **Probar en un teléfono real**, también el «+» de agregar regalo
+  (`shared/add-button.ts`). En el navegador, con ancho de teléfono, ya está
+  recorrido.
 - **Quitar Node de la imagen de PHP** (`docker/php/Dockerfile`, el `RUN` que usa
   `deb.nodesource.com`). Lo usaba la web Blade y ya nadie lo necesita. Después,
   `make up` reconstruye la imagen.

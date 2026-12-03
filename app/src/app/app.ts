@@ -131,7 +131,7 @@ import { TopBar } from './shared/top-bar';
 
       @if (devMode && auth.isAuthenticated()) {
         <app-admin-menu
-          class="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[999] flex flex-col items-end"
+          class="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-[999] flex flex-col items-start"
         />
       }
     </ion-app>

@@ -7,7 +7,7 @@ import { PageTransitionService } from '../../core/transitions/page-transition.se
 import { SECTIONS } from '../../shared/navigation';
 
 /**
- * Menú de administrador, abajo a la derecha: por ahora, elegir la animación al cambiar de
+ * Menú de administrador, abajo a la izquierda: por ahora, elegir la animación al cambiar de
  * pantalla. Solo existe mientras se desarrolla (app.ts lo muestra con isDevMode()).
  */
 @Component({
@@ -67,7 +67,7 @@ import { SECTIONS } from '../../shared/navigation';
 
     <button
       type="button"
-      class="pressable ms-auto flex size-11 items-center justify-center rounded-full border-0 bg-neutral-900 text-xl text-white shadow-lg ring-1 ring-black/10 dark:bg-white dark:text-neutral-900"
+      class="pressable flex size-11 items-center justify-center rounded-full border-0 bg-neutral-900 text-xl text-white shadow-lg ring-1 ring-black/10 dark:bg-white dark:text-neutral-900"
       [attr.aria-expanded]="open()"
       aria-controls="admin-menu"
       [attr.aria-label]="open() ? 'Cerrar el menú de administrador' : 'Menú de administrador'"

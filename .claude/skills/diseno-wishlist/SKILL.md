@@ -185,6 +185,13 @@ Son tres recursos que se repiten y amarran la identidad:
 - **En el teléfono, las secundarias solo con ícono**, para que la principal
   llene la fila: `class="compact-mobile"`, el texto en
   `<span class="button-label">` y `aria-label` en el botón.
+- **Agregar algo, en el teléfono, es un «+» abajo a la derecha**, al alcance del
+  pulgar (`<app-add-button slot="fixed">`, `shared/add-button.ts`): en Mis
+  regalos (agrega un regalo, o una lista en la pestaña Listas) y en una lista
+  propia. Desde `md` la misma acción es un `ion-button` con texto junto al
+  título (`max-md:hidden`). Uno por pantalla, y ninguno si está vacía: ahí el
+  botón va en el estado vacío. La esquina de abajo a la izquierda es del menú de
+  administrador, que solo existe mientras se desarrolla.
 - Campos, selects, casillas con texto y botones con forma de opción usan
   `.control`: mismo alto, radio y fuente, y 16 px de letra en el teléfono
   (evita el zoom de iOS). Lo elegido (`:checked`, `aria-pressed`) se tiñe de

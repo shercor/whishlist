@@ -96,6 +96,8 @@ describe('WishlistPage', () => {
     expect(text.split('Lo regalo yo').length - 1).toBe(1);
     // Al pie de la tarjeta, no en la fila del precio y los estados.
     expect(root.querySelector('app-gift-card .mt-auto .gift-card-action')).toBeNull();
+    // El «+» es para la lista propia.
+    expect(root.querySelector('app-add-button')).toBeNull();
   });
 
   it('al dueño no le muestra nada de reservas, aunque la respuesta trajera esos campos', async () => {
@@ -138,6 +140,8 @@ describe('WishlistPage', () => {
     fixture.componentInstance['onChanged']({ ...mine[0], wishlists: lists });
     fixture.detectChanges();
     expect(names()).toEqual(['Dixit', 'Dune']);
+    const add: HTMLElement = fixture.nativeElement.querySelector('app-add-button a');
+    expect(add.getAttribute('href')).toBe('/listas/2/regalos/nuevo');
 
     fixture.componentInstance['onChanged']({ ...mine[0], wishlists: [lists[1]] });
     fixture.detectChanges();
