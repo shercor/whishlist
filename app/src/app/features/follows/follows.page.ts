@@ -1,55 +1,52 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
-  IonMenuButton,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  IonTitle,
-  IonToolbar,
   RefresherCustomEvent,
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { compassOutline, copyOutline, personRemoveOutline } from 'ionicons/icons';
-import { Follow, FollowLists, User } from '../../core/api/models';
+import {
+  compassOutline,
+  peopleOutline,
+  personRemoveOutline,
+  searchOutline,
+  shareSocialOutline,
+} from 'ionicons/icons';
+import { Follow, FollowLists, FollowStatus, User } from '../../core/api/models';
 import { FollowsService } from '../../core/api/follows.service';
 import { PeopleService } from '../../core/api/people.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
+import { followRequestDetail } from '../../shared/format';
 import { Notify } from '../../shared/notify';
 import { PersonRow } from '../../shared/person-row';
-import { UserMenu } from '../../shared/user-menu';
+import { RequestItem } from '../../shared/request-item';
 import { PeopleSearch } from '../people/people-search';
 
 /**
- * Gente: buscar a alguien, quién me sigue y a quién sigo. Solo un seguidor puede recibir una lista
+ * Amigos (antes Gente): buscar a alguien, quién me sigue y a quién sigo. Solo un seguidor puede recibir una lista
  * privada mía. El buscador era una sección aparte (Personas); vive aquí para que las secciones
- * quepan en la barra inferior del teléfono.
+ * quepan en la barra inferior del teléfono. A quién sigo y quién me sigue van en dos pestañas.
  */
 @Component({
   selector: 'app-follows',
   imports: [
-    UserMenu,
     RouterLink,
     PeopleSearch,
     PersonRow,
+    RequestItem,
     IonButton,
-    IonButtons,
     IonContent,
-    IonHeader,
     IonIcon,
-    IonMenuButton,
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
-    IonTitle,
-    IonToolbar,
   ],
   templateUrl: './follows.page.html',
 })
@@ -63,11 +60,48 @@ export class FollowsPage implements ViewWillEnter {
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** Hay una búsqueda en curso: se esconden tus listas de gente. */
+  /** Hay una búsqueda en curso: se esconden tus listas de amigos. */
   protected readonly searching = signal(false);
+  private readonly search = viewChild.required(PeopleSearch);
+
+  /** ?ver=te-siguen abre esa pestaña (el aviso de un seguidor nuevo); si no, «Sigues a». */
+  readonly ver = input<string>();
+  protected readonly tab = linkedSignal<'sigues' | 'te-siguen'>(() =>
+    this.ver() === 'te-siguen' ? 'te-siguen' : 'sigues',
+  );
+
+  /** Cómo sigo a cada persona, para que el buscador muestre «Lo sigues» en vez de «Seguir». */
+  protected readonly statuses = computed(() => {
+    const statuses: Record<string, FollowStatus> = {};
+    const lists = this.lists();
+    for (const follow of lists?.following ?? []) {
+      if (follow.followed) {
+        statuses[follow.followed.username] = 'aceptado';
+      }
+    }
+    for (const follow of lists?.my_pending ?? []) {
+      if (follow.followed) {
+        statuses[follow.followed.username] = 'pendiente';
+      }
+    }
+    return statuses;
+  });
+
+  protected readonly followDetail = followRequestDetail;
 
   constructor() {
-    addIcons({ compassOutline, copyOutline, personRemoveOutline });
+    addIcons({
+      compassOutline,
+      peopleOutline,
+      personRemoveOutline,
+      searchOutline,
+      shareSocialOutline,
+    });
+  }
+
+  /** El botón del vacío de «Sigues a»: lleva al buscador, listo para escribir. */
+  protected findFriends(): void {
+    this.search().focus();
   }
 
   ionViewWillEnter(): void {
@@ -79,18 +113,38 @@ export class FollowsPage implements ViewWillEnter {
     await event.target.complete();
   }
 
-  /** El estado vacío de «Te siguen»: el enlace a mi perfil, para pasárselo a alguien. */
-  protected async copyProfileLink(): Promise<void> {
-    const username = this.auth.user()?.username;
-    if (!username) {
+  /**
+   * El enlace a mi perfil, para pasárselo a alguien. En el teléfono abre el menú de compartir del
+   * sistema (WhatsApp, correo...); donde no lo hay, como en el computador, lo copia.
+   */
+  protected async shareProfile(): Promise<void> {
+    const user = this.auth.user();
+    if (!user) {
       return;
     }
-    try {
-      await navigator.clipboard.writeText(new URL(`/u/${username}`, location.origin).href);
-      await this.notify.toast('Enlace copiado.');
-    } catch {
-      await this.notify.toast('No se pudo copiar.');
+    const url = new URL(`/u/${user.username}`, location.origin).href;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: `${user.display_name} en wishlist`, url });
+        return;
+      } catch (error) {
+        // Cerrar el menú sin elegir nada no es un error; cualquier otra cosa, se copia.
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          return;
+        }
+      }
     }
+    try {
+      await navigator.clipboard.writeText(url);
+      await this.notify.toast('Enlace a tu perfil copiado.');
+    } catch {
+      await this.notify.toast('No se pudo copiar el enlace.');
+    }
+  }
+
+  /** Limita el escalonado de la entrada, para que una lista larga no tarde en aparecer. */
+  protected staggerIndex(index: number): number {
+    return Math.min(index, 10);
   }
 
   protected answer(follow: Follow, decision: 'aceptar' | 'rechazar'): Promise<void> {
@@ -124,12 +178,12 @@ export class FollowsPage implements ViewWillEnter {
     }
   }
 
-  private async load(): Promise<void> {
+  protected async load(): Promise<void> {
     this.error.set(null);
     try {
       this.lists.set(await this.follows.lists());
     } catch (error) {
-      this.error.set(errorMessage(error, 'No se pudo cargar tu gente.'));
+      this.error.set(errorMessage(error, 'No se pudieron cargar tus amigos.'));
     } finally {
       this.loading.set(false);
     }

@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
 import { IonIcon, IonItem, IonLabel, IonList, IonPopover, NavController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { filter, map } from 'rxjs';
+import { filter, map, tap } from 'rxjs';
 import { logOutOutline, moonOutline, personCircleOutline, sunnyOutline } from 'ionicons/icons';
 import { AuthService } from '../core/auth/auth.service';
 import { ThemeService } from '../core/theme/theme.service';
@@ -11,12 +11,11 @@ import { Avatar } from './avatar';
 import { injectSignOut } from './sign-out';
 
 /**
- * Tu foto en la esquina superior derecha de cada pantalla, y al tocarla el menú de tu cuenta:
+ * Tu foto en la esquina superior derecha, y al tocarla el menú de tu cuenta:
  * Mi perfil, modo claro u oscuro y cerrar sesión. Cerrar sesión va al final y detrás de un toque
  * más: suelto en el menú lateral se apretaba sin querer.
  *
- * Va dentro del ion-toolbar de cada página: <ion-buttons slot="end"><app-user-menu /></ion-buttons>.
- * Sin sesión no muestra nada.
+ * Va en la barra superior (top-bar.ts), que es una sola para toda la app. Sin sesión no muestra nada.
  */
 @Component({
   selector: 'app-user-menu',
@@ -103,6 +102,8 @@ export class UserMenu {
   protected readonly onProfile = toSignal(
     this.router.events.pipe(
       filter((event) => event instanceof NavigationEnd),
+      // El menú sigue vivo al cambiar de pantalla: con el atrás del teléfono, quedaría abierto.
+      tap(() => this.open.set(false)),
       map(() => isProfile(this.router.url)),
     ),
     { initialValue: isProfile(this.router.url) },

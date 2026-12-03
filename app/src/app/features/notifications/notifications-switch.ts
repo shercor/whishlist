@@ -18,7 +18,7 @@ type Tab = 'avisos' | 'solicitudes';
     <nav class="segmented" aria-label="Notificaciones">
       @for (tab of tabs; track tab.id) {
         <a
-          class="control segmented-item pressable"
+          class="segmented-item pressable"
           [href]="tab.url"
           [attr.aria-current]="tab.id === current() ? 'page' : null"
           (click)="go($event, tab.id, tab.url)"

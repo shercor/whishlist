@@ -3,19 +3,14 @@ import { RouterLink } from '@angular/router';
 import {
   InfiniteScrollCustomEvent,
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
-  IonMenuButton,
   IonModal,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  IonTitle,
-  IonToolbar,
   RefresherCustomEvent,
   ViewWillEnter,
 } from '@ionic/angular';
@@ -23,7 +18,6 @@ import { addIcons } from 'ionicons';
 import {
   alertCircleOutline,
   bagHandleOutline,
-  calendarOutline,
   chevronForward,
   star,
   timeOutline,
@@ -32,39 +26,28 @@ import { Reservation, Wishlist, WishlistItem } from '../../core/api/models';
 import { ReservationsService } from '../../core/api/reservations.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Avatar } from '../../shared/avatar';
-import {
-  eventCountdown,
-  formatDay,
-  formatEventDate,
-  formatPrice,
-  releaseCountdown,
-} from '../../shared/format';
+import { formatDay, formatPrice, releaseCountdown } from '../../shared/format';
 import { priorityOf } from '../../shared/priority';
+import { EventChip } from '../../shared/event-chip';
 import { GiftSheet } from '../wishlists/gift-sheet';
-import { UserMenu } from '../../shared/user-menu';
 
 /** Lo que tengo reservado. Nadie más ve esta pantalla, y menos los dueños de las listas. */
 @Component({
   selector: 'app-reservations',
   imports: [
-    UserMenu,
+    EventChip,
     Avatar,
     RouterLink,
     GiftSheet,
     IonButton,
-    IonButtons,
     IonContent,
-    IonHeader,
     IonIcon,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
-    IonMenuButton,
     IonModal,
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
-    IonTitle,
-    IonToolbar,
   ],
   templateUrl: './reservations.page.html',
 })
@@ -89,8 +72,6 @@ export class ReservationsPage implements ViewWillEnter {
 
   protected readonly skeletonRows = ['70%', '55%'];
   protected readonly formatDay = formatDay;
-  protected readonly formatEventDate = formatEventDate;
-  protected readonly eventCountdown = eventCountdown;
   protected readonly releaseCountdown = releaseCountdown;
   protected readonly formatPrice = formatPrice;
   protected readonly priorityOf = priorityOf;
@@ -139,7 +120,6 @@ export class ReservationsPage implements ViewWillEnter {
     addIcons({
       alertCircleOutline,
       bagHandleOutline,
-      calendarOutline,
       chevronForward,
       star,
       timeOutline,

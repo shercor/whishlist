@@ -1,5 +1,7 @@
 import {
+  dayGroup,
   eventCountdown,
+  followRequestDetail,
   formatAgo,
   formatEventDate,
   formatShortEventDate,
@@ -45,7 +47,10 @@ describe('eventCountdown', () => {
 
   it('dice hace cuánto fue si ya pasó', () => {
     expect(eventCountdown('2026-11-24', today)).toEqual({ text: 'Fue ayer', upcoming: false });
-    expect(eventCountdown('2026-11-20', today)).toEqual({ text: 'Fue hace 5 días', upcoming: false });
+    expect(eventCountdown('2026-11-20', today)).toEqual({
+      text: 'Fue hace 5 días',
+      upcoming: false,
+    });
   });
 });
 
@@ -66,5 +71,28 @@ describe('releaseCountdown', () => {
       text: 'Se suelta en cualquier momento',
       soon: true,
     });
+  });
+});
+
+describe('dayGroup', () => {
+  it('agrupa por días del calendario, no por horas transcurridas', () => {
+    const now = new Date(2026, 10, 26, 9, 0);
+    expect(dayGroup(new Date(2026, 10, 26, 0, 5).toISOString(), now)).toBe('Hoy');
+    // Anoche a las 23:50 fue «Ayer», aunque hayan pasado menos de 10 horas.
+    expect(dayGroup(new Date(2026, 10, 25, 23, 50).toISOString(), now)).toBe('Ayer');
+    expect(dayGroup(new Date(2026, 10, 20, 12, 0).toISOString(), now)).toBe('Esta semana');
+    expect(dayGroup(new Date(2026, 10, 19, 12, 0).toISOString(), now)).toBe('Antes');
+  });
+});
+
+describe('followRequestDetail', () => {
+  it('no repite el usuario cuando ya es lo que se ve como nombre', () => {
+    const bruno = { username: 'bruno', handle: '@bruno', avatar: null, initials: 'B' };
+    expect(followRequestDetail({ ...bruno, display_name: 'Bruno Díaz' })).toBe(
+      '@bruno · Si aceptas, ve tus listas públicas.',
+    );
+    expect(followRequestDetail({ ...bruno, display_name: '@bruno' })).toBe(
+      'Si aceptas, ve tus listas públicas.',
+    );
   });
 });

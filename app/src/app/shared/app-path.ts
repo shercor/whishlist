@@ -9,7 +9,8 @@ const ROUTES: [RegExp, (match: RegExpMatchArray) => string][] = [
   [/^\/u\/([^/]+)$/, (m) => `/u/${m[1]}`],
   [/^\/reservations$/, () => '/reservas'],
   [/^\/access$/, () => '/solicitudes'],
-  [/^\/seguidores$/, () => '/mi-gente'],
+  // Un seguidor nuevo: Amigos, con la pestaña de quién te sigue abierta.
+  [/^\/seguidores$/, () => '/amigos?ver=te-siguen'],
 ];
 
 export function appPathFor(url: string | null): string | null {
@@ -25,4 +26,25 @@ export function appPathFor(url: string | null): string | null {
     }
   }
   return null;
+}
+
+/**
+ * El ícono de un aviso: el de la sección adonde lleva, el mismo del menú (Voy a regalar, Amigos...).
+ * Así se reconoce de qué se trata antes de leerlo.
+ */
+export function noticeIcon(url: string | null): string {
+  const path = appPathFor(url) ?? '';
+  if (path === '/reservas') {
+    return 'bag-handle-outline';
+  }
+  if (path === '/solicitudes' || path.endsWith('/acceso')) {
+    return 'mail-unread-outline';
+  }
+  if (path.startsWith('/amigos') || path.startsWith('/u/')) {
+    return 'people-outline';
+  }
+  if (path.startsWith('/regalar/') || path.startsWith('/listas/')) {
+    return 'gift-outline';
+  }
+  return 'notifications-outline';
 }

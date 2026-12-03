@@ -3,48 +3,36 @@ import { RouterLink } from '@angular/router';
 import {
   InfiniteScrollCustomEvent,
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
-  IonMenuButton,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  IonTitle,
-  IonToolbar,
   RefresherCustomEvent,
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline, giftOutline, globeOutline, lockClosedOutline } from 'ionicons/icons';
+import { addOutline, giftOutline } from 'ionicons/icons';
 import { Wishlist } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
-import { formatEventDate, formatShortEventDate, giftCount } from '../../shared/format';
-import { visibilityOf } from '../../shared/visibility';
-import { UserMenu } from '../../shared/user-menu';
+import { WishlistCard } from '../../shared/wishlist-card';
 
 @Component({
   selector: 'app-wishlists',
   imports: [
-    UserMenu,
+    WishlistCard,
     RouterLink,
     IonButton,
-    IonButtons,
     IonContent,
-    IonHeader,
     IonIcon,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
-    IonMenuButton,
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
-    IonTitle,
-    IonToolbar,
   ],
   templateUrl: './wishlists.page.html',
 })
@@ -60,16 +48,11 @@ export class WishlistsPage implements ViewWillEnter {
   private readonly lastPage = signal(1);
   protected readonly hasMore = computed(() => this.page() < this.lastPage());
 
-  /** Ancho del nombre en cada fila del esqueleto: distintos, para que parezca una lista real. */
-  protected readonly skeletonRows = ['45%', '60%', '35%', '52%'];
-
-  protected readonly formatEventDate = formatEventDate;
-  protected readonly formatShortEventDate = formatShortEventDate;
-  protected readonly giftCount = giftCount;
-  protected readonly visibilityOf = visibilityOf;
+  /** Ancho del nombre en cada tarjeta del esqueleto: distintos, para que parezca una lista real. */
+  protected readonly skeletonRows = ['55%', '70%', '45%'];
 
   constructor() {
-    addIcons({ addOutline, giftOutline, globeOutline, lockClosedOutline });
+    addIcons({ addOutline, giftOutline });
   }
 
   /** Al volver de crear una lista, la nueva ya aparece. */

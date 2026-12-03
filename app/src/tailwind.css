@@ -200,6 +200,100 @@ label.control:has(:checked) {
   background-color: color-mix(in srgb, var(--ion-color-primary) 18%, var(--color-neutral-900));
 }
 
+/*
+ * Opción con su explicación, para elegir una entre pocas cuando la diferencia importa (Quién puede
+ * verla: Privada o Pública). Una tarjeta chica que se toca entera, con el ícono, el nombre y una
+ * línea de qué significa: así se comparan las dos sin elegir primero. Es label.control de alto
+ * libre, con la misma tinta ámbar al elegirla; el radio queda oculto (sr-only), pero es el que se
+ * enfoca y se mueve con las flechas, y el visto de la esquina dice cuál está elegida sin depender
+ * solo del color.
+ *
+ *   <label class="option-card">
+ *     <input type="radio" class="sr-only" /> <span class="option-card-icon"><ion-icon/></span>
+ *     <span>Título <span class="hint">explicación</span></span> <ion-icon class="option-card-check"/>
+ *   </label>
+ */
+label.option-card {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 2.25rem 0.75rem 0.75rem;
+  border: 1px solid var(--color-neutral-300);
+  border-radius: var(--radius-xl);
+  background-color: var(--color-white);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    transform 0.15s var(--ease-out);
+}
+
+.option-card-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 9999px;
+  background-color: var(--color-neutral-100);
+  color: var(--color-neutral-600);
+  font-size: 1.125rem;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.option-card-check {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  color: var(--accent-text);
+  font-size: 1.25rem;
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.25s var(--ease-spring);
+}
+
+label.option-card:has(:checked) {
+  border-color: var(--ion-color-primary);
+  background-color: color-mix(in srgb, var(--ion-color-primary) 8%, var(--color-white));
+}
+
+label.option-card:has(:checked) .option-card-icon {
+  background-color: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+}
+
+label.option-card:has(:checked) .option-card-check {
+  opacity: 1;
+  transform: none;
+}
+
+label.option-card:has(:focus-visible) {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 1px;
+}
+
+:where(.ion-palette-dark) label.option-card {
+  border-color: rgb(255 255 255 / 0.15);
+  background-color: rgb(0 0 0 / 0.25);
+}
+
+:where(.ion-palette-dark) .option-card-icon {
+  background-color: rgb(255 255 255 / 0.08);
+  color: var(--color-neutral-300);
+}
+
+:where(.ion-palette-dark) label.option-card:has(:checked) {
+  border-color: var(--ion-color-primary);
+  background-color: color-mix(in srgb, var(--ion-color-primary) 16%, transparent);
+}
+
 /* Acción dentro de un texto o un aviso ("Limpiar filtros", "Ver cuáles"): toma el color de lo que la rodea. */
 .link-button {
   margin: 0;
@@ -641,17 +735,22 @@ ion-button[fill='outline']:not([color]) {
 }
 
 /*
- * Barra superior de vidrio: semitransparente y con desenfoque, para que al desplazar el contenido
- * (y en modo oscuro, los regalos del fondo) se vea pasar por debajo. Necesita que el ion-content
- * de la página lleve [fullscreen]="true", así el contenido llega hasta detrás de la barra. La
- * línea de abajo es del ámbar de los regalos, en vez del borde gris o la sombra de Ionic.
+ * Barra superior de vidrio (top-bar.ts), una sola para toda la app: semitransparente y con
+ * desenfoque, para que al desplazar el contenido (y en modo oscuro, los regalos del fondo) se vea
+ * pasar por debajo. Va encima de las pantallas, que le dejan su espacio más abajo (.with-top-bar).
+ * La línea de abajo es del ámbar de los regalos, en vez del borde gris o la sombra de Ionic.
  */
+:root {
+  --top-bar-height: 3.5rem;
+}
+
 ion-header.header-md,
 ion-header.header-ios {
   box-shadow: none;
 }
 
 ion-header ion-toolbar {
+  --min-height: var(--top-bar-height);
   --background: color-mix(in srgb, var(--color-white) 72%, transparent);
   --border-color: color-mix(in srgb, var(--gift-amber) 35%, transparent);
   --border-width: 0 0 1px;
@@ -662,6 +761,68 @@ ion-header ion-toolbar {
 :where(.ion-palette-dark) ion-header ion-toolbar {
   --background: color-mix(in srgb, var(--color-neutral-950) 62%, transparent);
   --border-color: color-mix(in srgb, var(--gift-amber) 28%, transparent);
+}
+
+/* El espacio de la barra en cada pantalla (app.ts pone la clase). El círculo de recargar deslizando
+   parte también desde debajo de ella. */
+:root.with-top-bar ion-router-outlet ion-content {
+  --padding-top: calc(var(--top-bar-height) + var(--ion-safe-area-top, 0px));
+}
+
+:root.with-top-bar ion-router-outlet ion-refresher {
+  top: calc(var(--top-bar-height) + var(--ion-safe-area-top, 0px));
+}
+
+/* El regalito y la flecha de volver. La flecha está siempre, escondida: en una pantalla de más
+   adentro aparece y el regalito se corre para dejarle espacio. */
+.top-bar-start {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--control-height);
+  font-size: 1.25rem;
+}
+
+.top-bar-start .title-gift {
+  margin: 0 0 0 1.25rem;
+  transition: transform 0.25s var(--ease-out);
+}
+
+.top-bar-start.has-back .title-gift {
+  transform: translateX(3rem);
+}
+
+.top-bar-back {
+  position: absolute;
+  left: 0.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: inherit;
+  font-size: 1.5rem;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s var(--ease-out),
+    visibility 0.2s,
+    transform 0.15s var(--ease-out);
+}
+
+.top-bar-start.has-back .top-bar-back {
+  opacity: 1;
+  visibility: visible;
+}
+
+.top-bar-back:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
 }
 
 /* El regalo de patron-regalos.svg, en ámbar. Con tamaño propio: <span class="gift-mark size-6">. */
@@ -728,6 +889,12 @@ ion-header ion-toolbar {
     box-shadow 0.2s var(--ease-out);
 }
 
+/* Las listas de quienes sigues, en Descubrir: el borde ámbar tenue las separa de las demás a simple
+   vista. Antes del hover, que lo enciende un poco más. */
+.gift-card.is-highlighted {
+  --tw-ring-color: color-mix(in srgb, var(--gift-amber) 35%, transparent);
+}
+
 /* Al pasar el mouse sube un poco y el borde se enciende de ámbar. Solo con mouse: en el teléfono
    el hover se queda pegado después de tocar. */
 @media (hover: hover) {
@@ -782,6 +949,32 @@ ion-header ion-toolbar {
    contorno, porque en una grilla de botones sólidos ninguno se leería como el principal. */
 ion-button.gift-card-action {
   margin: 0.5rem 0 0;
+}
+
+/*
+ * Listas en tarjetas (wishlist-card.ts): Mis listas, Descubrir y el perfil de alguien. Tantas
+ * columnas como quepan de 16rem: una en el teléfono, dos con el menú lateral al lado y tres en
+ * escritorio. Con auto-fill, una sola lista no se estira a todo el ancho.
+ */
+.wishlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem;
+}
+
+/*
+ * Chips de estado: una etiqueta chica y redonda, sin acción. Neutro (.status-chip) para lo que solo
+ * informa (Privada, Pública); la fecha del evento (.event-chip, de event-chip.ts) va en ámbar
+ * mientras falta, porque apura a quien regala, y en gris cuando ya pasó. El gris 200 al 70 % se lee
+ * igual sobre una tarjeta blanca que sobre el fondo gris.
+ */
+.status-chip,
+.event-chip {
+  @apply inline-flex items-center gap-1 rounded-full bg-neutral-200/70 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-neutral-700 dark:bg-white/10 dark:text-neutral-300;
+}
+
+.event-chip.event-chip-upcoming {
+  @apply bg-amber-50 text-[var(--accent-text)] dark:bg-amber-500/15;
 }
 
 /* Enlace secundario bajo un encabezado de grupo (Voy a regalar: la lista de cada persona): gris
@@ -955,13 +1148,81 @@ ion-popover.user-menu::part(content) {
     0 0 0 1px color-mix(in srgb, var(--gift-amber) 26%, transparent);
 }
 
-/* Tu foto arriba del menú: el mismo aro con separación de la esquina, ya encendido. */
+/* Tu foto arriba del menú: el mismo aro con separación de la esquina, ya encendido. También en Mi
+   perfil y en tu perfil público, donde la foto es la tuya. */
 .user-menu-avatar {
+  position: relative;
   display: inline-flex;
   flex-shrink: 0;
   padding: 2px;
   border-radius: 9999px;
   box-shadow: 0 0 0 2px var(--gift-amber);
+}
+
+/*
+ * Cabecera de un perfil (Mi perfil y el de cualquiera en /u/...): una tarjeta con la foto grande al
+ * centro y el resplandor ámbar detrás, como el del menú de la cuenta detrás de tu foto. Aquí la
+ * identidad está al centro, así que el resplandor nace arriba al centro y no en la esquina. Solo le
+ * suma un fondo a .card: el vidrio y el borde siguen siendo los suyos.
+ */
+.profile-hero {
+  background-image: radial-gradient(
+    75% 65% at 50% 0%,
+    color-mix(in srgb, var(--gift-amber) 12%, transparent),
+    transparent 75%
+  );
+}
+
+:where(.ion-palette-dark) .profile-hero {
+  background-image: radial-gradient(
+    75% 65% at 50% 0%,
+    color-mix(in srgb, var(--gift-amber) 16%, transparent),
+    transparent 75%
+  );
+}
+
+/*
+ * Cambiar la foto en Mi perfil: un botón redondo con una cámara, pegado abajo a la derecha de la
+ * foto, como en las apps de mensajería. Es un <label> con el <input type="file"> adentro (sr-only),
+ * así que lo enfoca el teclado. 40 px, el alto de los controles, para tocarlo cómodo.
+ */
+.avatar-edit {
+  position: absolute;
+  right: -0.375rem;
+  bottom: -0.375rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: 9999px;
+  background-color: var(--color-white);
+  color: var(--color-neutral-700);
+  font-size: 1.125rem;
+  cursor: pointer;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.08),
+    0 2px 8px rgb(0 0 0 / 0.14);
+  transition: transform 0.15s var(--ease-out);
+}
+
+:where(.ion-palette-dark) .avatar-edit {
+  background-color: var(--color-neutral-800);
+  color: var(--color-neutral-200);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.12),
+    0 2px 8px rgb(0 0 0 / 0.5);
+}
+
+.avatar-edit:has(:focus-visible) {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .avatar-edit:hover {
+    color: var(--accent-text);
+  }
 }
 
 ion-popover.user-menu ion-list {
@@ -1103,7 +1364,7 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
 
 /* Solo el color: en negrita el texto se ensancha, salta al cambiar de sección y «Notificaciones»
    ya no cabe en un teléfono de 360 px. */
-.tab-bar-item[aria-current='page'] {
+.tab-bar-item[aria-current] {
   color: var(--accent-text);
 }
 
@@ -1124,8 +1385,8 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
     opacity 0.2s var(--ease-out);
 }
 
-/* En una pantalla de más adentro no hay sección actual: la barrita se apaga donde estaba y, al
-   volver a una sección, se enciende y se desliza hasta ella. */
+/* Sin sección actual (solo al entrar directo a una pantalla que no es de ninguna, como Mi perfil):
+   la barrita está apagada y, al ir a una sección, se enciende y se desliza hasta ella. */
 .tab-bar-indicator.is-hidden {
   opacity: 0;
 }
@@ -1197,39 +1458,119 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
   }
 }
 
-/* Pestañas dentro de una sección o de una pantalla: dos controles parejos, y la actual teñida de
-   ámbar como una opción elegida. Con enlaces y aria-current cuando cada una tiene su dirección
-   (Notificaciones: Avisos y Solicitudes, cada una con su contador); con botones y aria-pressed
-   cuando solo cambian lo que se ve (Agregar regalo: Del catálogo y Escribirlo yo). */
+/*
+ * Pestañas dentro de una sección o de una pantalla: texto sin caja sobre una línea tenue, y la
+ * actual en ámbar con la barrita encendida debajo (la de la barra inferior, abajo en vez de
+ * arriba). Sin cajas se leen como pestañas y no como botones sueltos. Con enlaces y aria-current
+ * cuando cada una tiene su dirección (Notificaciones: Avisos y Solicitudes, cada una con su
+ * contador); con botones y aria-pressed cuando solo cambian lo que se ve (Agregar regalo: Del
+ * catálogo y Escribirlo yo; Amigos: Sigues a y Te siguen).
+ */
 .segmented {
+  --segmented-count: 2;
+  --segmented-index: 0;
+  /* La barrita: del ancho del texto más o menos, sin pasar de 8rem en pantallas anchas. */
+  --segmented-bar: min(calc(100% / var(--segmented-count) * 0.6), 8rem);
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  /* Para medir la barrita con cqw: su transform se mide contra ella misma, no contra la fila. */
+  container-type: inline-size;
+  border-bottom: 1px solid rgb(0 0 0 / 8%);
 }
 
-a.control.segmented-item,
-button.control.segmented-item {
+:where(.ion-palette-dark) .segmented {
+  border-bottom-color: rgb(255 255 255 / 10%);
+}
+
+.segmented:has(> :nth-child(3)) {
+  --segmented-count: 3;
+}
+
+.segmented:has(> :nth-child(2):is([aria-pressed='true'], [aria-current='page'])) {
+  --segmented-index: 1;
+}
+
+.segmented:has(> :nth-child(3):is([aria-pressed='true'], [aria-current='page'])) {
+  --segmented-index: 2;
+}
+
+/* Una sola barrita para la fila: al cambiar de pestaña se desliza hasta la nueva, con el mismo
+   rebote de la barra inferior. Solo existe si hay una pestaña elegida. */
+.segmented:has(> :is([aria-pressed='true'], [aria-current='page']))::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: calc((100% / var(--segmented-count) - var(--segmented-bar)) / 2);
+  width: var(--segmented-bar);
+  height: 3px;
+  border-start-start-radius: 3px;
+  border-start-end-radius: 3px;
+  background: var(--gift-amber);
+  box-shadow: 0 0 10px 1px color-mix(in srgb, var(--gift-amber) 55%, transparent);
+  pointer-events: none;
+  transform: translateX(calc(var(--segmented-index) * 100cqw / var(--segmented-count)));
+  transition: transform 0.45s var(--ease-spring);
+  /* scale y no transform: así el aparecer no pisa el desplazamiento. */
+  animation: segmented-in 0.3s var(--ease-out) both;
+}
+
+@keyframes segmented-in {
+  from {
+    opacity: 0;
+    scale: 0.3 1;
+  }
+}
+
+/* 44 px de alto: se tocan con el pulgar aunque no tengan caja. */
+.segmented-item {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  color: inherit;
-  font-weight: 500;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--color-neutral-500);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
   text-decoration: none;
   white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.2s;
 }
 
-a.control.segmented-item[aria-current='page'],
-button.control.segmented-item[aria-pressed='true'] {
-  border-color: var(--ion-color-primary);
-  background-color: color-mix(in srgb, var(--ion-color-primary) 10%, var(--color-white));
+:where(.ion-palette-dark) .segmented-item {
+  color: var(--color-neutral-400);
+}
+
+/* Solo el color, como en la barra inferior: con otro grosor el texto cambiaría de ancho. */
+.segmented-item[aria-current='page'],
+.segmented-item[aria-pressed='true'] {
   color: var(--accent-text);
-  font-weight: 600;
 }
 
-:where(.ion-palette-dark) a.control.segmented-item[aria-current='page'],
-:where(.ion-palette-dark) button.control.segmented-item[aria-pressed='true'] {
-  background-color: color-mix(in srgb, var(--ion-color-primary) 18%, var(--color-neutral-900));
+@media (hover: hover) {
+  .segmented-item:not([aria-current='page'], [aria-pressed='true']):hover {
+    color: var(--color-neutral-800);
+  }
+
+  :where(.ion-palette-dark)
+    .segmented-item:not([aria-current='page'], [aria-pressed='true']):hover {
+    color: var(--color-neutral-200);
+  }
+}
+
+.segmented-item:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -4px;
+  border-radius: var(--radius-lg);
 }
 
 .segmented-count {

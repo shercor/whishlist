@@ -1,32 +1,50 @@
-import { Component, computed, inject, output, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { IonIcon, IonSkeletonText } from '@ionic/angular';
+import {
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { IonButton, IonIcon, IonSkeletonText, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { searchOutline } from 'ionicons/icons';
-import { User } from '../../core/api/models';
+import { checkmarkCircleOutline, searchOutline, timeOutline } from 'ionicons/icons';
+import { FollowStatus, User } from '../../core/api/models';
 import { PeopleService } from '../../core/api/people.service';
 import { errorMessage } from '../../core/http/api-error';
-import { Avatar } from '../../shared/avatar';
+import { Notify } from '../../shared/notify';
+import { PersonRow } from '../../shared/person-row';
 
 /** Con menos letras la API no devuelve a nadie: el directorio no se puede recorrer entero. */
 const MIN_LETTERS = 3;
 
 /**
- * Buscar a alguien por su usuario (los nombres no se buscan), dentro de la pantalla de Gente: el
- * campo va arriba de tu gente y, mientras hay algo que buscar, los resultados toman su lugar.
+ * Buscar a alguien por su usuario (los nombres no se buscan), dentro de la pantalla de Amigos: el
+ * campo va arriba de tus amigos y, mientras hay algo que buscar, los resultados toman su lugar.
+ * Lleva su título a la vista («Buscar amigos»): sin él se leía como un filtro de tu lista y no
+ * como la forma de encontrar a alguien nuevo.
  * Avisa con `active` para que la pantalla esconda sus listas y no queden dos cosas a la vez.
+ *
+ * Cada resultado se puede seguir ahí mismo, sin abrir su perfil: es a lo que se viene a buscar.
+ * Si ya lo sigues o se lo pediste (`statuses`, que sale de tus amigos), en vez del botón va el
+ * chip. Al seguir a alguien avisa con `followed`, para que la pantalla vuelva a cargar tus amigos.
  */
 @Component({
   selector: 'app-people-search',
-  imports: [RouterLink, Avatar, IonIcon, IonSkeletonText],
+  imports: [PersonRow, IonButton, IonIcon, IonSkeletonText, IonSpinner],
   template: `
     <!-- El margen va en un contenedor: .control lo pone en 0 y le gana a mb-4. -->
     <div class="mb-4">
+      <label for="people-search-field" class="section-title block">Buscar amigos</label>
       <input
+        #field
+        id="people-search-field"
         type="search"
         class="control w-full"
-        placeholder="Buscar por usuario: @ana_perez"
-        aria-label="Buscar personas por usuario"
+        placeholder="Su usuario, como @ana_perez"
         autocapitalize="none"
         autocomplete="off"
         spellcheck="false"
@@ -67,6 +85,7 @@ const MIN_LETTERS = 3;
           }
         </div>
       } @else if (results().length > 0) {
+        <!-- La misma fila de persona que el resto de Amigos: tocarla abre su perfil. -->
         <div
           role="list"
           aria-label="Personas encontradas"
@@ -75,18 +94,47 @@ const MIN_LETTERS = 3;
           [attr.aria-busy]="searching()"
         >
           @for (person of results(); track person.username) {
-            <a
-              role="listitem"
+            <app-person-row
               animate.enter="enter-up"
-              class="tappable-row grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 border-b border-neutral-100 px-4 py-3.5 text-inherit no-underline transition-colors last:border-b-0 md:gap-x-4 md:px-5 md:hover:bg-neutral-50 dark:border-white/5 md:dark:hover:bg-white/5"
-              [routerLink]="['/u', person.username]"
+              [user]="person"
+              [title]="person.handle"
+              [subtitle]="person.display_name !== person.handle ? person.display_name : null"
             >
-              <app-avatar [user]="person" class="row-span-2 size-10 text-sm md:size-9" />
-              <div class="truncate font-medium">{{ person.handle }}</div>
-              <div class="col-start-2 truncate text-sm text-neutral-500 dark:text-neutral-400">
-                {{ person.display_name !== person.handle ? person.display_name : 'Ver sus listas' }}
-              </div>
-            </a>
+              @switch (known()[person.username]) {
+                @case ('aceptado') {
+                  <span
+                    class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                  >
+                    <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
+                    Lo sigues
+                  </span>
+                }
+                @case ('pendiente') {
+                  <span
+                    class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
+                  >
+                    <ion-icon name="time-outline" aria-hidden="true" />
+                    Solicitud enviada
+                  </span>
+                }
+                @default {
+                  <!-- Con contorno: en una lista de resultados, una fila de botones ámbar no deja leer. -->
+                  <ion-button
+                    fill="outline"
+                    class="pressable m-0"
+                    [disabled]="followingName() !== null"
+                    [attr.aria-label]="'Seguir a ' + person.handle"
+                    (click)="follow(person)"
+                  >
+                    @if (followingName() === person.username) {
+                      <ion-spinner name="crescent" aria-label="Enviando" />
+                    } @else {
+                      Seguir
+                    }
+                  </ion-button>
+                }
+              }
+            </app-person-row>
           }
         </div>
       } @else if (searched() && !error()) {
@@ -110,6 +158,20 @@ export class PeopleSearch {
 
   /** Si hay una búsqueda en curso (tres letras o más): la pantalla esconde lo demás. */
   readonly active = output<boolean>();
+  /** Cómo sigues a cada persona, por su usuario: a quien no está, no lo sigues ni se lo pediste. */
+  readonly statuses = input<Record<string, FollowStatus>>({});
+  /** Seguiste a alguien desde los resultados. */
+  readonly followed = output<void>();
+  /**
+   * Lo que se ve en cada fila: `statuses` más lo que se acaba de seguir acá, para que el chip
+   * aparezca en el acto y no después de que la pantalla vuelva a cargar tus amigos. Cuando llegan
+   * de nuevo, se vuelve a partir de ellos.
+   */
+  protected readonly known = linkedSignal(() => this.statuses());
+
+  private readonly notify = inject(Notify);
+  /** A quién se está siguiendo en este momento, para su ruedita y para no tocar dos a la vez. */
+  protected readonly followingName = signal<string | null>(null);
 
   protected readonly query = signal('');
   protected readonly results = signal<User[]>([]);
@@ -120,12 +182,20 @@ export class PeopleSearch {
   protected readonly tooShort = computed(() => this.letters(this.query()) < MIN_LETTERS);
   protected readonly skeletonRows = ['35%', '50%', '28%'];
 
+  private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
   private searchTimer?: ReturnType<typeof setTimeout>;
   /** Solo cuenta la respuesta de la última búsqueda: una lenta no pisa a una más nueva. */
   private request = 0;
 
   constructor() {
-    addIcons({ searchOutline });
+    addIcons({ checkmarkCircleOutline, searchOutline, timeOutline });
+  }
+
+  /** Lleva al campo, listo para escribir: desde el vacío de «Sigues a». */
+  focus(): void {
+    const field = this.field().nativeElement;
+    field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    field.focus({ preventScroll: true });
   }
 
   protected typed(value: string): void {
@@ -142,6 +212,25 @@ export class PeopleSearch {
     }
     this.searching.set(true);
     this.searchTimer = setTimeout(() => void this.search(), 300);
+  }
+
+  /** Seguir sin salir de la búsqueda. Si su perfil es privado, queda como solicitud. */
+  protected async follow(person: User): Promise<void> {
+    this.followingName.set(person.username);
+    try {
+      const status = await this.api.follow(person.username);
+      this.known.update((known) => ({ ...known, [person.username]: status }));
+      this.followed.emit();
+      await this.notify.toast(
+        status === 'pendiente'
+          ? `Le pediste seguir a ${person.handle}. Te avisamos cuando responda.`
+          : `Ahora sigues a ${person.handle}.`,
+      );
+    } catch (error) {
+      await this.notify.toast(errorMessage(error, 'No se pudo. Intenta de nuevo.'));
+    } finally {
+      this.followingName.set(null);
+    }
   }
 
   protected valueOf(event: Event): string {

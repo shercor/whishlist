@@ -50,18 +50,36 @@ class WishlistController extends Controller
      * su dueño. El orden pone primero lo que más sirve: las de gente que sigo,
      * después los eventos que vienen (el más cercano primero), las listas sin
      * fecha y al final los eventos que ya pasaron (el más reciente primero).
+     *
+     * `people` separa las dos secciones de la pantalla: `following` trae solo las
+     * de gente que sigo y `others`, el resto. En `following` entra todo lo que
+     * puedo abrir de ellos, no solo lo público de perfiles abiertos: también lo de
+     * perfiles privados que me aceptaron y las listas privadas que me dieron.
      */
     public function discover(Request $request): AnonymousResourceCollection
     {
         $yo = $request->user();
         $hoy = now()->toDateString();
         $termino = trim($request->string('q')->toString());
+        $gente = $request->validate(['people' => ['sometimes', 'in:following,others']])['people'] ?? null;
+        $sigo = $yo->following()->select('users.id');
 
         return WishlistResource::collection(
             Wishlist::query()
-                ->public()
                 ->whereNot('user_id', $yo->id)
-                ->whereHas('user', fn ($query) => $query->where('is_private', false))
+                ->when(
+                    $gente === 'following',
+                    // Lo mismo que deja abrir WishlistPolicy cuando ya se sigue al dueño.
+                    fn ($query) => $query
+                        ->whereIn('user_id', $sigo)
+                        ->where(fn ($query) => $query
+                            ->public()
+                            ->orWhereHas('accesses', fn ($query) => $query->approved()->where('user_id', $yo->id))),
+                    fn ($query) => $query
+                        ->public()
+                        ->whereHas('user', fn ($query) => $query->where('is_private', false))
+                )
+                ->when($gente === 'others', fn ($query) => $query->whereNotIn('user_id', $sigo))
                 // Una lista vacía no tiene nada que regalar todavía.
                 ->has('items')
                 ->when($termino !== '', function ($query) use ($termino) {

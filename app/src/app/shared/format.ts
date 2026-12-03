@@ -1,3 +1,5 @@
+import { User } from '../core/api/models';
+
 const eventDate = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric',
   month: 'long',
@@ -115,4 +117,35 @@ export function formatAgo(iso: string, now = Date.now()): string {
     }
   }
   return 'ahora';
+}
+
+/** Los grupos de Avisos, del más nuevo al más viejo. */
+export type DayGroup = 'Hoy' | 'Ayer' | 'Esta semana' | 'Antes';
+
+/**
+ * En qué grupo de Avisos va algo que pasó en `iso`, en días del calendario de quien mira: hoy,
+ * ayer, en los últimos 7 días o antes.
+ */
+export function dayGroup(iso: string, now = new Date()): DayGroup {
+  const date = new Date(iso);
+  const startOf = (day: Date) =>
+    new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+  // Redondeado: con cambio de horario un día dura 23 o 25 horas.
+  const days = Math.round((startOf(now) - startOf(date)) / 86_400_000);
+  if (days <= 0) {
+    return 'Hoy';
+  }
+  if (days === 1) {
+    return 'Ayer';
+  }
+  return days < 7 ? 'Esta semana' : 'Antes';
+}
+
+/**
+ * La línea bajo «Bruno quiere seguirte»: su usuario, si no es lo que ya dice el nombre, y qué
+ * pasa si aceptas. «@bruno · Si aceptas, ve tus listas públicas.»
+ */
+export function followRequestDetail(person: User): string {
+  const consequence = 'Si aceptas, ve tus listas públicas.';
+  return person.display_name === person.handle ? consequence : `${person.handle} · ${consequence}`;
 }

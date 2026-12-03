@@ -3,57 +3,64 @@ import { RouterLink } from '@angular/router';
 import {
   InfiniteScrollCustomEvent,
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
-  IonMenuButton,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  IonTitle,
-  IonToolbar,
   RefresherCustomEvent,
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { calendarOutline, compassOutline, searchOutline } from 'ionicons/icons';
-import { Wishlist } from '../../core/api/models';
+import { compassOutline, searchOutline } from 'ionicons/icons';
+import { Page, Wishlist } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
-import { Avatar } from '../../shared/avatar';
-import { eventCountdown, formatEventDate, giftCount } from '../../shared/format';
-import { UserMenu } from '../../shared/user-menu';
+import { WishlistCard } from '../../shared/wishlist-card';
 
-/** Listas públicas de otra gente, para encontrar a quién regalarle. */
+/** Cuántas listas de quienes sigo se ven antes de «Ver todas», para no mandar el resto muy abajo. */
+const FOLLOWED_AT_FIRST = 6;
+
+/**
+ * Listas de otra gente, para encontrar a quién regalarle: arriba las de quienes sigo, todas las que
+ * puedo abrir, y debajo las públicas del resto.
+ */
 @Component({
   selector: 'app-discover',
   imports: [
-    UserMenu,
     RouterLink,
-    Avatar,
+    WishlistCard,
     IonButton,
-    IonButtons,
     IonContent,
-    IonHeader,
     IonIcon,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
-    IonMenuButton,
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
-    IonTitle,
-    IonToolbar,
   ],
   templateUrl: './discover.page.html',
 })
 export class DiscoverPage implements ViewWillEnter {
   private readonly api = inject(WishlistsService);
 
+  /** Las de quienes sigo. */
+  protected readonly followed = signal<Wishlist[]>([]);
+  protected readonly followedTotal = signal(0);
+  private readonly followedPage = signal(0);
+  protected readonly showAllFollowed = signal(false);
+  protected readonly visibleFollowed = computed(() =>
+    this.showAllFollowed() ? this.followed() : this.followed().slice(0, FOLLOWED_AT_FIRST),
+  );
+  protected readonly loadingFollowed = signal(false);
+
+  /** Las del resto. */
   protected readonly wishlists = signal<Wishlist[]>([]);
+  protected readonly empty = computed(
+    () => this.followed().length === 0 && this.wishlists().length === 0,
+  );
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
 
@@ -61,10 +68,7 @@ export class DiscoverPage implements ViewWillEnter {
   private readonly lastPage = signal(1);
   protected readonly hasMore = computed(() => this.page() < this.lastPage());
 
-  protected readonly skeletonRows = ['45%', '60%', '35%', '52%'];
-  protected readonly formatEventDate = formatEventDate;
-  protected readonly eventCountdown = eventCountdown;
-  protected readonly giftCount = giftCount;
+  protected readonly skeletonRows = ['55%', '70%', '45%'];
 
   /** Lo escrito en el buscador. */
   protected readonly query = signal('');
@@ -73,7 +77,7 @@ export class DiscoverPage implements ViewWillEnter {
   private request = 0;
 
   constructor() {
-    addIcons({ calendarOutline, compassOutline, searchOutline });
+    addIcons({ compassOutline, searchOutline });
   }
 
   ionViewWillEnter(): void {
@@ -97,6 +101,27 @@ export class DiscoverPage implements ViewWillEnter {
     this.searchTimer = setTimeout(() => void this.loadPage(1), 300);
   }
 
+  /** «Ver todas» y, si son más de una página, «Ver más». */
+  protected async showMoreFollowed(): Promise<void> {
+    if (!this.showAllFollowed()) {
+      this.showAllFollowed.set(true);
+      return;
+    }
+    this.loadingFollowed.set(true);
+    this.error.set(null);
+    const request = this.request;
+    try {
+      const result = await this.api.discover('following', this.followedPage() + 1, this.query());
+      if (request === this.request) {
+        this.setFollowed(result);
+      }
+    } catch (error) {
+      this.error.set(errorMessage(error, 'No se pudieron cargar las listas.'));
+    } finally {
+      this.loadingFollowed.set(false);
+    }
+  }
+
   protected staggerIndex(index: number): number {
     return Math.min(index, 10);
   }
@@ -105,9 +130,15 @@ export class DiscoverPage implements ViewWillEnter {
     this.error.set(null);
     const request = ++this.request;
     try {
-      const result = await this.api.discover(page, this.query());
+      const [result, followed] = await Promise.all([
+        this.api.discover('others', page, this.query()),
+        page === 1 ? this.api.discover('following', 1, this.query()) : null,
+      ]);
       if (request !== this.request) {
         return;
+      }
+      if (followed) {
+        this.setFollowed(followed);
       }
       this.wishlists.update((list) => (page === 1 ? result.data : [...list, ...result.data]));
       this.page.set(result.meta.current_page);
@@ -117,5 +148,11 @@ export class DiscoverPage implements ViewWillEnter {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private setFollowed({ data, meta }: Page<Wishlist>): void {
+    this.followed.update((list) => (meta.current_page === 1 ? data : [...list, ...data]));
+    this.followedPage.set(meta.current_page);
+    this.followedTotal.set(meta.total);
   }
 }

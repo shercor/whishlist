@@ -1,0 +1,72 @@
+import { Component, computed, inject } from '@angular/core';
+import { IonButtons, IonHeader, IonIcon, IonToolbar, NavController } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { arrowBackOutline } from 'ionicons/icons';
+import { CurrentSection } from './current-section';
+import { injectCurrentPath } from './navigation';
+import { UserMenu } from './user-menu';
+
+/**
+ * La barra superior: el regalito de la marca, tu foto con el menú de la cuenta y, en las pantallas
+ * de más adentro, la flecha de volver. Es una sola para toda la app y la pone app.ts, como la barra
+ * inferior: si cada pantalla trajera la suya, al cambiar se crearía de nuevo y la foto parpadearía.
+ *
+ * Las pantallas no llevan ion-header: su ion-content deja el espacio arriba (tailwind.css,
+ * .with-top-bar) y pasa por detrás del vidrio al desplazarse.
+ */
+@Component({
+  selector: 'app-top-bar',
+  imports: [IonButtons, IonHeader, IonIcon, IonToolbar, UserMenu],
+  template: `
+    <ion-header>
+      <ion-toolbar>
+        <div class="top-bar-start" [class.has-back]="backHref()">
+          <!-- Siempre está, escondida: así aparece y se va con suavidad. -->
+          <button
+            type="button"
+            class="top-bar-back pressable"
+            aria-label="Volver"
+            [disabled]="!backHref()"
+            (click)="back()"
+          >
+            <ion-icon name="arrow-back-outline" aria-hidden="true" />
+          </button>
+          <span class="title-gift" aria-hidden="true"></span>
+        </div>
+        <ion-buttons slot="end"><app-user-menu /></ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+  `,
+})
+export class TopBar {
+  private readonly nav = inject(NavController);
+  private readonly path = injectCurrentPath();
+  private readonly section = inject(CurrentSection).section;
+
+  /** Adónde vuelve la flecha si no hay pantalla anterior (al recargar); sin valor, no hay flecha. */
+  protected readonly backHref = computed(() => parentOf(this.path(), this.section()?.url));
+
+  constructor() {
+    addIcons({ arrowBackOutline });
+  }
+
+  /** A la pantalla anterior, tal como quedó; si no la hay, a la que está por encima. */
+  protected async back(): Promise<void> {
+    const href = this.backHref();
+    if (href && !(await this.nav.pop())) {
+      await this.nav.navigateBack(href);
+    }
+  }
+}
+
+/**
+ * La pantalla que está por encima de una de más adentro: de editar una lista, la lista; de una lista
+ * o un perfil, la sección encendida. Las secciones, Mi perfil y las de error no tienen.
+ */
+function parentOf(path: string, section = '/listas'): string | undefined {
+  const list = /^(\/listas\/[^/]+)\/(editar|acceso|regalos\/nuevo)$/.exec(path);
+  if (list) {
+    return list[1];
+  }
+  return /^\/(listas|regalar|u)\/[^/]+$/.test(path) ? section : undefined;
+}

@@ -1,14 +1,4 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button [defaultHref]="'/listas/' + id()" text="" aria-label="Volver a la lista" />
-    </ion-buttons>
-    <ion-title><span class="title-gift" aria-hidden="true"></span><span class="sr-only">Quién la ve</span></ion-title>
-    <ion-buttons slot="end"><app-user-menu /></ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content class="gift-background" [fullscreen]="true">
+<ion-content class="gift-background">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content />
   </ion-refresher>
@@ -49,11 +39,38 @@
         }
       </div>
     } @else if (wishlist(); as wishlist) {
-      @if (wishlist.visibility === 'publica') {
-        <div role="status" class="notice notice-info enter-up">
-          <span>Es pública: la ve cualquiera, sin pedirla. Lo de abajo cuenta si la vuelves privada.</span>
+      <!--
+        Cómo está la lista hoy, con el atajo para cambiarlo: todo lo de abajo depende de esto.
+
+          (🔒) Privada                              [Cambiar]
+               Solo la ven las personas de abajo...
+      -->
+      @let visibility = visibilityOf(wishlist.visibility);
+      <div class="card enter-up mb-6 flex items-center gap-3 p-4 md:p-5">
+        <span
+          aria-hidden="true"
+          class="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-50 text-lg text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+        >
+          <ion-icon [name]="visibility.icon" />
+        </span>
+        <div class="min-w-0 flex-1">
+          <p class="m-0 text-sm font-semibold">{{ visibility.title }}</p>
+          <p class="hint m-0">
+            @if (wishlist.visibility === 'publica') {
+              La ve cualquiera, sin pedirla. Lo de abajo cuenta si la vuelves privada.
+            } @else {
+              Solo la ven las personas de abajo y quien tenga su enlace.
+            }
+          </p>
         </div>
-      }
+        <ion-button
+          fill="outline"
+          class="pressable m-0 shrink-0"
+          [routerLink]="['/listas', wishlist.id, 'editar']"
+        >
+          Cambiar
+        </ion-button>
+      </div>
 
       <!--
         Por estado, cada grupo con lo que se puede hacer: lo que espera respuesta arriba, con sus dos
@@ -105,7 +122,14 @@
           }
         </div>
       } @else {
-        <div class="card enter-up mb-6 px-4 py-6 text-center text-sm md:px-5">
+        <div
+          class="card enter-up mb-6 flex flex-col items-center gap-1 px-4 py-6 text-center text-sm md:px-5"
+        >
+          <ion-icon
+            name="eye-off-outline"
+            aria-hidden="true"
+            class="text-2xl text-neutral-400 dark:text-neutral-500"
+          />
           <p class="m-0 text-neutral-500 dark:text-neutral-400">Nadie la ve todavía.</p>
         </div>
       }
@@ -154,8 +178,8 @@
           <p class="m-0 text-neutral-500 dark:text-neutral-400">
             No te queda ningún seguidor a quien dársela.
           </p>
-          <ion-button fill="outline" class="pressable m-0" routerLink="/mi-gente">
-            Ver mi gente
+          <ion-button fill="outline" class="pressable m-0" routerLink="/amigos">
+            Ver mis amigos
           </ion-button>
         </div>
       }

@@ -15,10 +15,13 @@ export class WishlistsService {
     return firstValueFrom(this.http.get<Page<Wishlist>>(this.base, { params }));
   }
 
-  /** Listas públicas de otra gente («Descubrir»), por fecha del evento. */
-  /** Listas públicas de otra gente. `query` busca en el nombre de la lista y en el usuario de su dueño. */
-  discover(page = 1, query = ''): Promise<Page<Wishlist>> {
-    let params = new HttpParams().set('page', page);
+  /**
+   * Listas de otra gente («Descubrir»): `following`, todas las que puedo abrir de quienes sigo;
+   * `others`, las públicas del resto. `query` busca en el nombre de la lista y en el usuario de su
+   * dueño.
+   */
+  discover(people: 'following' | 'others', page = 1, query = ''): Promise<Page<Wishlist>> {
+    let params = new HttpParams().set('people', people).set('page', page);
     if (query.trim()) {
       params = params.set('q', query.trim());
     }

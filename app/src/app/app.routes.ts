@@ -58,8 +58,10 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/discover/discover.page').then((m) => m.DiscoverPage),
   },
-  // Buscar personas vive dentro de Gente. La dirección vieja sigue llevando ahí.
-  { path: 'personas', redirectTo: 'mi-gente' },
+  // Buscar personas vive dentro de Amigos, que antes se llamó Gente (/mi-gente). Las direcciones
+  // viejas siguen llevando ahí, con su ?ver= (un redirect conserva la consulta).
+  { path: 'personas', redirectTo: 'amigos' },
+  { path: 'mi-gente', redirectTo: 'amigos' },
   {
     path: 'u/:username',
     canActivate: [authGuard],
@@ -78,7 +80,7 @@ export const routes: Routes = [
       import('./features/access/wishlist-access.page').then((m) => m.WishlistAccessPage),
   },
   {
-    path: 'mi-gente',
+    path: 'amigos',
     canActivate: [authGuard],
     loadComponent: () => import('./features/follows/follows.page').then((m) => m.FollowsPage),
   },

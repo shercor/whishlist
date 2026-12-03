@@ -1,29 +1,27 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
-  IonMenuButton,
+  IonIcon,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  IonTitle,
-  IonToolbar,
   RefresherCustomEvent,
   ViewWillEnter,
 } from '@ionic/angular';
-import { AccessStatus, Follow, WishlistAccess } from '../../core/api/models';
+import { addIcons } from 'ionicons';
+import { chevronForward, mailOpenOutline, personRemoveOutline } from 'ionicons/icons';
+import { AccessStatus, Follow, User, WishlistAccess } from '../../core/api/models';
 import { AccessService } from '../../core/api/access.service';
 import { FollowsService } from '../../core/api/follows.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
 import { ACCESS_STATUSES } from '../../shared/access-status';
-import { formatDay } from '../../shared/format';
 import { Notify } from '../../shared/notify';
+import { followRequestDetail, formatDay } from '../../shared/format';
 import { PersonRow } from '../../shared/person-row';
-import { UserMenu } from '../../shared/user-menu';
+import { RequestItem } from '../../shared/request-item';
 import { NotificationsSwitch } from '../notifications/notifications-switch';
 
 /** Todo lo que espera mi respuesta, y qué pasó con lo que pedí yo. */
@@ -31,19 +29,15 @@ import { NotificationsSwitch } from '../notifications/notifications-switch';
   selector: 'app-requests',
   imports: [
     NotificationsSwitch,
-    UserMenu,
     RouterLink,
     PersonRow,
+    RequestItem,
     IonButton,
-    IonButtons,
     IonContent,
-    IonHeader,
-    IonMenuButton,
+    IonIcon,
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
-    IonTitle,
-    IonToolbar,
   ],
   templateUrl: './requests.page.html',
 })
@@ -60,8 +54,28 @@ export class RequestsPage implements ViewWillEnter {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
+  /** Los pedidos de acceso que esperan tu respuesta, y los que ya respondiste. */
+  protected readonly pending = computed(() =>
+    this.received().filter((request) => request.status === 'pendiente'),
+  );
+  protected readonly answered = computed(() =>
+    this.received().filter((request) => request.status !== 'pendiente'),
+  );
+  /** Lo que espera respuesta: quien quiere seguirte y quien te pidió una lista. */
+  protected readonly toAnswer = computed(
+    () => this.followRequests().length + this.pending().length,
+  );
+  protected readonly isEmpty = computed(
+    () => this.toAnswer() === 0 && this.answered().length === 0 && this.sent().length === 0,
+  );
+
   protected readonly statuses = ACCESS_STATUSES;
   protected readonly formatDay = formatDay;
+  protected readonly followDetail = followRequestDetail;
+
+  constructor() {
+    addIcons({ chevronForward, mailOpenOutline, personRemoveOutline });
+  }
 
   ionViewWillEnter(): void {
     void this.load();

@@ -2,32 +2,33 @@ import { Component, computed, inject, signal } from '@angular/core';
 import {
   InfiniteScrollCustomEvent,
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
   IonInfiniteScroll,
   IonInfiniteScrollContent,
-  IonMenuButton,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  IonTitle,
-  IonToolbar,
   NavController,
   RefresherCustomEvent,
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { notificationsOutline } from 'ionicons/icons';
+import {
+  bagHandleOutline,
+  checkmarkDoneOutline,
+  giftOutline,
+  mailUnreadOutline,
+  notificationsOutline,
+  peopleOutline,
+} from 'ionicons/icons';
 import { AppNotification } from '../../core/api/models';
 import { NotificationsService } from '../../core/api/notifications.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
-import { appPathFor } from '../../shared/app-path';
-import { formatAgo } from '../../shared/format';
+import { appPathFor, noticeIcon } from '../../shared/app-path';
+import { DayGroup, dayGroup, formatAgo } from '../../shared/format';
 import { Notify } from '../../shared/notify';
-import { UserMenu } from '../../shared/user-menu';
 import { NotificationsSwitch } from './notifications-switch';
 
 /** Lo que pasó mientras no estabas. Tocar un aviso lo marca leído y lleva a lo que cuenta. */
@@ -35,20 +36,14 @@ import { NotificationsSwitch } from './notifications-switch';
   selector: 'app-notifications',
   imports: [
     NotificationsSwitch,
-    UserMenu,
     IonButton,
-    IonButtons,
     IonContent,
-    IonHeader,
     IonIcon,
     IonInfiniteScroll,
     IonInfiniteScrollContent,
-    IonMenuButton,
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
-    IonTitle,
-    IonToolbar,
   ],
   templateUrl: './notifications.page.html',
 })
@@ -67,11 +62,35 @@ export class NotificationsPage implements ViewWillEnter {
   private readonly total = signal(0);
   protected readonly hasMore = computed(() => this.notifications().length < this.total());
 
+  /** Los avisos por día, en el orden en que llegan (del más nuevo al más viejo). */
+  protected readonly groups = computed(() => {
+    const groups: { label: DayGroup; items: AppNotification[] }[] = [];
+    const now = new Date();
+    for (const notification of this.notifications()) {
+      const label = notification.created_at ? dayGroup(notification.created_at, now) : 'Antes';
+      const last = groups.at(-1);
+      if (last?.label === label) {
+        last.items.push(notification);
+      } else {
+        groups.push({ label, items: [notification] });
+      }
+    }
+    return groups;
+  });
+
   protected readonly skeletonRows = ['55%', '40%', '65%'];
   protected readonly formatAgo = formatAgo;
+  protected readonly noticeIcon = noticeIcon;
 
   constructor() {
-    addIcons({ notificationsOutline });
+    addIcons({
+      bagHandleOutline,
+      checkmarkDoneOutline,
+      giftOutline,
+      mailUnreadOutline,
+      notificationsOutline,
+      peopleOutline,
+    });
   }
 
   ionViewWillEnter(): void {

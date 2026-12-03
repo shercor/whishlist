@@ -2,19 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, computed, inject, input, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
-  IonBackButton,
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
   IonModal,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
   IonSpinner,
-  IonTitle,
-  IonToolbar,
   RefresherCustomEvent,
   ViewWillEnter,
   ViewWillLeave,
@@ -22,7 +17,6 @@ import {
 import { addIcons } from 'ionicons';
 import {
   addOutline,
-  calendarOutline,
   checkmarkCircleOutline,
   createOutline,
   eyeOffOutline,
@@ -38,7 +32,8 @@ import { LockedWishlist, Page, Wishlist, WishlistItem } from '../../core/api/mod
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { environment } from '../../../environments/environment';
-import { eventCountdown, formatEventDate, formatPrice } from '../../shared/format';
+import { EventChip } from '../../shared/event-chip';
+import { formatPrice } from '../../shared/format';
 import { GIFT_STATES, giftStateOf } from '../../shared/gift-state';
 import { Notify } from '../../shared/notify';
 import { priorityOf } from '../../shared/priority';
@@ -47,7 +42,6 @@ import { LockedWishlistView } from '../access/locked-wishlist';
 import { GiftSheet } from './gift-sheet';
 import { ItemSheet } from './item-sheet';
 import { ShareSheet } from './share-sheet';
-import { UserMenu } from '../../shared/user-menu';
 import { Avatar } from '../../shared/avatar';
 import { ReserveGift } from './reserve-gift';
 
@@ -61,26 +55,21 @@ const PER_PAGE = 10;
 @Component({
   selector: 'app-wishlist',
   imports: [
-    UserMenu,
+    EventChip,
     Avatar,
     RouterLink,
     GiftSheet,
     LockedWishlistView,
     ItemSheet,
     ShareSheet,
-    IonBackButton,
     IonButton,
-    IonButtons,
     IonContent,
-    IonHeader,
     IonIcon,
     IonModal,
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
     IonSpinner,
-    IonTitle,
-    IonToolbar,
   ],
   templateUrl: './wishlist.page.html',
 })
@@ -122,9 +111,6 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
   protected readonly locked = signal<LockedWishlist | null>(null);
 
   /** Sin historial, «Volver» lleva a la sección de la que suele venir cada una. */
-  protected readonly backHref = computed(() =>
-    this.wishlist()?.is_mine === false ? '/descubrir' : '/listas',
-  );
   protected readonly ownerName = computed(() => this.wishlist()?.owner?.display_name ?? 'Su dueño');
 
   protected readonly shareLink = computed(() => {
@@ -145,8 +131,6 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
     typeof matchMedia === 'function' && matchMedia('(max-width: 47.99rem)').matches;
 
   protected readonly skeletonRows = ['70%', '55%', '80%'];
-  protected readonly formatEventDate = formatEventDate;
-  protected readonly eventCountdown = eventCountdown;
   protected readonly formatPrice = formatPrice;
   protected readonly priorityOf = priorityOf;
   protected readonly visibilityOf = visibilityOf;
@@ -156,7 +140,6 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
   constructor() {
     addIcons({
       addOutline,
-      calendarOutline,
       checkmarkCircleOutline,
       createOutline,
       eyeOffOutline,
@@ -206,7 +189,9 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
     const result = await this.reserveGift.reserve(item, this.ownerName());
     this.reservingId.set(null);
     if (result.ok) {
-      this.items.update((list) => list.map((current) => (current.id === item.id ? result.item : current)));
+      this.items.update((list) =>
+        list.map((current) => (current.id === item.id ? result.item : current)),
+      );
       return;
     }
     await this.notify.toast(result.message);

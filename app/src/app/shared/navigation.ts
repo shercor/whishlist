@@ -21,14 +21,14 @@ export interface Section {
 /**
  * Las secciones, en orden: el menú lateral en escritorio y la barra inferior en el teléfono son la
  * misma lista. Son cinco porque es lo que cabe cómodo en la barra inferior; por eso Personas vive
- * dentro de Gente (el buscador) y Avisos y Solicitudes, dentro de Notificaciones. Notificaciones va
+ * dentro de Amigos (el buscador) y Avisos y Solicitudes, dentro de Notificaciones. Notificaciones va
  * al final: a la derecha en la barra inferior.
  */
 export const SECTIONS: Section[] = [
   { url: '/listas', title: 'Mis listas', icon: 'gift-outline', paths: ['/listas'] },
   { url: '/descubrir', title: 'Descubrir', icon: 'compass-outline', paths: ['/descubrir'] },
   { url: '/reservas', title: 'Voy a regalar', icon: 'bag-handle-outline', paths: ['/reservas'] },
-  { url: '/mi-gente', title: 'Gente', icon: 'people-outline', paths: ['/mi-gente'] },
+  { url: '/amigos', title: 'Amigos', icon: 'people-outline', paths: ['/amigos'] },
   {
     url: '/avisos',
     title: 'Notificaciones',
@@ -38,7 +38,10 @@ export const SECTIONS: Section[] = [
   },
 ];
 
-/** La sección de una ruta, o undefined en las pantallas de más adentro (una lista, editar...). */
+/**
+ * La sección de una ruta, o undefined en las pantallas de más adentro (una lista, editar...). Para
+ * saber en qué sección está la persona, también ahí, está CurrentSection (current-section.ts).
+ */
 export function sectionFor(path: string): Section | undefined {
   return SECTIONS.find((section) => section.paths.includes(path));
 }

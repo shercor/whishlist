@@ -1,14 +1,4 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-menu-button />
-    </ion-buttons>
-    <ion-title><span class="title-gift" aria-hidden="true"></span><span class="sr-only">Mis listas</span></ion-title>
-    <ion-buttons slot="end"><app-user-menu /></ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content class="gift-background" [fullscreen]="true">
+<ion-content class="gift-background">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content />
   </ion-refresher>
@@ -40,19 +30,18 @@
     }
 
     @if (loading()) {
-      <!-- Esqueleto con la forma de la lista: la vista no salta cuando llegan los datos. -->
-      <div role="status" aria-label="Cargando tus listas" class="card overflow-hidden">
+      <!-- Esqueleto con la forma de las tarjetas: la vista no salta cuando llegan los datos. -->
+      <div role="status" aria-label="Cargando tus listas" class="wishlist-grid">
         @for (width of skeletonRows; track $index) {
-          <div
-            aria-hidden="true"
-            class="flex items-center gap-3 border-b border-neutral-100 px-4 py-3.5 last:border-b-0 md:px-5 dark:border-white/5"
-          >
-            <ion-skeleton-text animated class="m-0 size-10 shrink-0 [--border-radius:0.75rem] md:size-9" />
-            <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <div aria-hidden="true" class="card flex flex-col gap-4 p-4">
+            <div class="flex items-center gap-3">
+              <ion-skeleton-text animated class="m-0 size-11 shrink-0 [--border-radius:0.75rem]" />
               <ion-skeleton-text animated class="m-0 h-4" [style.width]="width" />
-              <ion-skeleton-text animated class="m-0 h-3 w-1/3" />
             </div>
-            <ion-skeleton-text animated class="m-0 h-5 w-16 shrink-0" />
+            <div class="flex items-center justify-between gap-3">
+              <ion-skeleton-text animated class="m-0 h-3 w-1/4" />
+              <ion-skeleton-text animated class="m-0 h-5 w-24" />
+            </div>
           </div>
         }
       </div>
@@ -71,52 +60,19 @@
         <ion-button class="pressable mt-3" routerLink="/listas/nueva">Crear la primera</ion-button>
       </div>
     } @else if (wishlists().length > 0) {
-      <div role="list" aria-label="Mis listas" class="card overflow-hidden">
+      <!--
+        Una tarjeta por lista (wishlist-card.ts), la misma de Descubrir y de un perfil: el nombre,
+        la descripción y, al pie, cuántos regalos tiene, si es privada y cuánto falta para el evento.
+      -->
+      <div role="list" aria-label="Mis listas" class="wishlist-grid">
         @for (wishlist of wishlists(); track wishlist.id) {
-          <!--
-            Teléfono y escritorio: [inicial] nombre                 | visibilidad
-                                   [       ] regalos · fecha
-          -->
-          <a
-            role="listitem"
+          <app-wishlist-card
             animate.enter="enter-up"
-            class="tappable-row grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-neutral-100 px-4 py-3.5 text-inherit no-underline transition-colors last:border-b-0 md:gap-x-4 md:px-5 md:hover:bg-neutral-50 dark:border-white/5 md:dark:hover:bg-white/5"
-            [routerLink]="['/listas', wishlist.id]"
             [style.--i]="staggerIndex($index)"
-          >
-            <!-- El regalo de la marca, no una inicial gris: una lista es un paquete de regalos. -->
-            <span
-              aria-hidden="true"
-              animate.enter="enter-pop"
-              class="row-span-2 flex size-10 items-center justify-center rounded-xl bg-amber-50 md:size-9 dark:bg-amber-500/15"
-            >
-              <span class="gift-mark size-5"></span>
-            </span>
-            <div class="truncate font-medium" [title]="wishlist.name">{{ wishlist.name }}</div>
-            <div class="row-span-2 justify-self-end">
-              @if (visibilityOf(wishlist.visibility); as visibility) {
-                <span
-                  class="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-neutral-600 dark:bg-white/10 dark:text-neutral-300"
-                  [title]="visibility.description"
-                >
-                  <ion-icon [name]="visibility.icon" aria-hidden="true" />
-                  {{ visibility.title }}
-                </span>
-              }
-            </div>
-            <!-- Una lista vacía va en ámbar: le falta su siguiente paso, agregarle regalos. -->
-            <div class="col-start-2 truncate text-sm text-neutral-500 dark:text-neutral-400">
-              <span
-                [class]="wishlist.items_count === 0 ? 'text-amber-700 dark:text-amber-300' : ''"
-                >{{ giftCount(wishlist.items_count ?? 0) }}</span
-              >
-              @if (wishlist.event_date; as date) {
-                ·
-                <span class="md:hidden">{{ formatShortEventDate(date) }}</span>
-                <span class="hidden md:inline">{{ formatEventDate(date) }}</span>
-              }
-            </div>
-          </a>
+            [wishlist]="wishlist"
+            [link]="['/listas', wishlist.id]"
+            [withVisibility]="true"
+          />
         }
       </div>
 

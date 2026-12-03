@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Page, User, UserProfile } from './models';
+import { Follow, FollowStatus, Page, User, UserProfile } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class PeopleService {
@@ -23,9 +23,15 @@ export class PeopleService {
     return response.data;
   }
 
-  /** Un perfil público queda seguido al instante; uno privado, con la solicitud pendiente. */
-  async follow(username: string): Promise<void> {
-    await firstValueFrom(this.http.post(`${this.base}/${encodeURIComponent(username)}/follow`, {}));
+  /**
+   * Un perfil público queda seguido al instante; uno privado, con la solicitud pendiente. Devuelve
+   * cuál de las dos pasó, para decirlo sin volver a pedir el perfil.
+   */
+  async follow(username: string): Promise<FollowStatus> {
+    const response = await firstValueFrom(
+      this.http.post<{ data: Follow }>(`${this.base}/${encodeURIComponent(username)}/follow`, {}),
+    );
+    return response.data.status;
   }
 
   /** Dejar de seguir, o cancelar la solicitud. Cierra en el acto sus listas privadas. */

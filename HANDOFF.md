@@ -197,12 +197,14 @@ abre una hoja para cambiarle el alias, las notas, la prioridad, marcarlo
 recibido o quitarlo), editar y eliminar una lista (`/listas/:id/editar`) y
 agregar un regalo del catálogo o escrito a mano con foto
 (`/listas/:id/regalos/nuevo`). Y las de quien regala: «Descubrir»
-(`/descubrir`), buscar personas (`/personas`), el perfil de alguien con
+(`/descubrir`: arriba las listas de quienes sigues, todas las que puedes abrir, y
+debajo las públicas del resto), buscar personas (`/personas`), el perfil de alguien con
 seguir, pedir seguirlo o dejar de seguir (`/u/:username`), la lista de otra
 persona para reservar o soltar un regalo (`/regalar/:id`, la misma pantalla
 que `/listas/:id` con otra ruta para que el menú no marque «Mis listas») y
-«Voy a regalar» (`/reservas`). Y las de la gente y los accesos: «Mi gente»
-(`/mi-gente`: quién te sigue y a quién sigues), «Solicitudes» (`/solicitudes`:
+«Voy a regalar» (`/reservas`). Y las de la gente y los accesos: «Amigos»
+(`/amigos`, antes «Mi gente» en `/mi-gente`: buscar a alguien, quién te sigue y
+a quién sigues), «Solicitudes» (`/solicitudes`:
 seguirte, pedirte una lista y lo que pediste tú), «Avisos» (`/avisos`), «Quién
 la ve» de una lista privada (`/listas/:id/acceso`: aprobar, quitar y dársela a
 un seguidor), la lista privada ajena que no puedes ver, con «Pedir acceso», y

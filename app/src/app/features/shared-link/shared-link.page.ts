@@ -1,23 +1,11 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import {
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonIcon,
-  IonMenuButton,
-  IonSpinner,
-  IonTitle,
-  IonToolbar,
-  ViewWillEnter,
-} from '@ionic/angular';
+import { IonButton, IonContent, IonIcon, IonSpinner, ViewWillEnter } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { linkOutline } from 'ionicons/icons';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
-import { UserMenu } from '../../shared/user-menu';
 
 /**
  * El enlace secreto de una lista (`/s/:token`): lo abre y lleva a la lista.
@@ -25,31 +13,9 @@ import { UserMenu } from '../../shared/user-menu';
  */
 @Component({
   selector: 'app-shared-link',
-  imports: [
-    UserMenu,
-    RouterLink,
-    IonButton,
-    IonButtons,
-    IonContent,
-    IonHeader,
-    IonIcon,
-    IonMenuButton,
-    IonSpinner,
-    IonTitle,
-    IonToolbar,
-  ],
+  imports: [RouterLink, IonButton, IonContent, IonIcon, IonSpinner],
   template: `
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-menu-button />
-        </ion-buttons>
-        <ion-title><span class="title-gift" aria-hidden="true"></span><span class="sr-only">Lista compartida</span></ion-title>
-        <ion-buttons slot="end"><app-user-menu /></ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="gift-background" [fullscreen]="true">
+    <ion-content class="gift-background">
       <main class="mx-auto w-full max-w-xl px-4 py-5 md:px-6 md:py-8">
         @if (error(); as message) {
           <div
@@ -58,7 +24,7 @@ import { UserMenu } from '../../shared/user-menu';
           >
             <div
               aria-hidden="true"
-              class="flex size-12 items-center justify-center rounded-full bg-neutral-100 text-2xl text-neutral-600 dark:bg-white/10 dark:text-neutral-300"
+              class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
             >
               <ion-icon name="link-outline" />
             </div>

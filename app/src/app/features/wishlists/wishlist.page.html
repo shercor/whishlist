@@ -1,17 +1,4 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button [defaultHref]="backHref()" text="" aria-label="Volver" />
-    </ion-buttons>
-    <ion-title
-      ><span class="title-gift" aria-hidden="true"></span
-      ><span class="sr-only">{{ wishlist()?.name ?? 'Lista' }}</span></ion-title
-    >
-    <ion-buttons slot="end"><app-user-menu /></ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content class="gift-background" [fullscreen]="true">
+<ion-content class="gift-background">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content />
   </ion-refresher>
@@ -63,18 +50,7 @@
               </a>
             }
             @if (wishlist.event_date; as date) {
-              @let countdown = eventCountdown(date);
-              <span
-                class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium"
-                [class]="
-                  countdown.upcoming
-                    ? 'bg-amber-50 text-[var(--accent-text)] dark:bg-amber-500/15'
-                    : 'bg-neutral-200/70 text-neutral-700 dark:bg-white/10 dark:text-neutral-300'
-                "
-              >
-                <ion-icon name="calendar-outline" aria-hidden="true" />
-                {{ formatEventDate(date) }} · {{ countdown.text }}
-              </span>
+              <app-event-chip [date]="date" [withDate]="true" />
             }
           </div>
         }
@@ -89,10 +65,7 @@
                «Agregar regalo» llena la fila. Desde md, con texto y a la derecha del chip. -->
           <div class="mt-4 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             @if (visibilityOf(wishlist.visibility); as visibility) {
-              <span
-                class="inline-flex items-center gap-1 self-start rounded-full md:self-center bg-neutral-200/70 px-2 py-0.5 text-xs font-medium text-neutral-700 dark:bg-white/10 dark:text-neutral-300"
-                [title]="visibility.description"
-              >
+              <span class="status-chip self-start md:self-center" [title]="visibility.description">
                 <ion-icon [name]="visibility.icon" aria-hidden="true" />
                 {{ visibility.title }}
               </span>

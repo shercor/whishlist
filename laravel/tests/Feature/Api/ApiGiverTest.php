@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\Api;
 
+use App\Enums\AccessRequestStatus;
+use App\Enums\AccessSource;
 use App\Enums\WishlistVisibility;
 use App\Models\Follow;
 use App\Models\Reservation;
@@ -70,6 +72,63 @@ class ApiGiverTest extends TestCase
             [$deQuienSigo->id, $deHoy->id, $lejana->id, $sinFecha->id, $pasadaReciente->id, $pasadaAntigua->id],
             array_column($this->getJson(route('api.v1.discover'))->assertOk()->json('data'), 'id')
         );
+    }
+
+    /**
+     * «De quienes sigues» junta listas privadas: si el filtro se abre de más,
+     * muestra el nombre de una lista que esa persona no me dio.
+     */
+    public function test_discover_splits_people_i_follow_with_everything_i_can_open_from_the_rest(): void
+    {
+        $yo = User::factory()->create();
+        $abierta = User::factory()->create(['is_private' => false]);
+        $cerrada = User::factory()->create(['is_private' => true]);
+        $pendiente = User::factory()->create(['is_private' => true]);
+        $otra = User::factory()->create(['is_private' => false]);
+        Follow::factory()->between($yo, $abierta)->accepted()->create();
+        Follow::factory()->between($yo, $cerrada)->accepted()->create();
+        Follow::factory()->between($yo, $pendiente)->create();
+        // Que me sigan a mí no las pone en mi sección.
+        Follow::factory()->between($otra, $yo)->accepted()->create();
+
+        $lista = fn (User $dueno, WishlistVisibility $visibilidad) => Wishlist::factory()
+            ->visibility($visibilidad)
+            ->has(WishlistItem::factory(), 'items')
+            ->create(['user_id' => $dueno->id]);
+        $acceso = fn (Wishlist $lista, User $quien, AccessRequestStatus $estado) => $lista->accesses()->create([
+            'user_id' => $quien->id,
+            'status' => $estado->label(),
+            'source' => AccessSource::INVITATION->label(),
+        ]);
+
+        $publica = $lista($abierta, WishlistVisibility::PUBLIC);
+        $dePerfilPrivado = $lista($cerrada, WishlistVisibility::PUBLIC);
+        $meLaDieron = $lista($cerrada, WishlistVisibility::PRIVATE);
+        $acceso($meLaDieron, $yo, AccessRequestStatus::APPROVED);
+
+        // Ninguna de estas es mía para abrir.
+        $lista($cerrada, WishlistVisibility::PRIVATE);
+        $acceso($lista($cerrada, WishlistVisibility::PRIVATE), $otra, AccessRequestStatus::APPROVED);
+        $acceso($lista($abierta, WishlistVisibility::PRIVATE), $yo, AccessRequestStatus::PENDING);
+        $lista($pendiente, WishlistVisibility::PUBLIC);
+
+        $deOtra = $lista($otra, WishlistVisibility::PUBLIC);
+
+        Sanctum::actingAs($yo);
+
+        $ids = fn (string $gente) => array_column(
+            $this->getJson(route('api.v1.discover', ['people' => $gente]))->assertOk()->json('data'),
+            'id'
+        );
+
+        $siguiendo = $ids('following');
+        $this->assertEqualsCanonicalizing([$publica->id, $dePerfilPrivado->id, $meLaDieron->id], $siguiendo);
+        foreach (Wishlist::findMany($siguiendo) as $visible) {
+            $this->assertTrue($yo->can('view', $visible));
+        }
+        $this->assertSame([$deOtra->id], $ids('others'));
+
+        $this->getJson(route('api.v1.discover', ['people' => 'todos']))->assertUnprocessable();
     }
 
     public function test_discover_searches_by_list_name_or_owner_username(): void

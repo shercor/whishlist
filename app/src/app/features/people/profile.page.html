@@ -1,17 +1,4 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-back-button defaultHref="/mi-gente" text="" aria-label="Volver" />
-    </ion-buttons>
-    <ion-title
-      ><span class="title-gift" aria-hidden="true"></span
-      ><span class="sr-only">{{ profile()?.handle ?? '@' + username() }}</span></ion-title
-    >
-    <ion-buttons slot="end"><app-user-menu /></ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content class="gift-background" [fullscreen]="true">
+<ion-content class="gift-background">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content />
   </ion-refresher>
@@ -29,66 +16,101 @@
 
     @if (loading()) {
       <div role="status" aria-label="Cargando el perfil">
-        <div class="mb-6 flex items-center gap-4">
-          <ion-skeleton-text animated class="skeleton-round m-0 size-16 shrink-0" />
-          <div class="flex flex-1 flex-col gap-2">
-            <ion-skeleton-text animated class="m-0 h-6 w-40" />
-            <ion-skeleton-text animated class="m-0 h-4 w-28" />
-          </div>
+        <div aria-hidden="true" class="card mb-6 flex flex-col items-center gap-2 px-5 pt-7 pb-5">
+          <ion-skeleton-text animated class="skeleton-round m-0 size-24" />
+          <ion-skeleton-text animated class="m-0 mt-2 h-6 w-40" />
+          <ion-skeleton-text animated class="m-0 h-4 w-28" />
+          <ion-skeleton-text animated class="m-0 mt-3 h-10 w-full max-w-xs" />
         </div>
-        <div class="card overflow-hidden">
+        <div aria-hidden="true" class="wishlist-grid">
           @for (width of skeletonRows; track $index) {
-            <div
-              aria-hidden="true"
-              class="flex flex-col gap-2 border-b border-neutral-100 px-4 py-3.5 last:border-b-0 md:px-5 dark:border-white/5"
-            >
-              <ion-skeleton-text animated class="m-0 h-4" [style.width]="width" />
+            <div class="card flex flex-col gap-4 p-4">
+              <div class="flex items-center gap-3">
+                <ion-skeleton-text
+                  animated
+                  class="m-0 size-11 shrink-0 [--border-radius:0.75rem]"
+                />
+                <ion-skeleton-text animated class="m-0 h-4" [style.width]="width" />
+              </div>
               <ion-skeleton-text animated class="m-0 h-3 w-1/4" />
             </div>
           }
         </div>
       </div>
     } @else if (profile(); as person) {
-      <!-- En el teléfono la acción va debajo de la persona; desde md, a su derecha. -->
-      <div
-        class="enter-up mb-4 flex flex-col gap-4 md:mb-6 md:flex-row md:items-center md:justify-between"
-      >
-        <div class="flex min-w-0 items-center gap-4">
-          <app-avatar [user]="person" class="size-16 text-xl" />
-          <div class="min-w-0">
-            <h1 class="mt-0 mb-1 truncate text-2xl font-semibold tracking-tight md:text-3xl">
-              {{ person.handle }}
-            </h1>
-            <p class="m-0 text-sm text-neutral-500 dark:text-neutral-400">
-              @if (person.display_name !== person.handle) {
-                {{ person.display_name }} ·
-              }
-              @if (isMe()) {
-                Tu perfil, como lo ven los demás.
-              } @else {
-                {{ person.is_private ? 'Perfil privado.' : 'Perfil público.' }}
-              }
-            </p>
-          </div>
-        </div>
+      <!--
+        Quién es, al centro y con el resplandor ámbar detrás de su foto (.profile-hero), y debajo lo
+        único que se puede hacer con alguien: seguirlo. A todo el ancho en el teléfono.
 
-        @if (!isMe()) {
-          <div class="flex items-center gap-3">
-            @switch (person.follow_status) {
-              @case (null) {
-                <ion-button class="pressable m-0" [disabled]="busy()" (click)="follow()">
-                  @if (busy()) {
-                    <ion-spinner name="crescent" aria-label="Enviando" />
-                  } @else {
-                    {{ person.is_private ? 'Pedir seguirlo' : 'Seguir' }}
-                  }
-                </ion-button>
-              }
-              @case ('pendiente') {
+                 (foto)
+              Bruno Díaz
+          @bruno · 🔒 Perfil privado
+          [     Pedir seguirlo     ]
+      -->
+      <section
+        class="card profile-hero enter-up mb-6 flex flex-col items-center px-5 pt-7 pb-5 text-center"
+        aria-labelledby="perfil-nombre"
+      >
+        @if (isMe()) {
+          <span class="user-menu-avatar"
+            ><app-avatar [user]="person" class="size-24 text-3xl"
+          /></span>
+        } @else {
+          <app-avatar [user]="person" class="size-24 text-3xl" />
+        }
+        <h1
+          id="perfil-nombre"
+          class="mt-3 mb-0 max-w-full truncate text-2xl font-semibold tracking-tight md:text-3xl"
+        >
+          {{ person.display_name }}
+        </h1>
+        <p
+          class="mt-1 mb-0 flex flex-wrap items-center justify-center gap-x-1.5 text-sm text-neutral-500 dark:text-neutral-400"
+        >
+          @if (person.display_name !== person.handle) {
+            <span>{{ person.handle }}</span>
+            <span aria-hidden="true">·</span>
+          }
+          <span class="inline-flex items-center gap-1">
+            <ion-icon
+              [name]="person.is_private ? 'lock-closed-outline' : 'globe-outline'"
+              aria-hidden="true"
+            />
+            {{ person.is_private ? 'Perfil privado' : 'Perfil público' }}
+          </span>
+        </p>
+
+        @if (isMe()) {
+          <p class="mt-3 mb-0 text-sm text-neutral-500 dark:text-neutral-400">
+            Así te ven los demás.
+          </p>
+          <ion-button fill="outline" class="pressable mt-3 w-full max-w-xs" routerLink="/perfil">
+            <ion-icon slot="start" name="create-outline" aria-hidden="true" />
+            Editar mi perfil
+          </ion-button>
+        } @else {
+          @switch (person.follow_status) {
+            @case (null) {
+              <ion-button
+                class="pressable mt-4 w-full max-w-xs"
+                [disabled]="busy()"
+                (click)="follow()"
+              >
+                @if (busy()) {
+                  <ion-spinner name="crescent" aria-label="Enviando" />
+                } @else {
+                  <ion-icon slot="start" name="person-add-outline" aria-hidden="true" />
+                  {{ person.is_private ? 'Pedir seguirlo' : 'Seguir' }}
+                }
+              </ion-button>
+            }
+            @case ('pendiente') {
+              <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
                 <span
-                  class="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
+                  class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
                 >
-                  Solicitud pendiente
+                  <ion-icon name="time-outline" aria-hidden="true" />
+                  Solicitud enviada
                 </span>
                 <button
                   type="button"
@@ -98,11 +120,14 @@
                 >
                   Cancelar
                 </button>
-              }
-              @case ('aceptado') {
+              </div>
+            }
+            @case ('aceptado') {
+              <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
                 <span
-                  class="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                  class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
                 >
+                  <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
                   Lo sigues
                 </span>
                 <!-- Se puede volver a seguir: no es una pérdida, así que no va en rojo. -->
@@ -114,82 +139,61 @@
                 >
                   Dejar de seguir
                 </button>
-              }
+              </div>
             }
-          </div>
+          }
         }
-      </div>
+      </section>
 
-      @if (!person.profile_open) {
-        <!-- El perfil cerrado se avisa, pero debajo igual salen las listas que sí puede abrir. -->
-        <div role="status" class="notice notice-info enter-up" style="--i: 1">
-          <span>
-            Este perfil es privado.
+      @if (person.wishlists.length > 0) {
+        @if (!person.profile_open) {
+          <!-- Cerrado, pero con listas que sí puede abrir: lo aclara una línea, no una franja. -->
+          <p
+            class="enter-up mt-0 mb-3 flex items-start gap-1.5 text-sm text-neutral-500 dark:text-neutral-400"
+          >
+            <ion-icon name="lock-closed-outline" aria-hidden="true" class="mt-0.5 shrink-0" />
+            <span>Su perfil es privado. Esto es lo que te compartió.</span>
+          </p>
+        }
+        <h2 class="section-title enter-up" style="--i: 1">
+          Listas · {{ person.wishlists.length }}
+        </h2>
+        <!-- Las mismas tarjetas de Mis listas y Descubrir (wishlist-card.ts). -->
+        <div role="list" [attr.aria-label]="'Listas de ' + person.handle" class="wishlist-grid">
+          @for (wishlist of person.wishlists; track wishlist.id) {
+            <app-wishlist-card
+              animate.enter="enter-up"
+              [style.--i]="$index + 1"
+              [wishlist]="wishlist"
+              [link]="[isMe() ? '/listas' : '/regalar', wishlist.id]"
+            />
+          }
+        </div>
+      } @else if (!person.profile_open) {
+        <!-- Cerrado y sin nada compartido: lo dice como un estado vacío, con qué hacer arriba. -->
+        <div
+          class="card enter-up flex flex-col items-center gap-2 px-6 py-10 text-center"
+          style="--i: 1"
+        >
+          <div
+            class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+          >
+            <ion-icon name="lock-closed-outline" aria-hidden="true" />
+          </div>
+          <h2 class="mt-2 mb-0 text-lg font-semibold">Sus listas son privadas</h2>
+          <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
             {{
               person.follow_status
                 ? 'Cuando acepte tu solicitud verás todo lo que comparte.'
                 : 'Pídele seguirlo para ver todo lo que comparte.'
             }}
-            @if (person.wishlists.length > 0) {
-              Mientras tanto, esto es lo que te compartió.
-            }
-          </span>
+          </p>
         </div>
-      }
-
-      @if (person.wishlists.length > 0) {
-        <h2 class="section-title enter-up" style="--i: 1">Listas · {{ person.wishlists.length }}</h2>
+      } @else {
         <div
-          role="list"
-          [attr.aria-label]="'Listas de ' + person.handle"
-          class="card overflow-hidden"
+          class="card enter-up flex flex-col items-center gap-2 px-6 py-12 text-center"
+          style="--i: 1"
         >
-          @for (wishlist of person.wishlists; track wishlist.id) {
-            <!--
-              Como en Mis listas:  [regalo] nombre                 | Privada
-                                   [      ] regalos · cuánto falta
-            -->
-            <a
-              role="listitem"
-              animate.enter="enter-up"
-              class="tappable-row grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 border-b border-neutral-100 px-4 py-3.5 text-inherit no-underline transition-colors last:border-b-0 md:gap-x-4 md:px-5 md:hover:bg-neutral-50 dark:border-white/5 md:dark:hover:bg-white/5"
-              [routerLink]="[isMe() ? '/listas' : '/regalar', wishlist.id]"
-            >
-              <span
-                aria-hidden="true"
-                class="row-span-2 flex size-10 items-center justify-center rounded-xl bg-amber-50 md:size-9 dark:bg-amber-500/15"
-              >
-                <span class="gift-mark size-5"></span>
-              </span>
-              <div class="truncate font-medium" [title]="wishlist.name">{{ wishlist.name }}</div>
-              <div class="row-span-2 justify-self-end">
-                @if (wishlist.visibility === 'privada') {
-                  <span
-                    class="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-neutral-600 dark:bg-white/10 dark:text-neutral-300"
-                    title="Es privada, pero te dieron acceso."
-                  >
-                    <ion-icon name="lock-closed-outline" aria-hidden="true" />
-                    Privada
-                  </span>
-                }
-              </div>
-              <div class="col-start-2 truncate text-sm text-neutral-500 dark:text-neutral-400">
-                {{ giftCount(wishlist.items_count ?? 0) }}
-                @if (wishlist.event_date; as date) {
-                  @let countdown = eventCountdown(date);
-                  ·
-                  <span
-                    [class]="countdown.upcoming ? 'text-[var(--accent-text)]' : ''"
-                    [title]="formatEventDate(date)"
-                    >{{ countdown.text }}</span
-                  >
-                }
-              </div>
-            </a>
-          }
-        </div>
-      } @else if (person.profile_open) {
-        <div class="card enter-up flex flex-col items-center gap-2 px-6 py-12 text-center">
           <div
             class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
           >

@@ -1,14 +1,4 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-menu-button />
-    </ion-buttons>
-    <ion-title><span class="title-gift" aria-hidden="true"></span><span class="sr-only">Notificaciones</span></ion-title>
-    <ion-buttons slot="end"><app-user-menu /></ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content class="gift-background" [fullscreen]="true">
+<ion-content class="gift-background">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content />
   </ion-refresher>
@@ -16,9 +6,16 @@
   <main class="mx-auto w-full max-w-3xl px-4 py-5 md:px-6 md:py-8">
     <div class="enter-up mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
       <h1 class="m-0 text-2xl font-semibold tracking-tight md:text-3xl">Notificaciones</h1>
+      <!-- Secundaria: en el teléfono, solo el ícono. -->
       @if (hasUnread()) {
-        <ion-button fill="outline" class="pressable m-0 shrink-0" (click)="readAll()">
-          Marcar todo leído
+        <ion-button
+          fill="outline"
+          class="pressable compact-mobile m-0 shrink-0"
+          aria-label="Marcar todo leído"
+          (click)="readAll()"
+        >
+          <ion-icon slot="start" name="checkmark-done-outline" aria-hidden="true" />
+          <span class="button-label">Marcar todo leído</span>
         </ion-button>
       }
     </div>
@@ -41,16 +38,21 @@
     }
 
     @if (loading()) {
-      <div role="status" aria-label="Cargando los avisos" class="card overflow-hidden">
-        @for (width of skeletonRows; track $index) {
-          <div
-            aria-hidden="true"
-            class="flex flex-col gap-2 border-b border-neutral-100 px-4 py-3.5 last:border-b-0 md:px-5 dark:border-white/5"
-          >
-            <ion-skeleton-text animated class="m-0 h-4" [style.width]="width" />
-            <ion-skeleton-text animated class="m-0 h-3 w-1/3" />
-          </div>
-        }
+      <div role="status" aria-label="Cargando los avisos">
+        <ion-skeleton-text animated aria-hidden="true" class="m-0 mb-3 h-3 w-16" />
+        <div aria-hidden="true" class="card overflow-hidden">
+          @for (width of skeletonRows; track $index) {
+            <div
+              class="flex items-center gap-3 border-b border-neutral-100 px-4 py-3.5 last:border-b-0 md:px-5 dark:border-white/5"
+            >
+              <ion-skeleton-text animated class="skeleton-round m-0 size-10 shrink-0" />
+              <div class="flex min-w-0 flex-1 flex-col gap-2">
+                <ion-skeleton-text animated class="m-0 h-4" [style.width]="width" />
+                <ion-skeleton-text animated class="m-0 h-3 w-1/3" />
+              </div>
+            </div>
+          }
+        </div>
       </div>
     } @else if (notifications().length === 0 && !error()) {
       <div class="card enter-up flex flex-col items-center gap-2 px-6 py-12 text-center">
@@ -66,36 +68,74 @@
         </p>
       </div>
     } @else if (notifications().length > 0) {
-      <div role="list" aria-label="Avisos" class="card overflow-hidden">
-        @for (notification of notifications(); track notification.id) {
-          <!-- Sin leer: punto azul y título en negrita. -->
-          <div
-            role="listitem"
-            tabindex="0"
-            animate.enter="enter-up"
-            class="tappable-row grid grid-cols-[0.5rem_minmax(0,1fr)] items-baseline gap-x-3 gap-y-0.5 border-b border-neutral-100 px-4 py-3.5 transition-colors last:border-b-0 md:px-5 md:hover:bg-neutral-50 dark:border-white/5 md:dark:hover:bg-white/5"
-            [style.--i]="staggerIndex($index)"
-            (click)="open(notification)"
-            (keydown.enter)="open(notification)"
-          >
-            <span
-              aria-hidden="true"
-              class="size-2 self-center rounded-full"
-              [class]="notification.read ? '' : 'bg-amber-500 dark:bg-amber-400'"
-            ></span>
-            <div [class.font-semibold]="!notification.read">
-              {{ notification.title }}
-              @if (!notification.read) {
-                <span class="sr-only">(sin leer)</span>
+      <!--
+        Por día (Hoy, Ayer, Esta semana, Antes), cada uno con su tarjeta. Cada aviso lleva el ícono
+        de la sección adonde lleva; sin leer, el ícono va en ámbar, el título en negrita y un punto
+        al lado de la hora (no solo el color: también la negrita y el punto).
+
+          HOY
+          ┌───────────────────────────────────────────┐
+          │ (🛍) Se soltó una reserva tuya   hace 2 h │
+          │      Una taza · ya no puedes...       ●   │
+          └───────────────────────────────────────────┘
+      -->
+      <div class="flex flex-col gap-6">
+        @for (group of groups(); track group.label; let groupIndex = $index) {
+          <section [attr.aria-labelledby]="'avisos-' + groupIndex">
+            <h2 class="section-title enter-up" [id]="'avisos-' + groupIndex">{{ group.label }}</h2>
+            <div role="list" class="card overflow-hidden" [attr.aria-label]="group.label">
+              @for (notification of group.items; track notification.id) {
+                <div
+                  role="listitem"
+                  tabindex="0"
+                  animate.enter="enter-up"
+                  class="tappable-row grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 border-b border-neutral-100 px-4 py-3.5 transition-colors last:border-b-0 md:px-5 md:hover:bg-neutral-50 dark:border-white/5 md:dark:hover:bg-white/5"
+                  [style.--i]="staggerIndex($index)"
+                  (click)="open(notification)"
+                  (keydown.enter)="open(notification)"
+                >
+                  <span
+                    aria-hidden="true"
+                    class="flex size-10 items-center justify-center rounded-full text-lg"
+                    [class]="
+                      notification.read
+                        ? 'bg-neutral-100 text-neutral-500 dark:bg-white/7 dark:text-neutral-400'
+                        : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300'
+                    "
+                  >
+                    <ion-icon [name]="noticeIcon(notification.url)" />
+                  </span>
+                  <div class="min-w-0 self-center">
+                    <p class="m-0 leading-snug" [class.font-semibold]="!notification.read">
+                      {{ notification.title }}
+                      @if (!notification.read) {
+                        <span class="sr-only">(sin leer)</span>
+                      }
+                    </p>
+                    @if (notification.detail) {
+                      <p class="m-0 text-sm text-neutral-500 dark:text-neutral-400">
+                        {{ notification.detail }}
+                      </p>
+                    }
+                  </div>
+                  <div class="flex flex-col items-end gap-2 pt-0.5">
+                    @if (notification.created_at; as date) {
+                      <span
+                        class="text-xs whitespace-nowrap text-neutral-500 dark:text-neutral-400"
+                        >{{ formatAgo(date) }}</span
+                      >
+                    }
+                    @if (!notification.read) {
+                      <span
+                        aria-hidden="true"
+                        class="size-2 rounded-full bg-amber-500 dark:bg-amber-400"
+                      ></span>
+                    }
+                  </div>
+                </div>
               }
             </div>
-            <div class="col-start-2 text-sm text-neutral-500 dark:text-neutral-400">
-              {{ notification.detail }}
-              @if (notification.created_at; as date) {
-                · {{ formatAgo(date) }}
-              }
-            </div>
-          </div>
+          </section>
         }
       </div>
 

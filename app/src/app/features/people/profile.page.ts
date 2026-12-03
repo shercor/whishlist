@@ -2,51 +2,48 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import {
-  IonBackButton,
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
   IonSpinner,
-  IonTitle,
-  IonToolbar,
   RefresherCustomEvent,
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { giftOutline, lockClosedOutline } from 'ionicons/icons';
+import {
+  checkmarkCircleOutline,
+  createOutline,
+  giftOutline,
+  globeOutline,
+  lockClosedOutline,
+  personAddOutline,
+  timeOutline,
+} from 'ionicons/icons';
 import { UserProfile } from '../../core/api/models';
 import { PeopleService } from '../../core/api/people.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Avatar } from '../../shared/avatar';
-import { eventCountdown, formatEventDate, giftCount } from '../../shared/format';
 import { Notify } from '../../shared/notify';
-import { UserMenu } from '../../shared/user-menu';
+import { WishlistCard } from '../../shared/wishlist-card';
 
 /** El perfil de alguien: seguirlo y las listas suyas que puedo abrir. */
 @Component({
   selector: 'app-profile',
   imports: [
-    UserMenu,
     RouterLink,
     Avatar,
-    IonBackButton,
+    WishlistCard,
     IonButton,
-    IonButtons,
     IonContent,
-    IonHeader,
     IonIcon,
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
     IonSpinner,
-    IonTitle,
-    IonToolbar,
   ],
   templateUrl: './profile.page.html',
 })
@@ -65,12 +62,17 @@ export class ProfilePage implements ViewWillEnter {
   protected readonly isMe = computed(() => this.auth.user()?.username === this.username());
 
   protected readonly skeletonRows = ['45%', '60%'];
-  protected readonly formatEventDate = formatEventDate;
-  protected readonly eventCountdown = eventCountdown;
-  protected readonly giftCount = giftCount;
 
   constructor() {
-    addIcons({ giftOutline, lockClosedOutline });
+    addIcons({
+      checkmarkCircleOutline,
+      createOutline,
+      giftOutline,
+      globeOutline,
+      lockClosedOutline,
+      personAddOutline,
+      timeOutline,
+    });
   }
 
   ionViewWillEnter(): void {

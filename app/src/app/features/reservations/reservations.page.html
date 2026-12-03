@@ -1,14 +1,4 @@
-<ion-header>
-  <ion-toolbar>
-    <ion-buttons slot="start">
-      <ion-menu-button />
-    </ion-buttons>
-    <ion-title><span class="title-gift" aria-hidden="true"></span><span class="sr-only">Voy a regalar</span></ion-title>
-    <ion-buttons slot="end"><app-user-menu /></ion-buttons>
-  </ion-toolbar>
-</ion-header>
-
-<ion-content class="gift-background" [fullscreen]="true">
+<ion-content class="gift-background">
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content />
   </ion-refresher>
@@ -34,7 +24,11 @@
     @if (loading()) {
       <!-- La forma de lo que viene: el resumen, una persona y sus regalos. -->
       <div role="status" aria-label="Cargando tus reservas">
-        <ion-skeleton-text animated aria-hidden="true" class="m-0 mb-9 h-20 w-full rounded-xl md:max-w-lg" />
+        <ion-skeleton-text
+          animated
+          aria-hidden="true"
+          class="m-0 mb-9 h-20 w-full rounded-xl md:max-w-lg"
+        />
         <div aria-hidden="true" class="mb-3 flex items-center gap-3 px-1">
           <ion-skeleton-text animated class="skeleton-round m-0 size-12 shrink-0" />
           <div class="flex flex-1 flex-col gap-2">
@@ -157,19 +151,7 @@
                     <ion-icon name="chevron-forward" aria-hidden="true" class="shrink-0" />
                   </a>
                   @if (wishlist.event_date; as date) {
-                    @let countdown = eventCountdown(date);
-                    <span
-                      class="mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
-                      [class]="
-                        countdown.upcoming
-                          ? 'bg-amber-50 text-[var(--accent-text)] dark:bg-amber-500/15'
-                          : 'bg-neutral-200/70 text-neutral-700 dark:bg-white/10 dark:text-neutral-300'
-                      "
-                      [title]="formatEventDate(date)"
-                    >
-                      <ion-icon name="calendar-outline" aria-hidden="true" />
-                      {{ countdown.text }}
-                    </span>
+                    <app-event-chip class="mt-1.5" [date]="date" />
                   }
                 </div>
               </header>
@@ -215,7 +197,10 @@
                   </div>
 
                   <div class="flex flex-1 flex-col gap-1 p-3">
-                    <h3 class="m-0 line-clamp-2 text-base leading-snug font-medium" [title]="item.name">
+                    <h3
+                      class="m-0 line-clamp-2 text-base leading-snug font-medium"
+                      [title]="item.name"
+                    >
                       {{ item.name }}
                     </h3>
                     <div class="mt-auto flex flex-col gap-1 pt-1">

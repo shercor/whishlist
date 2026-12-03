@@ -21,7 +21,7 @@ import { Notify } from '../../shared/notify';
       class="card enter-up mx-auto flex max-w-xl flex-col items-center gap-2 px-6 py-10 text-center"
     >
       <div
-        class="flex size-12 items-center justify-center rounded-full bg-neutral-100 text-2xl text-neutral-600 dark:bg-white/10 dark:text-neutral-300"
+        class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
       >
         <ion-icon name="lock-closed-outline" aria-hidden="true" />
       </div>

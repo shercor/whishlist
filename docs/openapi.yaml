@@ -953,11 +953,25 @@ paths:
       tags: [Listas]
       summary: Descubrir listas públicas
       description: |
-        Listas públicas de otra gente, por fecha del evento. Las de un perfil
-        privado no salen aunque sean públicas: solo las ven sus seguidores, por
-        su perfil (`GET /users/{user}`). Las tuyas tampoco.
+        Listas públicas de otra gente que tienen algún regalo. Las de un perfil
+        privado no salen aunque sean públicas, y las tuyas tampoco. Primero las
+        de gente que sigues, después los eventos más próximos, las sin fecha y
+        al final los eventos que ya pasaron.
+
+        Con `people` se piden por separado. `following` trae solo las de gente
+        que sigues, y ahí entran **todas las que puedes abrir**: también las
+        públicas de un perfil privado y las privadas que te dieron. `others`
+        trae el resto.
       parameters:
         - $ref: '#/components/parameters/page'
+        - name: q
+          in: query
+          description: Letras del nombre de la lista o del usuario de su dueño (con o sin `@`).
+          schema: { type: string }
+        - name: people
+          in: query
+          description: Solo las de gente que sigues, o solo las del resto.
+          schema: { type: string, enum: [following, others] }
       responses:
         '200':
           description: Las listas, con su dueño y el número de regalos.
@@ -972,6 +986,7 @@ paths:
                   links: { $ref: '#/components/schemas/PaginationLinks' }
                   meta:  { $ref: '#/components/schemas/PaginationMeta' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   /wishlists:
     get:

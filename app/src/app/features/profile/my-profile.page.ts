@@ -2,19 +2,14 @@ import { Component, computed, inject, linkedSignal, signal } from '@angular/core
 import { RouterLink } from '@angular/router';
 import {
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
-  IonMenuButton,
   IonSpinner,
-  IonTitle,
   IonToggle,
-  IonToolbar,
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { imageOutline, logOutOutline } from 'ionicons/icons';
+import { cameraOutline, chevronForward, logOutOutline } from 'ionicons/icons';
 import { MeService } from '../../core/api/me.service';
 import { User } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -22,26 +17,11 @@ import { errorMessage } from '../../core/http/api-error';
 import { Avatar } from '../../shared/avatar';
 import { Notify } from '../../shared/notify';
 import { injectSignOut } from '../../shared/sign-out';
-import { UserMenu } from '../../shared/user-menu';
 
 /** Con qué me encuentran los demás, y cuánto de mí ven. */
 @Component({
   selector: 'app-my-profile',
-  imports: [
-    UserMenu,
-    RouterLink,
-    Avatar,
-    IonButton,
-    IonButtons,
-    IonContent,
-    IonHeader,
-    IonIcon,
-    IonMenuButton,
-    IonSpinner,
-    IonTitle,
-    IonToggle,
-    IonToolbar,
-  ],
+  imports: [RouterLink, Avatar, IonButton, IonContent, IonIcon, IonSpinner, IonToggle],
   templateUrl: './my-profile.page.html',
 })
 export class MyProfilePage implements ViewWillEnter {
@@ -65,7 +45,7 @@ export class MyProfilePage implements ViewWillEnter {
   );
 
   constructor() {
-    addIcons({ imageOutline, logOutOutline });
+    addIcons({ cameraOutline, chevronForward, logOutOutline });
   }
 
   ionViewWillEnter(): void {

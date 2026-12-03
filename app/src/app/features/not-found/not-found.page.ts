@@ -1,51 +1,20 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import {
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonIcon,
-  IonMenuButton,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular';
+import { IonButton, IonContent, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { compassOutline } from 'ionicons/icons';
-import { UserMenu } from '../../shared/user-menu';
 
 /** Una dirección que no es ninguna pantalla de la app. */
 @Component({
   selector: 'app-not-found',
-  imports: [
-    UserMenu,
-    RouterLink,
-    IonButton,
-    IonButtons,
-    IonContent,
-    IonHeader,
-    IonIcon,
-    IonMenuButton,
-    IonTitle,
-    IonToolbar,
-  ],
+  imports: [RouterLink, IonButton, IonContent, IonIcon],
   template: `
-    <ion-header>
-      <ion-toolbar>
-        <ion-buttons slot="start">
-          <ion-menu-button />
-        </ion-buttons>
-        <ion-title><span class="title-gift" aria-hidden="true"></span><span class="sr-only">No existe</span></ion-title>
-        <ion-buttons slot="end"><app-user-menu /></ion-buttons>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content class="gift-background" [fullscreen]="true">
+    <ion-content class="gift-background">
       <main class="mx-auto w-full max-w-xl px-4 py-5 md:px-6 md:py-8">
         <div class="card enter-up flex flex-col items-center gap-2 px-6 py-10 text-center">
           <div
             aria-hidden="true"
-            class="flex size-12 items-center justify-center rounded-full bg-neutral-100 text-2xl text-neutral-600 dark:bg-white/10 dark:text-neutral-300"
+            class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
           >
             <ion-icon name="compass-outline" />
           </div>

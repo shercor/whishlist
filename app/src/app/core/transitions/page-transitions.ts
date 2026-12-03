@@ -240,3 +240,61 @@ export const PAGE_TRANSITIONS: PageTransition[] = [
     builder: transition({ duration: 0, easing: 'linear' }, () => undefined),
   },
 ];
+
+/**
+ * Deslizar entre las secciones de la barra inferior (tab-bar.ts), como páginas puestas una al lado
+ * de la otra en el orden de la barra. No está en PAGE_TRANSITIONS porque no se elige: las demás
+ * pantallas siguen con la del menú de administrador.
+ *
+ * Solo se mueve el contenido. El fondo de regalos es igual en todas las pantallas y queda quieto:
+ * moviéndolo se vería pasar la unión entre los dos. Para eso la página que entra va encima con su
+ * fondo escondido. Las barras no participan: están fuera de las páginas (app.ts).
+ *
+ * Pide que la que entra quede encima también al volver: `animationDirection: 'forward'`.
+ */
+function slideSections(side: 1 | -1): AnimationBuilder {
+  return (_baseEl: HTMLElement, opts: TransitionOptions) => {
+    const root = createAnimation().duration(450).easing('cubic-bezier(0.32, 0.72, 0, 1)');
+    const enteringPage = pageOf(opts.enteringEl);
+
+    root.addAnimation([
+      createAnimation().addElement(enteringPage).beforeRemoveClass('ion-page-invisible'),
+      createAnimation()
+        .addElement(contentPart(enteringPage, 'scroll'))
+        .fill('both')
+        .fromTo('transform', `translateX(${side * 100}%)`, 'translateX(0)'),
+      hiddenMeanwhile(contentPart(enteringPage, 'background')),
+    ]);
+
+    if (opts.leavingEl) {
+      root.addAnimation(
+        createAnimation()
+          .addElement(contentPart(pageOf(opts.leavingEl), 'scroll'))
+          .fill('both')
+          .fromTo('transform', 'translateX(0)', `translateX(${side * -100}%)`),
+      );
+    }
+    return root;
+  };
+}
+
+/** Una parte interna del ion-content de la página: lo que se desplaza ('scroll') o su fondo. */
+function contentPart(page: HTMLElement, part: 'scroll' | 'background'): Element[] {
+  const content = page.querySelector(':scope > ion-content');
+  return [...(content?.shadowRoot?.querySelectorAll(`[part="${part}"]`) ?? [])];
+}
+
+/**
+ * Esconde los elementos mientras dura la transición. Con cuadros clave y no con beforeStyles: sin
+ * ellos, Ionic da la animación por terminada al partir y los muestra de inmediato.
+ */
+function hiddenMeanwhile(elements: Element[]): Animation {
+  return createAnimation().addElement(elements).fill('both').fromTo('opacity', '0', '0');
+}
+
+export const SECTION_SLIDE = {
+  /** A una sección de más a la derecha: la nueva entra por la derecha y empuja a la otra. */
+  right: slideSections(1),
+  /** A una de más a la izquierda: al revés. */
+  left: slideSections(-1),
+};

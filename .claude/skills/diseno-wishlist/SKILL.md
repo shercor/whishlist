@@ -25,6 +25,14 @@ y se separó de él: aquí no hay azul, el principal es ámbar y hay vidrio. Si
 algo de este archivo choca con lo de tracker-gastos, en este proyecto manda
 este archivo.
 
+**Arquitectura general:** esta app es la base de la skill global `diseno-apps`
+(`~/.claude/skills/diseno-apps/`), que Sebastián usa en todos sus proyectos
+propios con frontend, salvo que diga que no: Angular + Ionic + Tailwind, barra
+inferior, deslizamiento entre secciones, sección siempre encendida. Este archivo
+tiene la identidad de wishlist y el detalle; si chocan, aquí manda este. Si
+cambia algo de la arquitectura que sirva a las demás apps (la navegación, las
+carpetas, los estados), actualizar también la global.
+
 **Vista de referencia:** el detalle de una lista,
 `app/src/app/features/wishlists/wishlist.page.html`. Junta casi todo: barra de
 vidrio, botones, tarjetas con foto, chips, paginación y hojas. Ante la duda,
@@ -119,10 +127,12 @@ y solo sirve para algo que de verdad pide atención.
 
 ## 2. Vidrio en modo oscuro, sobre el fondo de regalos
 
-- Toda página lleva `<ion-content class="gift-background" [fullscreen]="true">`.
-  El fondo de regalos solo se ve en modo oscuro. `fullscreen` hace que el
-  contenido pase por debajo de la barra de vidrio.
-- **Barra superior:** de vidrio en los dos modos (blanco 72 % o `neutral-950`
+- Toda página lleva `<ion-content class="gift-background">`, sin `ion-header`.
+  El fondo de regalos solo se ve en modo oscuro. El contenido deja solo el
+  espacio de las barras y pasa por debajo de su vidrio.
+- **Barra superior:** una sola para toda la app (`shared/top-bar.ts`, la pone
+  `app.ts`), igual que la inferior. Si cada pantalla trae la suya, se crea de
+  nuevo al cambiar y la foto parpadea. De vidrio en los dos modos (blanco 72 % o `neutral-950`
   62 %, con `blur(14px)`), sin sombra y con una **línea ámbar tenue** abajo.
 - **Tarjetas** (`.card`): blancas en claro. En oscuro, `neutral-900` al 62 %
   con `blur(16px) saturate(140%)`. Los campos dentro de ellas también son
@@ -151,8 +161,8 @@ Son tres recursos que se repiten y amarran la identidad:
   - En el menú lateral marca la sección actual.
   - En menús desplegables también aparece al pasar el mouse o llegar con el
     teclado (`.ion-focused`).
-  - En las **filas que abren otra pantalla dentro de una tarjeta** (Mis listas,
-    Descubrir, personas, avisos...) aparece al pasar el mouse o con el
+  - En las **filas que abren otra pantalla dentro de una tarjeta** (personas,
+    avisos, el catálogo...) aparece al pasar el mouse o con el
     teclado. Ya está global: basta con que la fila sea `.tappable-row` e hija
     directa de `.card`. Así "esto se abre" se dice igual en toda la app.
   - En una opción destructiva, la barrita es roja (`--bar-color`).
@@ -198,16 +208,34 @@ Son tres recursos que se repiten y amarran la identidad:
   borrosa sobre crema. Vale para tarjetas y para miniaturas en hojas.
 - **Sin foto:** el regalo de la marca (`.gift-mark`) sobre crema
   (`bg-amber-50 dark:bg-amber-500/10`, sobre blanco). Nunca una inicial gris.
-  En una fila, una lista lleva el mismo regalo en un recuadro redondeado
+  Una lista lleva el mismo regalo en un recuadro redondeado
   (`rounded-xl bg-amber-50 dark:bg-amber-500/15`). Las iniciales quedan solo
   para las personas (`app-avatar`).
+- **Listas en tarjetas** (`shared/wishlist-card.ts` dentro de
+  `.wishlist-grid`, con `role="list"`): Mis listas, Descubrir y el perfil de
+  alguien muestran una lista igual. Arriba el regalo (o, con `withOwner`, la
+  foto y el usuario de la dueña) y el nombre; debajo la descripción en 2
+  líneas; al pie, cuántos regalos tiene y sus chips. Una columna en el
+  teléfono y tantas de 16rem como quepan; una sola lista no se estira.
+- **Descubrir** va en dos secciones con `h2`: "De quienes sigues" arriba, con
+  el borde ámbar tenue (`[highlighted]`), y "Más listas" debajo. La primera
+  muestra 6 y un botón "Ver las N", para no mandar el resto muy abajo, y trae
+  todo lo que puedes abrir de esas personas, también lo privado que te dieron.
+  Si no sigues a nadie con listas, no hay secciones ni títulos. El borde
+  encendido sin tocar es solo para esto: si se usa en más tarjetas, deja de
+  destacar.
+- **Chips de estado:** `.status-chip` (neutro: Privada, Pública) y la fecha
+  del evento con `<app-event-chip [date]>` (`shared/event-chip.ts`): "Faltan
+  12 días" en ámbar mientras falta y en gris cuando pasó, con la fecha completa
+  en el `title` (o a la vista con `[withDate]="true"`, en el detalle). Es el
+  mismo chip en todas las pantallas: no armar otro con utilidades.
 - Lo que ya no está disponible (recibido, o reservado por otro) va con
   `opacity-60`.
 - **En una lista ajena**, cada regalo disponible lleva al pie el botón
   "Lo regalo yo" (`ion-button.gift-card-action`, con contorno: una grilla de
   botones sólidos no deja ver nada). Reserva sin abrir la hoja; el resto de la
   tarjeta abre la hoja con la ficha. Arriba, la foto y el nombre de la dueña
-  (`.owner-link`) y la fecha del evento con cuenta regresiva (`eventCountdown`).
+  (`.owner-link`) y la fecha del evento con cuenta regresiva (`app-event-chip`).
 
 ## 6. Menús, hojas y jerarquía de la pantalla
 
@@ -239,35 +267,89 @@ Son tres recursos que se repiten y amarran la identidad:
   (`fill="clear" color="medium"`, con `aria-label` y confirmación), no en un
   enlace rojo en cada fila. El rojo queda para lo que borra algo de verdad.
 - **Ajustes que se prenden o se apagan:** `ion-toggle`, con su explicación en
-  una línea a la izquierda (Mi perfil, Privacidad).
+  una línea a la izquierda (Mi perfil, Privacidad; Agregar regalo, Compartir
+  con el catálogo). La explicación cambia según esté prendido o apagado.
+- **Perfiles** (Mi perfil y `/u/...`): abren con una tarjeta centrada
+  (`.card.profile-hero`, con el resplandor ámbar arriba al centro), la foto
+  grande (`size-24`), el nombre en `font-display` y el usuario debajo. En el
+  de otra persona, la acción (Seguir, Pedir seguirlo) va dentro, a todo el
+  ancho hasta `max-w-xs`; si sus listas están cerradas, un estado vacío con el
+  candado. Si la foto es la tuya, lleva el aro encendido (`.user-menu-avatar`)
+  y, en Mi perfil, el botón de cámara pegado a ella (`label.avatar-edit` con
+  el `input type="file"` adentro).
+- **Formularios:** los campos por tema, cada grupo en su tarjeta con un
+  `.section-title` arriba (Mi perfil; Agregar regalo: El regalo, Dónde y
+  cuánto, Para quien lo compre). La acción principal al final, a todo el
+  ancho en el teléfono (`w-full md:w-auto`). Lo que borra o saca (Eliminar
+  lista, Cerrar sesión) va aparte al fondo, con su propio título, en una
+  tarjeta con una línea de qué pasa y el botón `fill="outline" color="danger"`.
+- **Elegir entre pocas opciones cuya diferencia importa** (Quién puede verla):
+  `label.option-card`, una tarjeta por opción con ícono, nombre y una línea de
+  qué significa, y el visto en la esquina al elegirla. Para elegir un valor
+  rápido (la prioridad), `label.control` con radio y la explicación debajo.
+- **Lo que espera respuesta** (Solicitudes, "Por responder"; Amigos, "Quieren
+  seguirte"): cada pedido entero, sin cortar, con `app-request-item`
+  (`shared/request-item.ts`): foto, "Camila quiere ver «Lista»", una línea
+  gris con qué pasa si aceptas, su mensaje como burbuja
+  (`rounded-2xl rounded-ss-sm` gris) y debajo Rechazar (con contorno) y
+  Aceptar o Aprobar (sólido), a medias en el teléfono. Lo ya respondido va
+  aparte, en filas con su chip de estado.
+- **Buscar gente** (Amigos): el campo lleva su título a la vista ("Buscar
+  amigos", con `.section-title` como `<label>`), no solo el texto de ejemplo:
+  sin él se leía como un filtro de tu lista. El vacío de "Sigues a" lleva un
+  botón que lleva al campo. Cada resultado dice en qué estás con esa persona y deja
+  seguirla ahí mismo, sin abrir su perfil: "Seguir" con contorno, o el chip
+  "Solicitud enviada" (ámbar) o "Lo sigues" (esmeralda). Al tocar Seguir, el
+  chip cambia en la fila y un aviso corto dice qué pasa ahora.
+- **Compartir tu perfil** (Amigos): con el menú de compartir del teléfono
+  (`navigator.share`) si existe, y si no, se copia el enlace con un aviso.
+  Va arriba, junto al título, y también como acción del vacío de "Te siguen":
+  es lo que hace que alguien llegue a seguirte.
+- **Avisos:** agrupados por día (Hoy, Ayer, Esta semana, Antes, con
+  `dayGroup`), cada uno con el ícono de la sección adonde lleva
+  (`noticeIcon`) en un círculo: ámbar si no está leído, gris si sí. Sin leer
+  también va en negrita y con un punto junto a la hora: no solo el color.
 - **Hojas** (`ion-modal.auto-height` con `.modal-body`): en el teléfono suben
   desde abajo (`breakpoints [0, 1]`) y en escritorio son una tarjeta de 28rem.
   Arriba llevan un `h2` y el botón de cerrar (`fill="clear" color="medium"`).
 - **Las secciones son cinco**, definidas en `shared/navigation.ts` (`SECTIONS`):
-  Mis listas, Descubrir, Voy a regalar, Gente y Notificaciones, esta última
+  Mis listas, Descubrir, Voy a regalar, Amigos y Notificaciones, esta última
   siempre al final. Cinco es lo que cabe cómodo en la barra inferior. Antes de
   sumar una sección nueva, busca dentro de cuál cabe: así Personas vive dentro
-  de Gente, como buscador, y Avisos y Solicitudes dentro de Notificaciones.
+  de Amigos, como buscador, y Avisos y Solicitudes dentro de Notificaciones.
 - **En el teléfono, barra inferior** (`shared/tab-bar.ts`), como la de Tenpo.
   - Es de vidrio, con la línea ámbar tenue arriba.
   - La sección actual lleva la barrita encendida en el borde de arriba, y su
     ícono y texto en ámbar, sin negrita: en negrita el texto salta y no cabe.
   - El globito suma los contadores de la sección.
   - Se ve en todas las pantallas con sesión. En las de más adentro (una lista,
-    editar) ninguna sección queda marcada y la barrita se apaga.
+    un perfil, editar) sigue encendida la sección desde la que se llegó
+    (`shared/current-section.ts`), y tocarla vuelve a ella. El menú lateral
+    marca lo mismo.
   - La barrita es una sola y se desliza hasta la sección elegida.
   - El menú lateral se apaga en el teléfono, así que el ☰ desaparece solo.
 - **Desde `md`, menú lateral:** solo para navegar. Lleva el logo y las mismas
   secciones, con un ancho fijo de 15rem. Los ajustes no van ahí.
-- **Pestañas dentro de una sección** (`.segmented`, como Avisos y Solicitudes):
-  son controles parejos con la actual teñida de ámbar y su contador. Cada
-  pestaña tiene su dirección, pero al cambiar no hay animación ni se suma al
-  historial (`navigateRoot` con `animated: false`). Si solo cambian lo que se
-  ve, sin dirección propia (Agregar regalo: Del catálogo y Escribirlo yo), son
-  `button.control.segmented-item` con `aria-pressed`. Nunca `ion-segment`: sus
-  mayúsculas y su raya son de Android y no combinan con el resto.
-- **Tu cuenta:** tu foto arriba a la derecha de cada barra
-  (`<ion-buttons slot="end"><app-user-menu /></ion-buttons>`). Al tocarla se
+- **Pestañas dentro de una sección** (`.segmented` con `.segmented-item`):
+  texto sin caja sobre una línea tenue, y la actual en ámbar con la barrita
+  encendida debajo, que se desliza hasta la otra al cambiar (la de la barra
+  inferior, abajo en vez de arriba). Sin cajas se leen como pestañas y no
+  como botones sueltos. La barrita la pone el CSS solo, según cuál esté
+  elegida: no hace falta marcarla en el HTML.
+  - Si cada pestaña tiene su dirección (Notificaciones: Avisos y Solicitudes,
+    con su contador), son enlaces con `aria-current="page"`; al cambiar no hay
+    animación de pantalla ni se suma al historial (`navigateRoot` con
+    `animated: false`).
+  - Si solo cambian lo que se ve (Agregar regalo: Del catálogo y Escribirlo
+    yo; Amigos: Sigues a y Te siguen), son botones con `aria-pressed`. Si un
+    aviso tiene que abrir una de ellas, la pantalla la recibe por la
+    dirección (`/amigos?ver=te-siguen`).
+  - Nunca `.control` en una pestaña (le vuelve a poner caja) ni
+    `ion-segment`: sus mayúsculas y su raya son de Android.
+- **Flecha de volver:** la muestra la barra superior en las pantallas de más
+  adentro y vuelve a la anterior; al recargar, a la que está por encima
+  (`parentOf` en `top-bar.ts`). Una pantalla nueva de más adentro se agrega ahí.
+- **Tu cuenta:** tu foto a la derecha de la barra superior. Al tocarla se
   abre el menú con Mi perfil, el modo claro u oscuro y, al final y en rojo,
   Cerrar sesión.
 - **Títulos de sección:** `.section-title`, con la cuenta tras un punto medio
@@ -284,9 +366,8 @@ Son tres recursos que se repiten y amarran la identidad:
   El texto alternativo es `alt="wishlist"`.
   - El nombre de la app es **wishlist**. "whishlist", con h, es un error
     heredado en el código: no lo propagues a textos nuevos.
-- **Regalito en cada barra, sin el nombre de la pantalla a la vista** (ya está
-  en el `h1` del contenido). El nombre queda solo para lectores de pantalla:
-  `<ion-title><span class="title-gift" aria-hidden="true"></span><span class="sr-only">Título</span></ion-title>`.
+- **Regalito en la barra superior, sin el nombre de la pantalla**: ese va en el
+  `h1` del contenido, que toda pantalla tiene que llevar.
 - **Fuentes, redondeadas como el logo** (definidas en `tailwind.css`, junto
   al color de marca):
   - **Nunito** para todo el texto: es la `--ion-font-family` y `font-sans`.
@@ -321,8 +402,13 @@ Solo `transform` y `opacity`, con las clases de `animations.css` y las curvas
 - `animations.css` ya respeta `prefers-reduced-motion`.
 - Al cambiar de pantalla, la animación por defecto es el **fundido**
   (`core/transitions/`); el menú de administrador permite probar otras.
-  Cambiar de sección también anima, desde el menú lateral y desde la barra
-  inferior. Las pestañas dentro de una sección (`.segmented`) no.
+- Entre las secciones de la barra inferior, el contenido **se desliza hacia el
+  lado** en que está la otra en la barra (`SECTION_SLIDE`, que pide
+  `tab-bar.ts`), también con el atrás del teléfono. Las barras y el
+  fondo de regalos quedan quietos. Desde una pantalla de más adentro también se
+  desliza, según su sección. En escritorio o si la persona pidió menos
+  movimiento, no. Las pestañas dentro de una sección (`.segmented`) tampoco:
+  solo su barrita.
 - Si hay datos y se recarga una parte (por ejemplo, al cambiar de página), esa
   parte baja a `opacity-60` con `aria-busy` en vez de volver al esqueleto.
 
@@ -333,6 +419,10 @@ Solo `transform` y `opacity`, con las clases de `animations.css` y las curvas
 - **Vacío:** tarjeta centrada con un ícono en círculo ámbar suave
   (`bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300`,
   `.icon-float`), un `h2`, una frase de qué hacer y el botón con la acción.
+  También para "no existe", "enlace roto" y "lista privada": nunca el círculo
+  gris. Si una pantalla tiene varias secciones y todas están vacías, un solo
+  estado vacío en vez de una tarjeta vacía por sección; si solo algunas lo
+  están, esas no se muestran.
 
 ## 10. Trampas de Ionic ya resueltas
 
@@ -367,8 +457,8 @@ Solo `transform` y `opacity`, con las clases de `animations.css` y las curvas
       ámbar usan `--accent-text` y los rellenos ámbar llevan texto oscuro?
 - [ ] ¿En modo oscuro las superficies nuevas son de vidrio, y se lee bien lo que
       tienen encima?
-- [ ] ¿La página lleva `gift-background` y `[fullscreen]`, y su título el
-      regalito y la foto de la cuenta?
+- [ ] ¿La página lleva `gift-background` y un `h1`, y no trae barra propia? Si es
+      de más adentro, ¿tiene la flecha de volver?
 - [ ] ¿Hay una sola acción principal por zona? ¿Las secundarias se compactan en
       el teléfono?
 - [ ] ¿Las fotos se ven completas (`.photo-frame`) y lo que no tiene foto lleva

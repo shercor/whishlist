@@ -1,22 +1,22 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  IonBackButton,
   IonButton,
-  IonButtons,
   IonContent,
   IonIcon,
-  IonHeader,
   IonRefresher,
   IonRefresherContent,
   IonSkeletonText,
-  IonTitle,
-  IonToolbar,
   RefresherCustomEvent,
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { personRemoveOutline } from 'ionicons/icons';
+import {
+  eyeOffOutline,
+  globeOutline,
+  lockClosedOutline,
+  personRemoveOutline,
+} from 'ionicons/icons';
 import { User, Wishlist, WishlistAccess } from '../../core/api/models';
 import { AccessService } from '../../core/api/access.service';
 import { FollowsService } from '../../core/api/follows.service';
@@ -26,26 +26,20 @@ import { errorMessage } from '../../core/http/api-error';
 import { ACCESS_SOURCES } from '../../shared/access-status';
 import { Notify } from '../../shared/notify';
 import { PersonRow } from '../../shared/person-row';
-import { UserMenu } from '../../shared/user-menu';
+import { visibilityOf } from '../../shared/visibility';
 
 /** «Quién la ve»: quién entró a una lista mía, por dónde, y a qué seguidor más dársela. */
 @Component({
   selector: 'app-wishlist-access',
   imports: [
-    UserMenu,
     RouterLink,
     PersonRow,
-    IonBackButton,
     IonButton,
-    IonButtons,
     IonContent,
     IonIcon,
-    IonHeader,
     IonRefresher,
     IonRefresherContent,
     IonSkeletonText,
-    IonTitle,
-    IonToolbar,
   ],
   templateUrl: './wishlist-access.page.html',
 })
@@ -82,9 +76,10 @@ export class WishlistAccessPage implements ViewWillEnter {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly sources = ACCESS_SOURCES;
+  protected readonly visibilityOf = visibilityOf;
 
   constructor() {
-    addIcons({ personRemoveOutline });
+    addIcons({ eyeOffOutline, globeOutline, lockClosedOutline, personRemoveOutline });
   }
 
   ionViewWillEnter(): void {

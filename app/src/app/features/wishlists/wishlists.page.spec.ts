@@ -49,7 +49,7 @@ describe('WishlistsPage', () => {
     return fixture.nativeElement;
   }
 
-  it('muestra cada lista con sus regalos, su fecha y quién puede verla', async () => {
+  it('muestra cada lista con sus regalos, quién puede verla y cuánto falta', async () => {
     const page = await render([
       wishlist({
         id: 1,
@@ -61,15 +61,18 @@ describe('WishlistsPage', () => {
       wishlist({ id: 2, name: 'Cumpleaños', items_count: 0 }),
     ]);
 
-    const rows = [...page.querySelectorAll('[role="listitem"]')].map((row) =>
-      row.textContent?.replace(/\s+/g, ' ').trim(),
+    const cards = [...page.querySelectorAll('[role="listitem"]')];
+    const text = (card: Element) => card.textContent?.replace(/\s+/g, ' ').trim();
+    // Sin inicial delante: cada tarjeta lleva el regalo de la marca, que es una imagen sin texto.
+    // Cuánto falta depende del día en que corre la prueba; la fecha completa va en el title.
+    expect(text(cards[0])).toMatch(
+      /^Navidad 3 regalos Pública (Hoy|Mañana|Faltan \d+ días|Fue .+)$/,
     );
-    // La fecha va dos veces, pegadas: corta para el teléfono y larga desde md. El CSS muestra una.
-    // Sin inicial delante: cada fila lleva el regalo de la marca, que es una imagen sin texto.
-    expect(rows).toEqual([
-      'Navidad Pública 3 regalos · 24 dic 202624 de diciembre de 2026',
-      'Cumpleaños Privada Vacía todavía',
-    ]);
+    expect(cards[0].querySelector('app-event-chip')?.getAttribute('title')).toBe(
+      '24 de diciembre de 2026',
+    );
+    // Sin fecha no hay chip, y la lista vacía lo dice con palabras, no «0 regalos».
+    expect(text(cards[1])).toBe('Cumpleaños Vacía todavía Privada');
   });
 
   it('sin listas invita a crear la primera', async () => {

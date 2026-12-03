@@ -1,16 +1,12 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import {
-  IonBackButton,
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
   IonModal,
   IonSkeletonText,
   IonSpinner,
-  IonTitle,
-  IonToolbar,
+  IonToggle,
   NavController,
   ViewWillEnter,
 } from '@ionic/angular';
@@ -24,7 +20,6 @@ import { errorMessage } from '../../core/http/api-error';
 import { Notify } from '../../shared/notify';
 import { PRIORITIES, priorityOf } from '../../shared/priority';
 import { ProductSheet } from './product-sheet';
-import { UserMenu } from '../../shared/user-menu';
 
 type Mode = 'catalogo' | 'manual';
 
@@ -32,19 +27,14 @@ type Mode = 'catalogo' | 'manual';
 @Component({
   selector: 'app-item-form',
   imports: [
-    UserMenu,
     ProductSheet,
-    IonBackButton,
     IonButton,
-    IonButtons,
     IonContent,
-    IonHeader,
     IonIcon,
     IonModal,
     IonSkeletonText,
     IonSpinner,
-    IonTitle,
-    IonToolbar,
+    IonToggle,
   ],
   templateUrl: './item-form.page.html',
 })
@@ -83,6 +73,8 @@ export class ItemFormPage implements ViewWillEnter {
   protected readonly url = signal('');
   protected readonly price = signal('');
   protected readonly image = signal<File | null>(null);
+  /** La foto elegida, para verla antes de guardar. Se libera al cambiarla o al salir. */
+  protected readonly imagePreview = signal<string | null>(null);
   protected readonly shareWithCatalog = signal(false);
   protected readonly notes = signal('');
   protected readonly priority = signal<ItemPriority>('media');
@@ -98,6 +90,7 @@ export class ItemFormPage implements ViewWillEnter {
 
   constructor() {
     addIcons({ createOutline, heart, imageOutline, searchOutline });
+    inject(DestroyRef).onDestroy(() => this.setImage(null));
   }
 
   ionViewWillEnter(): void {
@@ -144,7 +137,19 @@ export class ItemFormPage implements ViewWillEnter {
   }
 
   protected pickImage(event: Event): void {
-    this.image.set((event.target as HTMLInputElement).files?.[0] ?? null);
+    const input = event.target as HTMLInputElement;
+    this.setImage(input.files?.[0] ?? null);
+    // Vacío: si se quita y se vuelve a elegir la misma foto, igual avisa el cambio.
+    input.value = '';
+  }
+
+  protected setImage(file: File | null): void {
+    const previous = this.imagePreview();
+    if (previous) {
+      URL.revokeObjectURL(previous);
+    }
+    this.image.set(file);
+    this.imagePreview.set(file ? URL.createObjectURL(file) : null);
   }
 
   protected async save(event: Event): Promise<void> {
@@ -177,10 +182,6 @@ export class ItemFormPage implements ViewWillEnter {
 
   protected valueOf(event: Event): string {
     return (event.target as HTMLInputElement).value;
-  }
-
-  protected checkedOf(event: Event): boolean {
-    return (event.target as HTMLInputElement).checked;
   }
 
   private async search(): Promise<void> {

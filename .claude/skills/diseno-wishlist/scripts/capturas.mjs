@@ -4,13 +4,14 @@
  *
  *   node capturas.mjs --token=<token de la API> --out=<carpeta> \
  *     [--paths=/listas/1,/perfil] [--widths=420,1280] [--themes=oscuro,claro] \
- *     [--hover=<selector CSS>] [--click=<selector CSS>] [--scroll=<px>]
+ *     [--hover=<selector CSS>] [--click=<selector CSS>] [--type=<texto>] [--scroll=<px>]
  *     [--base=http://localhost:4202] [--scale=1]
  *
  * Por cada ruta × ancho × modo deja un PNG en --out y escribe su ruta. Con --hover, además pasa
  * el mouse sobre el primer elemento visible que calce y saca otra captura con el sufijo «-hover»
  * (la barrita encendida, el borde ámbar de una tarjeta...). Con --click, lo toca con un clic de
- * mouse de verdad (así se ubican los popovers) y saca otra con el sufijo «-clic». Con --scroll,
+ * mouse de verdad (así se ubican los popovers) y saca otra con el sufijo «-clic». Con --type,
+ * además escribe ese texto en lo que tocó --click (un buscador) y saca otra con «-texto». Con --scroll,
  * baja la página esos píxeles antes de capturar.
  *
  * Necesita google-chrome y Node 22 o más nuevo (usa el WebSocket global). El token se guarda en
@@ -147,6 +148,12 @@ try {
           }
           await sleep(1000);
           await shot(`${name}-clic`);
+          if (args.type) {
+            // Como si se escribiera: el campo recibe el evento input, igual que con el teclado.
+            await send('Input.insertText', { text: args.type });
+            await sleep(2000);
+            await shot(`${name}-texto`);
+          }
         }
       }
     }

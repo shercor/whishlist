@@ -26,14 +26,10 @@ import { AuthService } from './core/auth/auth.service';
 import { ThemeService } from './core/theme/theme.service';
 import { PageTransitionService } from './core/transitions/page-transition.service';
 import { AdminMenu } from './features/admin/admin-menu';
-import {
-  SECTIONS,
-  Section,
-  injectCurrentPath,
-  sectionCount,
-  sectionFor,
-} from './shared/navigation';
+import { CurrentSection } from './shared/current-section';
+import { SECTIONS, Section, injectCurrentPath, sectionCount } from './shared/navigation';
 import { TabBar } from './shared/tab-bar';
+import { TopBar } from './shared/top-bar';
 
 /**
  * Las secciones: desde md, en el menú fijo a la izquierda; en el teléfono, en la barra inferior
@@ -46,6 +42,7 @@ import { TabBar } from './shared/tab-bar';
     RouterLink,
     AdminMenu,
     TabBar,
+    TopBar,
     IonApp,
     IonContent,
     IonIcon,
@@ -60,7 +57,7 @@ import { TabBar } from './shared/tab-bar';
   template: `
     <ion-app>
       <ion-split-pane contentId="main" when="md">
-        <!-- Apagado en el teléfono: ahí está la barra inferior, y sin menú su botón ☰ se esconde solo. -->
+        <!-- Apagado en el teléfono: ahí está la barra inferior. -->
         <ion-menu contentId="main" class="app-menu" [disabled]="!auth.isAuthenticated() || !wide()">
           <ion-content>
             <div class="px-5 pt-6 pb-5">
@@ -95,7 +92,13 @@ import { TabBar } from './shared/tab-bar';
                     routerDirection="root"
                     [detail]="false"
                     [class.selected]="section === activeSection()"
-                    [attr.aria-current]="section === activeSection() ? 'page' : null"
+                    [attr.aria-current]="
+                      section === activeSection()
+                        ? section.paths.includes(path())
+                          ? 'page'
+                          : 'true'
+                        : null
+                    "
                   >
                     <ion-icon slot="start" [name]="section.icon" aria-hidden="true" />
                     <ion-label>{{ section.title }}</ion-label>
@@ -113,10 +116,15 @@ import { TabBar } from './shared/tab-bar';
             </ion-list>
           </ion-content>
         </ion-menu>
-        <ion-router-outlet id="main" [animation]="transitions.builder()" />
+        <div id="main" class="ion-page">
+          @if (showBars()) {
+            <app-top-bar />
+          }
+          <ion-router-outlet [animation]="transitions.builder()" />
+        </div>
       </ion-split-pane>
 
-      @if (showTabBar()) {
+      @if (showBars()) {
         <app-tab-bar />
       }
 
@@ -138,8 +146,8 @@ export class App {
   protected readonly devMode = isDevMode();
   private readonly router = inject(Router);
   protected readonly sections = SECTIONS;
-  private readonly path = injectCurrentPath();
-  protected readonly activeSection = computed(() => sectionFor(this.path()));
+  protected readonly path = injectCurrentPath();
+  protected readonly activeSection = inject(CurrentSection).section;
 
   /** Desde md (48rem) el menú queda fijo al lado; más angosto, es teléfono. */
   private readonly wideQuery =
@@ -147,12 +155,12 @@ export class App {
   protected readonly wide = signal(this.wideQuery?.matches ?? true);
 
   /**
-   * La barra inferior: con sesión, en todas las pantallas, para cambiar de sección desde cualquier
-   * parte sin volver atrás. En las de más adentro ninguna sección queda marcada. En escritorio
-   * igual se pide, pero el CSS la esconde: así no depende de que matchMedia avise el cambio de
-   * ancho a tiempo.
+   * Las dos barras, la superior y la inferior: con sesión, en todas las pantallas. Son una sola de
+   * cada una para toda la app, así que no se crean de nuevo al cambiar de pantalla. La inferior en
+   * escritorio igual se pide, pero el CSS la esconde: así no depende de que matchMedia avise el
+   * cambio de ancho a tiempo.
    */
-  protected readonly showTabBar = computed(() => this.auth.isAuthenticated());
+  protected readonly showBars = computed(() => this.auth.isAuthenticated());
 
   constructor() {
     addIcons({
@@ -165,9 +173,13 @@ export class App {
 
     this.wideQuery?.addEventListener('change', (event) => this.wide.set(event.matches));
 
-    // Con la barra inferior a la vista, el contenido de cada pantalla deja espacio abajo para no
-    // quedar tapado (tailwind.css, .with-tab-bar).
-    effect(() => document.documentElement.classList.toggle('with-tab-bar', this.showTabBar()));
+    // Con las barras a la vista, el contenido de cada pantalla deja espacio arriba y abajo para no
+    // quedar tapado (tailwind.css, .with-top-bar y .with-tab-bar).
+    effect(() => {
+      const { classList } = document.documentElement;
+      classList.toggle('with-top-bar', this.showBars());
+      classList.toggle('with-tab-bar', this.showBars());
+    });
 
     // Al cambiar de pantalla, los contadores del menú se ponen al día.
     this.router.events

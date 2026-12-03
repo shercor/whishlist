@@ -1,43 +1,25 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import {
-  IonBackButton,
   IonButton,
-  IonButtons,
   IonContent,
-  IonHeader,
   IonIcon,
   IonSkeletonText,
   IonSpinner,
-  IonTitle,
-  IonToolbar,
   NavController,
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { globeOutline, lockClosedOutline } from 'ionicons/icons';
+import { checkmarkCircle, globeOutline, lockClosedOutline, trashOutline } from 'ionicons/icons';
 import { WishlistVisibility } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Notify } from '../../shared/notify';
-import { VISIBILITIES, visibilityOf } from '../../shared/visibility';
-import { UserMenu } from '../../shared/user-menu';
+import { VISIBILITIES } from '../../shared/visibility';
 
 /** Crear una lista, o editarla si la ruta trae su :id. */
 @Component({
   selector: 'app-wishlist-form',
-  imports: [
-    UserMenu,
-    IonBackButton,
-    IonButton,
-    IonButtons,
-    IonContent,
-    IonHeader,
-    IonIcon,
-    IonSkeletonText,
-    IonSpinner,
-    IonTitle,
-    IonToolbar,
-  ],
+  imports: [IonButton, IonContent, IonIcon, IonSkeletonText, IonSpinner],
   templateUrl: './wishlist-form.page.html',
 })
 export class WishlistFormPage implements ViewWillEnter {
@@ -65,10 +47,9 @@ export class WishlistFormPage implements ViewWillEnter {
   );
 
   protected readonly visibilities = VISIBILITIES;
-  protected readonly chosen = computed(() => visibilityOf(this.visibility()));
 
   constructor() {
-    addIcons({ globeOutline, lockClosedOutline });
+    addIcons({ checkmarkCircle, globeOutline, lockClosedOutline, trashOutline });
   }
 
   async ionViewWillEnter(): Promise<void> {
