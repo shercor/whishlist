@@ -1483,21 +1483,25 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
 }
 
 /*
- * El «+» de una pantalla en el teléfono (add-button.ts): redondo, ámbar y fijo sobre la barra
- * inferior, abajo a la derecha, donde llega el pulgar. Es la acción principal de la pantalla, así
- * que hay uno solo, y en escritorio es un botón con texto junto al título.
+ * La acción principal de una pantalla en el teléfono: ámbar y fija sobre la barra inferior, abajo a
+ * la derecha, donde llega el pulgar. Agregar algo es un «+» redondo (add-button.ts); lo demás lleva
+ * ícono y texto (.has-text), porque solo el «+» se entiende sin palabras: «Buscar amigos». Hay una
+ * sola por pantalla, y en escritorio es un botón con texto junto al título.
+ *
+ *   <div slot="fixed" class="floating-slot"><button class="floating-button has-text pressable">
  */
-app-add-button {
+.floating-slot {
   right: 1rem;
   bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 0.75rem);
 }
 
-.add-button {
+.floating-button {
   display: flex;
   width: 3.5rem;
   height: 3.5rem;
   align-items: center;
   justify-content: center;
+  border: 0;
   border-radius: 9999px;
   background: var(--ion-color-primary);
   color: var(--ion-color-primary-contrast);
@@ -1509,20 +1513,33 @@ app-add-button {
     0 2px 16px color-mix(in srgb, var(--gift-amber) 35%, transparent);
 }
 
-.add-button:focus-visible {
+.floating-button.has-text {
+  width: auto;
+  height: 3rem;
+  gap: 0.5rem;
+  padding-inline: 1.125rem 1.375rem;
+  font: 600 1rem/1 var(--ion-font-family);
+  cursor: pointer;
+}
+
+.floating-button.has-text ion-icon {
+  font-size: 1.25rem;
+}
+
+.floating-button:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 3px;
 }
 
 @media (min-width: 48rem) {
-  app-add-button {
+  .floating-slot {
     display: none;
   }
 }
 
-/* Al llegar al final, lo último queda por encima del «+» y no debajo. */
+/* Al llegar al final, lo último queda por encima del botón y no debajo. */
 @media (max-width: 47.99rem) {
-  :root.with-tab-bar ion-content:has(> app-add-button) {
+  :root.with-tab-bar ion-content:has(> .floating-slot) {
     --padding-bottom: calc(var(--tab-bar-height) + env(safe-area-inset-bottom) + 4rem);
   }
 }

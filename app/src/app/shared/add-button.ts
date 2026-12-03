@@ -10,16 +10,18 @@ import { addOutline } from 'ionicons/icons';
  * `max-md:hidden`.
  *
  * Va dentro de ion-content con slot="fixed", para quedar quieto al desplazar y moverse con su
- * pantalla al cambiar a otra. El lugar y el espacio que deja al final están en tailwind.css.
+ * pantalla al cambiar a otra. El lugar y el espacio que deja al final están en tailwind.css
+ * (.floating-slot).
  */
 @Component({
   selector: 'app-add-button',
   imports: [RouterLink, IonIcon],
   template: `
-    <a class="add-button pressable" [routerLink]="link()" [attr.aria-label]="label()">
+    <a class="floating-button pressable" [routerLink]="link()" [attr.aria-label]="label()">
       <ion-icon name="add-outline" aria-hidden="true" />
     </a>
   `,
+  host: { class: 'floating-slot' },
 })
 export class AddButton {
   /** Qué agrega, para quien usa lector de pantalla: el botón solo muestra el «+». */

@@ -1,10 +1,10 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { environment } from '../../../environments/environment';
-import { Follow, User } from '../../core/api/models';
+import { Follow, FollowLists, User } from '../../core/api/models';
 import { FollowsPage } from './follows.page';
 
 function person(username: string): User {
@@ -22,7 +22,10 @@ function follow(id: number, fields: Partial<Follow>): Follow {
 }
 
 describe('FollowsPage', () => {
-  async function render(ver?: string): Promise<HTMLElement> {
+  let fixture: ComponentFixture<FollowsPage>;
+  let backend: HttpTestingController;
+
+  async function render(ver?: string, lists: Partial<FollowLists> = {}): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [FollowsPage],
       providers: [
@@ -32,9 +35,9 @@ describe('FollowsPage', () => {
         provideIonicAngular(),
       ],
     }).compileComponents();
-    const backend = TestBed.inject(HttpTestingController);
+    backend = TestBed.inject(HttpTestingController);
 
-    const fixture = TestBed.createComponent(FollowsPage);
+    fixture = TestBed.createComponent(FollowsPage);
     if (ver) {
       fixture.componentRef.setInput('ver', ver);
     }
@@ -45,6 +48,7 @@ describe('FollowsPage', () => {
         followers: [follow(1, { follower: person('bruno') })],
         following: [follow(2, { followed: person('camila') })],
         my_pending: [follow(3, { status: 'pendiente', followed: person('diego') })],
+        ...lists,
       },
     });
     await fixture.whenStable();
@@ -72,5 +76,58 @@ describe('FollowsPage', () => {
     expect(pressed(page)).toBe('Te siguen · 1');
     expect(page.textContent).toContain('@bruno');
     expect(page.textContent).not.toContain('@camila');
+  });
+
+  const title = (page: HTMLElement) => page.querySelector('h1')?.textContent?.trim();
+  const floating = (page: HTMLElement) => page.querySelector<HTMLElement>('.floating-button');
+
+  it('«Buscar amigos» toma el lugar de tus amigos, con el campo enfocado en el mismo toque', async () => {
+    const page = await render();
+    expect(title(page)).toBe('Amigos');
+    expect(page.querySelector('input')).toBeNull();
+
+    floating(page)!.click();
+    // Sin esperar nada: en el iPhone el teclado solo se abre si el foco llega dentro del toque.
+    expect(document.activeElement).toBe(page.querySelector('input[type="search"]'));
+    expect(title(page)).toBe('Buscar amigos');
+    expect(page.textContent).not.toContain('@camila');
+    expect(floating(page)).toBeNull();
+
+    page.querySelector<HTMLElement>('ion-button[aria-label="Cerrar la búsqueda"]')!.click();
+    fixture.detectChanges();
+    expect(title(page)).toBe('Amigos');
+    expect(page.textContent).toContain('@camila');
+  });
+
+  it('al volver de un perfil, la búsqueda sigue donde estaba y no abre el teclado', async () => {
+    const page = await render('buscar');
+    expect(title(page)).toBe('Buscar amigos');
+    const field = page.querySelector<HTMLInputElement>('input[type="search"]')!;
+    fixture.componentInstance.ionViewDidEnter();
+    expect(document.activeElement).toBe(field);
+
+    field.value = 'eva';
+    field.dispatchEvent(new Event('input'));
+    field.blur();
+    await new Promise((resolve) => setTimeout(resolve, 320));
+    backend
+      .expectOne((request) => request.urlWithParams.includes('eva'))
+      .flush({ data: [person('eva_soto')] });
+    await new Promise((resolve) => setTimeout(resolve));
+    fixture.detectChanges();
+
+    fixture.componentInstance.ionViewDidEnter();
+    expect(page.textContent).toContain('@eva_soto');
+    expect(document.activeElement).not.toBe(field);
+  });
+
+  it('sin seguir a nadie, «Buscar amigos» va en el medio y no también abajo', async () => {
+    const page = await render(undefined, { following: [] });
+    expect(page.textContent).toContain('Todavía no sigues a nadie');
+    expect(floating(page)).toBeNull();
+
+    page.querySelectorAll<HTMLElement>('.segmented-item')[1].click();
+    fixture.detectChanges();
+    expect(floating(page)?.textContent?.trim()).toBe('Buscar amigos');
   });
 });

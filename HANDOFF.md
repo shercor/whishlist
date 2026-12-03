@@ -208,8 +208,8 @@ seguir, pedir seguirlo o dejar de seguir (`/u/:username`), la lista de otra
 persona para reservar o soltar un regalo (`/regalar/:id`, la misma pantalla
 que `/listas/:id` con otra ruta para que el menú no marque «Mis regalos») y
 «Voy a regalar» (`/reservas`). Y las de la gente y los accesos: «Amigos»
-(`/amigos`, antes «Mi gente» en `/mi-gente`: buscar a alguien, quién te sigue y
-a quién sigues), «Notificaciones» (`/avisos`, una sola pantalla con dos pestañas:
+(`/amigos`, antes «Mi gente» en `/mi-gente`: a quién sigues y quién te sigue, y
+el botón «Buscar amigos», que se abre también con `/amigos?ver=buscar`), «Notificaciones» (`/avisos`, una sola pantalla con dos pestañas:
 Avisos, lo que pasó, y Solicitudes, quién quiere seguirte, quién te pidió una lista
 y lo que pediste tú; `/solicitudes` lleva a esa pestaña), «Quién
 la ve» de una lista privada (`/listas/:id/acceso`: aprobar, quitar y dársela a

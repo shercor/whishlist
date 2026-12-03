@@ -1,4 +1,13 @@
-import { Component, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  computed,
+  inject,
+  input,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   IonButton,
@@ -8,6 +17,7 @@ import {
   IonRefresherContent,
   IonSkeletonText,
   RefresherCustomEvent,
+  ViewDidEnter,
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
@@ -33,9 +43,9 @@ import { PeopleSearch } from '../people/people-search';
 type Tab = 'sigues' | 'te-siguen';
 
 /**
- * Amigos (antes Gente): buscar a alguien, quién me sigue y a quién sigo. Solo un seguidor puede recibir una lista
- * privada mía. El buscador era una sección aparte (Personas); vive aquí para que las secciones
- * quepan en la barra inferior del teléfono. A quién sigo y quién me sigue van en dos pestañas.
+ * Amigos (antes Gente): a quién sigo y quién me sigue, en dos pestañas. Solo un seguidor puede recibir
+ * una lista privada mía. Buscar a alguien era una sección aparte (Personas); es un botón de esta
+ * pantalla, para que las secciones quepan en la barra inferior del teléfono.
  */
 @Component({
   selector: 'app-follows',
@@ -54,22 +64,26 @@ type Tab = 'sigues' | 'te-siguen';
   ],
   templateUrl: './follows.page.html',
 })
-export class FollowsPage implements ViewWillEnter {
+export class FollowsPage implements ViewWillEnter, ViewDidEnter {
   private readonly follows = inject(FollowsService);
   private readonly people = inject(PeopleService);
   protected readonly auth = inject(AuthService);
   private readonly notify = inject(Notify);
+  private readonly changes = inject(ChangeDetectorRef);
 
   protected readonly lists = signal<FollowLists | null>(null);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
-  /** Hay una búsqueda en curso: se esconden tus listas de amigos. */
-  protected readonly searching = signal(false);
-  private readonly search = viewChild.required(PeopleSearch);
 
-  /** ?ver=te-siguen abre esa pestaña (el aviso de un seguidor nuevo); si no, «Sigues a». */
+  /**
+   * ?ver=te-siguen abre esa pestaña (el aviso de un seguidor nuevo) y ?ver=buscar, la búsqueda (el
+   * vacío de Descubrir); si no, «Sigues a».
+   */
   readonly ver = input<string>();
+  /** Buscando a alguien: la búsqueda toma el lugar de tus amigos. */
+  protected readonly searching = linkedSignal(() => this.ver() === 'buscar');
+  private readonly search = viewChild(PeopleSearch);
   protected readonly tab = linkedSignal<Tab>(() =>
     this.ver() === 'te-siguen' ? 'te-siguen' : 'sigues',
   );
@@ -77,6 +91,14 @@ export class FollowsPage implements ViewWillEnter {
     { id: 'sigues', title: `Sigues a · ${this.lists()?.following.length ?? 0}` },
     { id: 'te-siguen', title: `Te siguen · ${this.lists()?.followers.length ?? 0}` },
   ]);
+
+  /** «Buscar amigos», abajo o junto al título. Sin seguir a nadie, está en el medio de la pantalla. */
+  protected readonly canSearch = computed(() => {
+    const lists = this.lists();
+    return (
+      !this.searching() && !!lists && (this.tab() === 'te-siguen' || lists.following.length > 0)
+    );
+  });
 
   /** Cómo sigo a cada persona, para que el buscador muestre «Lo sigues» en vez de «Seguir». */
   protected readonly statuses = computed(() => {
@@ -107,13 +129,23 @@ export class FollowsPage implements ViewWillEnter {
     });
   }
 
-  /** El botón del vacío de «Sigues a»: lleva al buscador, listo para escribir. */
-  protected findFriends(): void {
-    this.search().focus();
+  /**
+   * El campo se enfoca en el mismo toque, con la búsqueda ya dibujada: el iPhone solo abre el teclado
+   * si el foco llega dentro del toque, no un momento después.
+   */
+  protected openSearch(): void {
+    this.searching.set(true);
+    this.changes.detectChanges();
+    this.search()?.focus();
   }
 
   ionViewWillEnter(): void {
     void this.load();
+  }
+
+  /** Con ?ver=buscar se llega escribiendo. Al volver de un perfil, la búsqueda queda como estaba. */
+  ionViewDidEnter(): void {
+    this.search()?.focus();
   }
 
   protected async refresh(event: RefresherCustomEvent): Promise<void> {

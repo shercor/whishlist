@@ -185,12 +185,20 @@ Son tres recursos que se repiten y amarran la identidad:
 - **En el teléfono, las secundarias solo con ícono**, para que la principal
   llene la fila: `class="compact-mobile"`, el texto en
   `<span class="button-label">` y `aria-label` en el botón.
-- **Agregar algo, en el teléfono, es un «+» abajo a la derecha**, al alcance del
-  pulgar (`<app-add-button slot="fixed">`, `shared/add-button.ts`): en Mis
-  regalos (agrega un regalo, o una lista en la pestaña Listas) y en una lista
-  propia. Desde `md` la misma acción es un `ion-button` con texto junto al
-  título (`max-md:hidden`). Uno por pantalla, y ninguno si está vacía: ahí el
-  botón va en el estado vacío. La esquina de abajo a la izquierda es del menú de
+- **La acción principal de una pantalla, en el teléfono, va abajo a la
+  derecha**, al alcance del pulgar, fija sobre la barra inferior (a Sebastián
+  le gustó así):
+  - **Agregar algo es un «+» redondo** (`<app-add-button slot="fixed">`,
+    `shared/add-button.ts`): en Mis regalos (agrega un regalo, o una lista en
+    la pestaña Listas) y en una lista propia.
+  - **Lo demás lleva ícono y texto** (`.floating-slot` con
+    `.floating-button.has-text`): "Buscar amigos", en Amigos. Solo el «+» se
+    entiende sin palabras; una lupa sola se lee como filtrar la lista.
+  - Desde `md` la misma acción es un `ion-button` con texto junto al título
+    (`max-md:hidden`). Una por pantalla, y ninguna si está vacía: ahí el botón
+    va en el estado vacío.
+
+  La esquina de abajo a la izquierda es del menú de
   administrador, que solo existe mientras se desarrolla.
 - Campos, selects, casillas con texto y botones con forma de opción usan
   `.control`: mismo alto, radio y fuente, y 16 px de letra en el teléfono
@@ -320,10 +328,12 @@ Son tres recursos que se repiten y amarran la identidad:
   (`rounded-2xl rounded-ss-sm` gris) y debajo Rechazar (con contorno) y
   Aceptar o Aprobar (sólido), a medias en el teléfono. Lo ya respondido va
   aparte, en filas con su chip de estado.
-- **Buscar gente** (Amigos): el campo lleva su título a la vista ("Buscar
-  amigos", con `.section-title` como `<label>`), no solo el texto de ejemplo:
-  sin él se leía como un filtro de tu lista. El vacío de "Sigues a" lleva un
-  botón que lleva al campo. Cada resultado dice en qué estás con esa persona y deja
+- **Buscar gente** (Amigos): arriba van tus amigos, y buscar es el botón
+  "Buscar amigos". Al tocarlo, la búsqueda toma el lugar de la pantalla, con su
+  título, el campo ya enfocado y una ✕ para volver. No es una hoja: al abrir un
+  perfil y volver, los resultados siguen ahí. El campo va siempre con su título
+  a la vista: sin él se leía como un filtro de tu lista. Desde otra pantalla se
+  abre con `/amigos?ver=buscar`. Cada resultado dice en qué estás con esa persona y deja
   seguirla ahí mismo, sin abrir su perfil: "Seguir" con contorno, o el chip
   "Solicitud enviada" (ámbar) o "Lo sigues" (esmeralda). Al tocar Seguir, el
   chip cambia en la fila y un aviso corto dice qué pasa ahora.

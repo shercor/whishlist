@@ -74,7 +74,9 @@
           Aparecen acá solas cuando alguien publica una. Mientras tanto, puedes buscar a alguien por
           su usuario.
         </p>
-        <ion-button class="pressable mt-3" routerLink="/amigos">Buscar personas</ion-button>
+        <ion-button class="pressable mt-3" routerLink="/amigos" [queryParams]="{ ver: 'buscar' }"
+          >Buscar amigos</ion-button
+        >
       </div>
     } @else {
       <!--

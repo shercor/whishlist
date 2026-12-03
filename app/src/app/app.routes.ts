@@ -67,8 +67,8 @@ export const routes: Routes = [
     loadComponent: () => import('./features/discover/discover.page').then((m) => m.DiscoverPage),
   },
   // Buscar personas vive dentro de Amigos, que antes se llamó Gente (/mi-gente). Las direcciones
-  // viejas siguen llevando ahí, con su ?ver= (un redirect conserva la consulta).
-  { path: 'personas', redirectTo: 'amigos' },
+  // viejas siguen llevando ahí: /mi-gente, con su ?ver= (un redirect conserva la consulta).
+  { path: 'personas', redirectTo: '/amigos?ver=buscar' },
   { path: 'mi-gente', redirectTo: 'amigos' },
   {
     path: 'u/:username',

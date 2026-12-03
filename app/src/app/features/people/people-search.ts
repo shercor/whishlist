@@ -11,7 +11,7 @@ import {
 } from '@angular/core';
 import { IonButton, IonIcon, IonSkeletonText, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { checkmarkCircleOutline, searchOutline, timeOutline } from 'ionicons/icons';
+import { checkmarkCircleOutline, closeOutline, searchOutline, timeOutline } from 'ionicons/icons';
 import { FollowStatus, User } from '../../core/api/models';
 import { PeopleService } from '../../core/api/people.service';
 import { errorMessage } from '../../core/http/api-error';
@@ -22,11 +22,11 @@ import { PersonRow } from '../../shared/person-row';
 const MIN_LETTERS = 3;
 
 /**
- * Buscar a alguien por su usuario (los nombres no se buscan), dentro de la pantalla de Amigos: el
- * campo va arriba de tus amigos y, mientras hay algo que buscar, los resultados toman su lugar.
- * Lleva su título a la vista («Buscar amigos»): sin él se leía como un filtro de tu lista y no
- * como la forma de encontrar a alguien nuevo.
- * Avisa con `active` para que la pantalla esconda sus listas y no queden dos cosas a la vez.
+ * Buscar a alguien por su usuario (los nombres no se buscan). Toma el lugar de la pantalla de Amigos
+ * cuando se toca «Buscar amigos», y la ✕ (`closed`) devuelve a ella. Es parte de la pantalla y no una
+ * hoja encima: así, al abrir el perfil de un resultado y volver, la búsqueda sigue ahí.
+ * Lleva su título a la vista: sin él, el campo se leía como un filtro de tu lista y no como la forma
+ * de encontrar a alguien nuevo.
  *
  * Cada resultado se puede seguir ahí mismo, sin abrir su perfil: es a lo que se viene a buscar.
  * Si ya lo sigues o se lo pediste (`statuses`, que sale de tus amigos), en vez del botón va el
@@ -35,14 +35,29 @@ const MIN_LETTERS = 3;
 @Component({
   selector: 'app-people-search',
   imports: [PersonRow, IonButton, IonIcon, IonSkeletonText, IonSpinner],
+  host: { '(keydown.escape)': 'escape()' },
   template: `
+    <div class="mb-4 flex items-center justify-between gap-4">
+      <h1 id="people-search-title" class="m-0 text-2xl font-semibold tracking-tight md:text-3xl">
+        Buscar amigos
+      </h1>
+      <ion-button
+        fill="clear"
+        color="medium"
+        class="pressable -my-1 me-0 shrink-0"
+        aria-label="Cerrar la búsqueda"
+        (click)="closed.emit()"
+      >
+        <ion-icon slot="icon-only" name="close-outline" aria-hidden="true" />
+      </ion-button>
+    </div>
+
     <!-- El margen va en un contenedor: .control lo pone en 0 y le gana a mb-4. -->
     <div class="mb-4">
-      <label for="people-search-field" class="section-title block">Buscar amigos</label>
       <input
         #field
-        id="people-search-field"
         type="search"
+        aria-labelledby="people-search-title"
         class="control w-full"
         placeholder="Su usuario, como @ana_perez"
         autocapitalize="none"
@@ -52,7 +67,7 @@ const MIN_LETTERS = 3;
         [value]="query()"
         (input)="typed(valueOf($event))"
       />
-      @if (query().trim() && tooShort()) {
+      @if (tooShort()) {
         <p class="hint mt-1.5 mb-0">Escribe al menos tres letras de su usuario.</p>
       }
     </div>
@@ -156,8 +171,8 @@ const MIN_LETTERS = 3;
 export class PeopleSearch {
   private readonly api = inject(PeopleService);
 
-  /** Si hay una búsqueda en curso (tres letras o más): la pantalla esconde lo demás. */
-  readonly active = output<boolean>();
+  /** Volver a tus amigos. */
+  readonly closed = output<void>();
   /** Cómo sigues a cada persona, por su usuario: a quien no está, no lo sigues ni se lo pediste. */
   readonly statuses = input<Record<string, FollowStatus>>({});
   /** Seguiste a alguien desde los resultados. */
@@ -188,19 +203,25 @@ export class PeopleSearch {
   private request = 0;
 
   constructor() {
-    addIcons({ checkmarkCircleOutline, searchOutline, timeOutline });
+    addIcons({ checkmarkCircleOutline, closeOutline, searchOutline, timeOutline });
   }
 
-  /** Lleva al campo, listo para escribir: desde el vacío de «Sigues a». */
+  /** Deja el campo listo para escribir, si todavía no se busca nada. */
   focus(): void {
-    const field = this.field().nativeElement;
-    field.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    field.focus({ preventScroll: true });
+    if (!this.query()) {
+      this.field().nativeElement.focus({ preventScroll: true });
+    }
+  }
+
+  /** Escape borra lo escrito (lo hace el navegador) y, sin nada escrito, cierra. */
+  protected escape(): void {
+    if (!this.query()) {
+      this.closed.emit();
+    }
   }
 
   protected typed(value: string): void {
     this.query.set(value);
-    this.active.emit(!this.tooShort());
     clearTimeout(this.searchTimer);
     if (this.tooShort()) {
       this.request++;
