@@ -15,7 +15,7 @@ import { errorMessage } from '../../core/http/api-error';
   selector: 'app-shared-link',
   imports: [RouterLink, IonButton, IonContent, IonIcon, IonSpinner],
   template: `
-    <ion-content class="gift-background">
+    <ion-content>
       <main class="mx-auto w-full max-w-xl px-4 py-5 md:px-6 md:py-8">
         @if (error(); as message) {
           <div

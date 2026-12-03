@@ -83,13 +83,34 @@ ion-app :is(h1, h2):not(.section-title) {
   font-family: var(--font-display);
 }
 
-/* Fondo gris en todas las vistas, para que resalten las tarjetas blancas. */
-ion-content {
-  --background: var(--color-neutral-100);
+/*
+ * El fondo de la app, uno solo para todas las pantallas. Lo lleva #main (app.ts), que está detrás del
+ * ion-router-outlet y no se crea de nuevo al navegar, así que queda quieto mientras las pantallas se
+ * animan y mientras su contenido se desplaza. En modo claro, gris, para que resalten las tarjetas
+ * blancas.
+ */
+.app-background {
+  background: var(--color-neutral-100);
 }
 
-:where(.ion-palette-dark) ion-content {
-  --background: var(--color-neutral-950);
+/*
+ * En modo oscuro, regalos esparcidos (patron-regalos.svg). La capa oscura de encima los apaga para
+ * que no compitan con el texto, y desde la mitad de la pantalla los va oscureciendo hasta que
+ * desaparecen abajo.
+ */
+:where(.ion-palette-dark) .app-background {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--color-neutral-950) 84%, transparent) 55%,
+      var(--color-neutral-950)
+    ),
+    url('./patron-regalos.svg') 0 0 / 480px repeat,
+    var(--color-neutral-950);
+}
+
+/* Las pantallas no llevan fondo propio: si lo llevaran, se movería y se apagaría con ellas. */
+ion-router-outlet ion-content {
+  --background: transparent;
 }
 
 /*
@@ -429,21 +450,6 @@ ion-modal.auto-height .modal-body {
 }
 
 /*
- * Regalos esparcidos de fondo (patron-regalos.svg), solo en modo oscuro, en toda la pantalla:
- * <ion-content class="gift-background">. Es el fondo de ion-content, así que queda quieto mientras
- * el contenido se desplaza. La capa oscura de encima los apaga para que no compitan con el texto,
- * y desde la mitad de la pantalla los va oscureciendo hasta que desaparecen abajo.
- */
-:where(.ion-palette-dark) ion-content.gift-background {
-  --background:
-    linear-gradient(
-      color-mix(in srgb, var(--color-neutral-950) 84%, transparent) 55%,
-      var(--color-neutral-950)
-    ),
-    url('./patron-regalos.svg') 0 0 / 480px repeat, var(--color-neutral-950);
-}
-
-/*
  * Tarjeta: agrupa una lista o un formulario. Blanca sobre el gris en modo claro; en el oscuro, de
  * vidrio como la barra superior, para que los regalos del fondo se adivinen detrás en vez de
  * quedar tapados por un bloque gris.
@@ -456,6 +462,23 @@ ion-modal.auto-height .modal-body {
   background-color: color-mix(in srgb, var(--color-neutral-900) 62%, transparent);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
   backdrop-filter: blur(16px) saturate(140%);
+}
+
+/*
+ * Mientras una pantalla se apaga o aparece (page-transitions.ts), su vidrio no desenfoca: los regalos
+ * del fondo se verían nítidos dentro de las tarjetas y se borronearían de golpe al terminar. Por ese
+ * rato las tarjetas son opacas, del color que da el vidrio sobre el fondo, y después el vidrio vuelve
+ * de a poco.
+ */
+:where(.ion-palette-dark) .page-fading :is(.card, .notice-info) {
+  background-color: color-mix(in srgb, var(--color-neutral-900) 62%, var(--color-neutral-950));
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Con :where para no pisar la transición que ya tenga una tarjeta (.gift-card, transition-opacity). */
+:where(.card, .notice-info) {
+  transition: background-color 0.2s;
 }
 
 /* Los campos dentro del vidrio, algo translúcidos también: un bloque opaco ahí se ve pegado. */
@@ -885,6 +908,7 @@ ion-header ion-toolbar {
 
 .gift-card {
   transition:
+    background-color 0.2s,
     transform 0.2s var(--ease-out),
     box-shadow 0.2s var(--ease-out);
 }

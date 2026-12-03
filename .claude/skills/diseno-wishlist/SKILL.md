@@ -127,9 +127,12 @@ y solo sirve para algo que de verdad pide atención.
 
 ## 2. Vidrio en modo oscuro, sobre el fondo de regalos
 
-- Toda página lleva `<ion-content class="gift-background">`, sin `ion-header`.
-  El fondo de regalos solo se ve en modo oscuro. El contenido deja solo el
-  espacio de las barras y pasa por debajo de su vidrio.
+- **El fondo es uno solo para toda la app** (`.app-background`, en el `#main` de
+  `app.ts`), detrás de todas las pantallas: gris en claro y con los regalos en
+  oscuro. Queda quieto al cambiar de pantalla y al desplazar el contenido.
+- Toda página lleva `<ion-content>` a secas: transparente, sin fondo propio ni
+  `ion-header`. Deja solo el espacio de las barras y pasa por debajo de su
+  vidrio. Un fondo puesto en la página se movería y se apagaría con ella.
 - **Barra superior:** una sola para toda la app (`shared/top-bar.ts`, la pone
   `app.ts`), igual que la inferior. Si cada pantalla trae la suya, se crea de
   nuevo al cambiar y la foto parpadea. De vidrio en los dos modos (blanco 72 % o `neutral-950`
@@ -405,7 +408,11 @@ Solo `transform` y `opacity`, con las clases de `animations.css` y las curvas
   teléfono quedaría pegado después de tocar.
 - `animations.css` ya respeta `prefers-reduced-motion`.
 - Al cambiar de pantalla, la animación por defecto es el **fundido**
-  (`core/transitions/`); el menú de administrador permite probar otras.
+  (`core/transitions/`); el menú de administrador permite probar otras, hasta
+  cerrar la pestaña. En
+  todas se anima solo el contenido. Como las páginas son transparentes, la que
+  entra no tapa a la que sale: una animación nueva tiene que hacer desaparecer a
+  una y aparecer a la otra (lo comprueba `page-transitions.spec.ts`).
 - Entre las secciones de la barra inferior, el contenido **se desliza hacia el
   lado** en que está la otra en la barra (`SECTION_SLIDE`, que pide
   `tab-bar.ts`), también con el atrás del teléfono. Las barras y el
@@ -434,6 +441,10 @@ Solo `transform` y `opacity`, con las clases de `animations.css` y las curvas
   animación de opacidad al abrir, y mientras exista Chrome corta lo que ve
   `backdrop-filter`. Al abrirse (`didPresent`), fijar el estado final y soltar
   la animación: ver `settle()` en `shared/user-menu.ts`.
+- **El vidrio tampoco desenfoca mientras su pantalla se apaga o aparece**
+  (opacidad, recorte o desenfoque en la página). Durante la animación la página
+  lleva `.page-fading`, que deja opacas las `.card` y `.notice-info`. Una
+  superficie de vidrio nueva dentro de una pantalla se suma a esa regla.
 - **Las variables de Ionic no cambian.** Ionic las define con clases, que le
   ganan a una regla de solo elemento. Prefijar con `:root` (como en
   `:root ion-split-pane`) o con la clase del modo (`ion-header.header-md`).
@@ -461,7 +472,7 @@ Solo `transform` y `opacity`, con las clases de `animations.css` y las curvas
       ámbar usan `--accent-text` y los rellenos ámbar llevan texto oscuro?
 - [ ] ¿En modo oscuro las superficies nuevas son de vidrio, y se lee bien lo que
       tienen encima?
-- [ ] ¿La página lleva `gift-background` y un `h1`, y no trae barra propia? Si es
+- [ ] ¿La página lleva un `h1`, y no trae barra ni fondo propios? Si es
       de más adentro, ¿tiene la flecha de volver?
 - [ ] ¿Hay una sola acción principal por zona? ¿Las secundarias se compactan en
       el teléfono?

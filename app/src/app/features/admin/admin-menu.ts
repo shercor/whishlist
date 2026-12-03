@@ -26,7 +26,8 @@ import { SECTIONS } from '../../shared/navigation';
           <h2 id="admin-menu-title" class="section-title mb-1">Administrador</h2>
           <p class="m-0 text-sm font-medium">Animación al cambiar de pantalla</p>
           <p class="hint m-0 mt-0.5">
-            Elige una y cambia de sección en el menú, o usa «Probar». Al volver se invierte.
+            Se usa al entrar a algo, como una lista, y al volver. Entre las secciones de la barra
+            inferior siempre se desliza. Al cerrar la pestaña vuelve el fundido.
           </p>
         </header>
 
@@ -88,10 +89,16 @@ export class AdminMenu {
     addIcons({ closeOutline, constructOutline, playOutline });
   }
 
-  /** Va a la sección siguiente del menú, igual que tocarla: así se ve la animación elegida. */
+  /**
+   * Va a la sección siguiente con la animación elegida. En el teléfono cierra el menú, que tapa casi
+   * toda la pantalla. Con animated, porque navigateRoot no anima si no se le pide.
+   */
   protected tryIt(): void {
     const index = SECTIONS.findIndex((section) => this.router.url.startsWith(section.url));
     const next = SECTIONS[(index + 1) % SECTIONS.length];
-    void this.nav.navigateRoot(next.url);
+    if (!matchMedia('(min-width: 48rem)').matches) {
+      this.open.set(false);
+    }
+    void this.nav.navigateRoot(next.url, { animated: true });
   }
 }

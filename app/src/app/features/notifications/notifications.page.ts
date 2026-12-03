@@ -35,7 +35,7 @@ type Tab = 'avisos' | 'solicitudes';
     IonRefresherContent,
   ],
   template: `
-    <ion-content class="gift-background">
+    <ion-content>
       <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
         <ion-refresher-content />
       </ion-refresher>

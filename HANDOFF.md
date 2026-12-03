@@ -231,16 +231,17 @@ mantiene `ThemeService`. Por eso los estilos oscuros van con `dark:` o con
 `:where(.ion-palette-dark)`, **nunca** con `@media (prefers-color-scheme: dark)`,
 que no se entera de lo que eligió la persona. En modo oscuro, todas las pantallas
 llevan de fondo un patrón de regalos naranjas que se oscurece hacia abajo
-(`app/src/patron-regalos.svg`, clase `.gift-background` en el `ion-content` de cada
-pantalla). Para darle otra imagen a una pantalla, se le cambia esa clase por una nueva.
+(`app/src/patron-regalos.svg`). Es uno solo para toda la app: lo lleva `#main` en
+`app.ts` (clase `.app-background`) y las pantallas son transparentes, así que queda
+quieto mientras ellas se animan.
 
 **Menú de administrador** (botón abajo a la derecha, `features/admin/admin-menu.ts`):
 solo aparece mientras se desarrolla (`isDevMode()`), no en el build de
-producción. Por ahora sirve para elegir la animación al cambiar de pantalla
-entre «La de ahora» (la de Ionic), ocho propias y «Sin animación»; están en
-`core/transitions/page-transitions.ts` y la elegida se guarda en
-`whishlist.animacion`. Cuando haya una elegida conviene dejarla fija para todos,
-porque en producción, sin el menú, rige la de Ionic.
+producción. Por ahora sirve para probar otra animación al cambiar de pantalla.
+La de la app es «Fundido», la primera de `PAGE_TRANSITIONS` en
+`core/transitions/page-transitions.ts`; la que se elija en el menú dura hasta
+cerrar la pestaña. Entre las secciones de la barra inferior siempre se desliza,
+sin importar la elegida.
 
 «Solicitudes» muestra en «Te pidieron una lista» solo lo que te pidieron; a
 diferencia de Blade, deja fuera a quien invitaste o entró con el enlace, que

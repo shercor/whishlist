@@ -2,7 +2,6 @@ import {
   Animation,
   AnimationBuilder,
   createAnimation,
-  iosTransitionAnimation,
   mdTransitionAnimation,
 } from '@ionic/angular';
 
@@ -11,6 +10,11 @@ import {
  *
  * Ionic las llama con la página que entra y la que sale. Al ir hacia adelante (menú o abrir algo)
  * la que entra queda encima; al volver queda debajo, y la que sale encima se destruye después.
+ *
+ * Las páginas son transparentes: el fondo es uno solo para toda la app, está detrás de ellas y no se
+ * mueve (tailwind.css, .app-background). Por eso la que entra no tapa a la que sale: cada animación
+ * tiene que hacer desaparecer a una y aparecer a la otra. Las de Ionic no sirven tal cual, porque
+ * dejan la de abajo entera hasta el final.
  */
 export interface PageTransition {
   id: string;
@@ -27,10 +31,19 @@ interface Timing {
   easing: string;
 }
 
+/**
+ * La pone una página mientras se apaga, aparece, se recorta o se desenfoca: en esos casos el
+ * navegador deja de desenfocar lo que hay detrás de sus tarjetas de vidrio, y los regalos del fondo
+ * se verían nítidos dentro de ellas hasta terminar. Con la clase, las tarjetas son opacas
+ * (tailwind.css). Al solo moverse (`push`) el vidrio funciona y no hace falta.
+ */
+const FADING = 'page-fading';
+
 /** Arma una transición: `animate` le pone movimiento a la página que entra y a la que sale. */
 function transition(
   timing: Timing | ((back: boolean) => Timing),
   animate: (entering: Animation, leaving: Animation | null, back: boolean) => void,
+  { keepsGlass = false } = {},
 ): AnimationBuilder {
   return (_baseEl: HTMLElement, opts: TransitionOptions) => {
     const back = opts.direction === 'back';
@@ -41,21 +54,25 @@ function transition(
       .addElement(pageOf(opts.enteringEl))
       .fill('both')
       .beforeRemoveClass('ion-page-invisible');
+    if (!keepsGlass) {
+      entering.beforeAddClass(FADING).afterRemoveClass(FADING);
+    }
     root.addAnimation(entering);
 
     let leaving: Animation | null = null;
     if (opts.leavingEl) {
-      const leavingPage = pageOf(opts.leavingEl);
-      leaving = createAnimation().addElement(leavingPage).fill('both');
-      if (back) {
-        // Al volver, la que sale está encima: escondida al terminar, no reaparece entera un instante
-        // entre que se borra la animación y Ionic la quita.
-        leaving.onFinish((step) => {
-          if (step === 1) {
-            leavingPage.style.setProperty('display', 'none');
-          }
-        });
+      const leavingEl = opts.leavingEl;
+      leaving = createAnimation().addElement(pageOf(leavingEl)).fill('both');
+      if (!keepsGlass) {
+        leaving.beforeAddClass(FADING).afterRemoveClass(FADING);
       }
+      // Escondida apenas termina: si no, reaparece entera un instante, hasta que Ionic la quita. Es la
+      // misma clase que le pone Ionic, que se encarga de sacársela si vuelve a entrar.
+      leaving.onFinish((step) => {
+        if (step === 1) {
+          leavingEl.classList.add('ion-page-hidden');
+        }
+      });
       root.addAnimation(leaving);
     }
 
@@ -76,29 +93,76 @@ const STANDARD = 'cubic-bezier(0.2, 0, 0, 1)';
 /** La que sale se apaga en el primer tercio y la que entra aparece después: nunca se mezclan. */
 const OUT_FIRST = 0.35;
 
-export const PAGE_TRANSITIONS: PageTransition[] = [
-  {
-    id: 'ionic',
-    name: 'La de ahora',
-    description:
-      'La de Ionic: en Android la pantalla nueva sube un poco mientras aparece; en iPhone entra de lado.',
-    // Ionic elige la suya según el modo con que corre la app; esta hace lo mismo.
-    builder: (baseEl: HTMLElement, opts: TransitionOptions) =>
-      opts.mode === 'ios'
-        ? iosTransitionAnimation(baseEl, opts)
-        : mdTransitionAnimation(baseEl, opts),
+/** Se apaga en el primer tercio, sin moverse. */
+function fadeOutFirst(page: Animation | null): void {
+  page?.keyframes([
+    { offset: 0, opacity: '1' },
+    { offset: OUT_FIRST, opacity: '0' },
+    { offset: 1, opacity: '0' },
+  ]);
+}
+
+/** Aparece cuando la otra ya se apagó, sin moverse. */
+function fadeInAfter(page: Animation): void {
+  page.keyframes([
+    { offset: 0, opacity: '0' },
+    { offset: OUT_FIRST, opacity: '0' },
+    { offset: 1, opacity: '1' },
+  ]);
+}
+
+/**
+ * Como dos páginas puestas una al lado de la otra: la nueva entra desde su lado y empuja a la otra.
+ * 1 es desde la derecha y -1 desde la izquierda.
+ */
+function push(side: 1 | -1, entering: Animation, leaving: Animation | null): void {
+  entering.fromTo('transform', `translateX(${side * 100}%)`, 'translateX(0)');
+  leaving?.fromTo('transform', 'translateX(0)', `translateX(${side * -100}%)`);
+}
+
+const PUSH_EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
+
+const sideways = transition(
+  { duration: 380, easing: PUSH_EASING },
+  (entering, leaving, back) => push(back ? -1 : 1, entering, leaving),
+  { keepsGlass: true },
+);
+
+/** La de Ionic en Android, con la página que sale apagándose en vez de quedar debajo. */
+const rise = transition(
+  (back) =>
+    back
+      ? { duration: 200, easing: 'cubic-bezier(0.47, 0, 0.745, 0.715)' }
+      : { duration: 280, easing: 'cubic-bezier(0.36, 0.66, 0.04, 1)' },
+  (entering, leaving, back) => {
+    if (back) {
+      leaving?.fromTo('transform', 'translateY(0)', 'translateY(40px)').fromTo('opacity', '1', '0');
+      fadeInAfter(entering);
+    } else {
+      entering.fromTo('transform', 'translateY(40px)', 'translateY(0)').fromTo('opacity', '0', '1');
+      fadeOutFirst(leaving);
+    }
   },
+);
+
+/** La primera es la que usa la app; las demás, para probar. */
+export const PAGE_TRANSITIONS: PageTransition[] = [
   {
     id: 'fundido',
     name: 'Fundido',
-    description: 'La nueva aparece encima de la anterior, sin moverse.',
-    builder: transition({ duration: 220, easing: 'ease-out' }, (entering, leaving, back) => {
-      if (back) {
-        leaving?.fromTo('opacity', '1', '0');
-      } else {
-        entering.fromTo('opacity', '0', '1');
-      }
+    description: 'La de la app: la nueva aparece mientras la anterior se apaga, sin moverse.',
+    builder: transition({ duration: 220, easing: 'ease-out' }, (entering, leaving) => {
+      entering.fromTo('opacity', '0', '1');
+      leaving?.fromTo('opacity', '1', '0');
     }),
+  },
+  {
+    id: 'ionic',
+    name: 'La de Ionic',
+    description:
+      'En Android la pantalla nueva sube un poco mientras aparece; en iPhone entra de lado.',
+    builder: (baseEl: HTMLElement, opts: TransitionOptions) =>
+      opts.mode === 'ios' ? sideways(baseEl, opts) : rise(baseEl, opts),
   },
   {
     id: 'pasar',
@@ -121,22 +185,7 @@ export const PAGE_TRANSITIONS: PageTransition[] = [
     id: 'lateral',
     name: 'Deslizar de lado',
     description: 'La nueva entra desde la derecha y empuja la anterior, como en un iPhone.',
-    builder: transition(
-      { duration: 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' },
-      (entering, leaving, back) => {
-        if (back) {
-          leaving?.fromTo('transform', 'translateX(0)', 'translateX(100%)');
-          entering
-            .fromTo('transform', 'translateX(-25%)', 'translateX(0)')
-            .fromTo('opacity', '0.7', '1');
-        } else {
-          entering.fromTo('transform', 'translateX(100%)', 'translateX(0)');
-          leaving
-            ?.fromTo('transform', 'translateX(0)', 'translateX(-25%)')
-            .fromTo('opacity', '1', '0.7');
-        }
-      },
-    ),
+    builder: sideways,
   },
   {
     id: 'eje-x',
@@ -202,12 +251,13 @@ export const PAGE_TRANSITIONS: PageTransition[] = [
     builder: transition(
       { duration: 420, easing: 'cubic-bezier(0.65, 0, 0.35, 1)' },
       (entering, leaving, back) => {
-        // clipPath y no clip-path: las animaciones del navegador piden el nombre en camelCase.
-        if (back) {
-          leaving?.fromTo('clipPath', 'inset(0 0 0 0)', 'inset(0 100% 0 0)');
-        } else {
-          entering.fromTo('clipPath', 'inset(0 100% 0 0)', 'inset(0 0 0 0)');
-        }
+        // La anterior se recorta por el mismo borde por el que aparece la nueva. clipPath y no
+        // clip-path: las animaciones del navegador piden el nombre en camelCase.
+        const whole = 'inset(0 0 0 0)';
+        const onlyLeft = 'inset(0 100% 0 0)';
+        const onlyRight = 'inset(0 0 0 100%)';
+        entering.fromTo('clipPath', back ? onlyRight : onlyLeft, whole);
+        leaving?.fromTo('clipPath', whole, back ? onlyLeft : onlyRight);
       },
     ),
   },
@@ -225,10 +275,12 @@ export const PAGE_TRANSITIONS: PageTransition[] = [
           leaving
             ?.fromTo('transform', 'translateX(0)', 'translateX(60px)')
             .fromTo('opacity', '1', '0');
+          fadeInAfter(entering);
         } else {
           entering
             .fromTo('transform', 'translateX(60px)', 'translateX(0)')
             .fromTo('opacity', '0', '1');
+          fadeOutFirst(leaving);
         }
       },
     ),
@@ -244,52 +296,15 @@ export const PAGE_TRANSITIONS: PageTransition[] = [
 /**
  * Deslizar entre las secciones de la barra inferior (tab-bar.ts), como páginas puestas una al lado
  * de la otra en el orden de la barra. No está en PAGE_TRANSITIONS porque no se elige: las demás
- * pantallas siguen con la del menú de administrador.
- *
- * Solo se mueve el contenido. El fondo de regalos es igual en todas las pantallas y queda quieto:
- * moviéndolo se vería pasar la unión entre los dos. Para eso la página que entra va encima con su
- * fondo escondido. Las barras no participan: están fuera de las páginas (app.ts).
- *
- * Pide que la que entra quede encima también al volver: `animationDirection: 'forward'`.
+ * pantallas siguen con la del menú de administrador. El lado lo decide la barra y no si se avanza o
+ * se vuelve.
  */
 function slideSections(side: 1 | -1): AnimationBuilder {
-  return (_baseEl: HTMLElement, opts: TransitionOptions) => {
-    const root = createAnimation().duration(450).easing('cubic-bezier(0.32, 0.72, 0, 1)');
-    const enteringPage = pageOf(opts.enteringEl);
-
-    root.addAnimation([
-      createAnimation().addElement(enteringPage).beforeRemoveClass('ion-page-invisible'),
-      createAnimation()
-        .addElement(contentPart(enteringPage, 'scroll'))
-        .fill('both')
-        .fromTo('transform', `translateX(${side * 100}%)`, 'translateX(0)'),
-      hiddenMeanwhile(contentPart(enteringPage, 'background')),
-    ]);
-
-    if (opts.leavingEl) {
-      root.addAnimation(
-        createAnimation()
-          .addElement(contentPart(pageOf(opts.leavingEl), 'scroll'))
-          .fill('both')
-          .fromTo('transform', 'translateX(0)', `translateX(${side * -100}%)`),
-      );
-    }
-    return root;
-  };
-}
-
-/** Una parte interna del ion-content de la página: lo que se desplaza ('scroll') o su fondo. */
-function contentPart(page: HTMLElement, part: 'scroll' | 'background'): Element[] {
-  const content = page.querySelector(':scope > ion-content');
-  return [...(content?.shadowRoot?.querySelectorAll(`[part="${part}"]`) ?? [])];
-}
-
-/**
- * Esconde los elementos mientras dura la transición. Con cuadros clave y no con beforeStyles: sin
- * ellos, Ionic da la animación por terminada al partir y los muestra de inmediato.
- */
-function hiddenMeanwhile(elements: Element[]): Animation {
-  return createAnimation().addElement(elements).fill('both').fromTo('opacity', '0', '0');
+  return transition(
+    { duration: 450, easing: PUSH_EASING },
+    (entering, leaving) => push(side, entering, leaving),
+    { keepsGlass: true },
+  );
 }
 
 export const SECTION_SLIDE = {

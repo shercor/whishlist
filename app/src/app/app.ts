@@ -116,7 +116,8 @@ import { TopBar } from './shared/top-bar';
             </ion-list>
           </ion-content>
         </ion-menu>
-        <div id="main" class="ion-page">
+        <!-- El fondo de la app va aquí, detrás de todas las pantallas: al cambiar de una a otra, queda quieto. -->
+        <div id="main" class="ion-page app-background">
           @if (showBars()) {
             <app-top-bar />
           }
