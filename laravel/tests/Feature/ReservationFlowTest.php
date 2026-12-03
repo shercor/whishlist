@@ -16,7 +16,7 @@ use Tests\TestCase;
  *
  * Que el dueño no reserve en su propia lista lo sostiene únicamente la policy
  * —`reservations` no sabe de listas, así que ningún índice puede impedirlo—, y
- * que perder la carrera termine en un aviso y no en un error 500 lo sostiene
+ * que perder la carrera termine en un 409 y no en un error 500 lo sostiene
  * únicamente el controlador. Ninguna de las dos se cae sola si se rompe.
  */
 class ReservationFlowTest extends TestCase
@@ -50,8 +50,8 @@ class ReservationFlowTest extends TestCase
 
         $this->assertFalse($duenio->can('create', [Reservation::class, $item]));
 
-        $this->actingAs($duenio)
-            ->post(route('reservations.store', $item))
+        $this->actingAs($duenio, 'sanctum')
+            ->postJson(route('api.v1.reservations.store'), ['wishlist_item_id' => $item->id])
             ->assertForbidden();
 
         // Y sobre todo: no quedó nada guardado. Una reserva del dueño sobre su
@@ -59,16 +59,17 @@ class ReservationFlowTest extends TestCase
         $this->assertSame(0, $item->reservations()->count());
     }
 
-    public function test_someone_else_can_reserve_it_and_gets_told_the_owner_will_not_find_out(): void
+    public function test_someone_else_can_reserve_it_with_a_note(): void
     {
         $regalador = User::factory()->create();
         $item = $this->regaloDeOtro();
 
-        $this->actingAs($regalador)
-            ->from(route('gifts.show', $item->wishlist))
-            ->post(route('reservations.store', $item), ['note' => 'Se lo llevo el sábado'])
-            ->assertRedirect(route('gifts.show', $item->wishlist))
-            ->assertSessionHas('status');
+        $this->actingAs($regalador, 'sanctum')
+            ->postJson(route('api.v1.reservations.store'), [
+                'wishlist_item_id' => $item->id,
+                'note' => 'Se lo llevo el sábado',
+            ])
+            ->assertCreated();
 
         $reserva = $item->reservations()->firstOrFail();
 
@@ -93,8 +94,8 @@ class ReservationFlowTest extends TestCase
         // ya está tomado.
         $this->assertTrue($tardio->can('view', $item->wishlist));
 
-        $this->actingAs($tardio)
-            ->post(route('reservations.store', $item))
+        $this->actingAs($tardio, 'sanctum')
+            ->postJson(route('api.v1.reservations.store'), ['wishlist_item_id' => $item->id])
             ->assertForbidden();
 
         $this->assertSame(1, $item->reservations()->count());
@@ -121,12 +122,12 @@ class ReservationFlowTest extends TestCase
     }
 
     /**
-     * Y el controlador convierte ese null en un aviso. Se simula el choque con
+     * Y el controlador convierte ese null en un 409. Se simula el choque con
      * un doble del servicio porque por HTTP no se puede: la policy vería el
      * regalo ya tomado y cortaría antes, que es justo el camino que este test
      * no quiere probar.
      */
-    public function test_losing_the_race_shows_a_message_instead_of_blowing_up(): void
+    public function test_losing_the_race_answers_409_instead_of_blowing_up(): void
     {
         $perdedor = User::factory()->create();
         $item = $this->regaloDeOtro();
@@ -136,11 +137,9 @@ class ReservationFlowTest extends TestCase
             ->once()
             ->andReturnNull();
 
-        $this->actingAs($perdedor)
-            ->from(route('gifts.show', $item->wishlist))
-            ->post(route('reservations.store', $item))
-            ->assertRedirect(route('gifts.show', $item->wishlist))
-            ->assertSessionHas('error', 'Alguien se te adelantó y ya lo reservó.');
+        $this->actingAs($perdedor, 'sanctum')
+            ->postJson(route('api.v1.reservations.store'), ['wishlist_item_id' => $item->id])
+            ->assertConflict();
     }
 
     /**
@@ -152,12 +151,11 @@ class ReservationFlowTest extends TestCase
         $regalador = User::factory()->create();
         $item = $this->regaloDeOtro();
 
-        Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
+        $reserva = Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
 
-        $this->actingAs($regalador)
-            ->from(route('reservations.index'))
-            ->delete(route('reservations.destroy', $item))
-            ->assertSessionHas('status');
+        $this->actingAs($regalador, 'sanctum')
+            ->deleteJson(route('api.v1.reservations.destroy', $reserva))
+            ->assertNoContent();
 
         $this->assertSame(0, $item->reservations()->whereNotNull('active_flag')->count());
         $this->assertSame(1, WishlistItem::available()->whereKey($item->id)->count());

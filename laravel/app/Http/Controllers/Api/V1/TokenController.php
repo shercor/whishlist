@@ -22,9 +22,8 @@ use Illuminate\Validation\ValidationException;
 class TokenController extends Controller
 {
     /**
-     * El mismo freno que la pantalla de login: cinco intentos por correo e ip.
-     * Sin esto la API sería la puerta cómoda para probar contraseñas a lo
-     * bruto, justo la que el formulario ya tiene cerrada.
+     * Cinco intentos por correo e ip. Sin este freno se podrían probar
+     * contraseñas sin límite.
      */
     private const INTENTOS = 5;
 

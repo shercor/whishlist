@@ -13,6 +13,7 @@ use App\Models\Wishlist;
 use App\Models\WishlistAccess;
 use App\Models\WishlistItem;
 use App\Notifications\ReservationExpiring;
+use App\Notifications\ReservationReleased;
 use App\Services\ReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -77,36 +78,10 @@ class ReservationSweepHardeningTest extends TestCase
     }
 
     /**
-     * El barrido decide por otras personas, así que no puede mirar la sesión.
-     *
-     * `WishlistPolicy::view()` mezcla dos cosas: lo que tienes concedido y lo
-     * que *esta sesión* abrió con el enlace. Preguntando `view()` en nombre de
-     * un tercero, una lista que yo abrí con el enlace parecía alcanzable para
-     * todo el mundo, y sus reservas se salvaban del barrido sin motivo.
-     *
-     * En consola no hay sesión y no se notaba. Se notaría el día que alguien
-     * llame al barrido desde una petición —que es justo lo que propone el
-     * HANDOFF para hacerlo instantáneo—.
+     * Quien entró por el enlace conserva su reserva aunque no siga al dueño: el
+     * acceso quedó anotado en la base.
      */
-    public function test_a_link_open_in_this_session_does_not_save_someone_elses_reservation(): void
-    {
-        [, $regalador, $lista, , $reserva] = $this->escena();
-
-        $this->quitarleElAcceso($lista, $regalador);
-        $this->assertFalse($regalador->fresh()->can('viewDurably', $lista->fresh()));
-
-        // Alguien —cualquiera— abre esa lista con el enlace en esta sesión.
-        $lista->unlockByLink();
-
-        $this->assertSame(1, $this->barrer());
-        $this->assertFalse($reserva->fresh()->isActive());
-    }
-
-    /**
-     * Y al revés: quien de verdad entró por el enlace no depende de la sesión
-     * para conservar su reserva, porque el acceso quedó anotado en la base.
-     */
-    public function test_a_link_access_is_honoured_without_any_session(): void
+    public function test_a_link_access_keeps_the_reservation(): void
     {
         [, $regalador, $lista, , $reserva] = $this->escena();
 
@@ -184,7 +159,6 @@ class ReservationSweepHardeningTest extends TestCase
         $this->barrer();
 
         $this->assertSame(ReservationStatus::REVOKED, $reserva->fresh()->statusEnum());
-        $this->assertSame('Liberada', $reserva->fresh()->statusEnum()->title());
     }
 
     /**
@@ -303,6 +277,6 @@ class ReservationSweepHardeningTest extends TestCase
 
         $this->assertSame(3, $this->barrer());
         $this->assertSame(0, Reservation::query()->whereNotNull('active_flag')->count());
-        Notification::assertSentToTimes($regalador, \App\Notifications\ReservationReleased::class, 3);
+        Notification::assertSentToTimes($regalador, ReservationReleased::class, 3);
     }
 }

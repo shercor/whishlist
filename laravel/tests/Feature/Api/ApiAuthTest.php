@@ -95,10 +95,14 @@ class ApiAuthTest extends TestCase
      */
     public function test_the_answer_is_json_and_not_a_redirect(): void
     {
-        $respuesta = $this->getJson(route('api.v1.me.show'));
+        // Con y sin `Accept: application/json`: sin él, Laravel buscaría la
+        // página de login, que no existe, y respondería 500.
+        foreach ([$this->getJson(...), $this->get(...)] as $pedir) {
+            $respuesta = $pedir(route('api.v1.me.show'));
 
-        $respuesta->assertUnauthorized();
-        $this->assertJson($respuesta->content());
+            $respuesta->assertUnauthorized();
+            $this->assertJson($respuesta->content());
+        }
     }
 
     public function test_closing_the_session_revokes_only_this_device(): void

@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Reservation;
+use App\Support\AppPath;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -44,7 +45,7 @@ class ReservationReleased extends Notification implements ShouldQueue
         return [
             'titulo' => 'Se soltó una reserva tuya',
             'detalle' => $item->displayName().' · ya no puedes ver esa lista',
-            'url' => route('reservations.index'),
+            'url' => AppPath::reservations(),
             'icono' => '🔓',
         ];
     }

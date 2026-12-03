@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Crear una cuenta. Responde igual que `POST /tokens`: quien se registra queda
- * dentro, como en la web, sin verificar el correo.
+ * dentro, sin verificar el correo.
  */
 class RegistrationController extends Controller
 {

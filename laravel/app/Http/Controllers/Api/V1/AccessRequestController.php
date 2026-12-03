@@ -21,10 +21,10 @@ use Illuminate\Validation\ValidationException;
 /**
  * El reparto de acceso a listas privadas.
  *
- * Dos caminos, como en la web: se pide (y el dueño responde) o el dueño invita
- * a alguien de su gente. Invitar exige que la persona ya te siga, y eso no es
- * un detalle de formulario: sin esa condición se podría repartir una lista
- * privada entre desconocidos mandando ids.
+ * Dos caminos: se pide (y el dueño responde) o el dueño invita
+ * a alguien de su gente. Invitar exige que la persona ya te siga: sin esa
+ * condición se podría repartir una lista privada entre desconocidos mandando
+ * ids.
  */
 class AccessRequestController extends Controller
 {
@@ -41,8 +41,8 @@ class AccessRequestController extends Controller
                         ->latest()
                         ->get()
                 )->resolve($request),
-                // De una lista que no te dieron solo se dice de quién es, igual
-                // que en la web: su nombre es cosa de su dueño.
+                // De una lista que no te dieron solo se dice de quién es: su
+                // nombre es cosa de su dueño.
                 'sent' => $usuario->accessRequests()->with('wishlist.user')->latest()->get()
                     ->map(fn ($acceso) => [
                         ...WishlistAccessResource::make($acceso)->resolve($request),
@@ -108,8 +108,7 @@ class AccessRequestController extends Controller
             'responded_at' => now(),
         ]);
 
-        // Mismo criterio que la web: se avisa de la respuesta a un pedido, y
-        // nunca de una revocación.
+        // Se avisa de la respuesta a un pedido, y nunca de una revocación.
         if ($access->sourceEnum() === AccessSource::REQUEST
             && $datos['status'] !== AccessRequestStatus::REVOKED->label()) {
             $access->user->notify(new AccessAnswered($access->fresh()));
@@ -164,7 +163,7 @@ class AccessRequestController extends Controller
     /**
      * Echar a alguien de una lista.
      *
-     * Se borra la fila y no se marca revocada, igual que en la web: el único de
+     * Se borra la fila y no se marca revocada: el único de
      * (wishlist_id, user_id) dejaría a esa persona bloqueada para siempre si se
      * quisiera volver a invitarla.
      */

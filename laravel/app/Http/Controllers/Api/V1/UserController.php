@@ -13,9 +13,8 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 /**
  * Encontrar gente y ver su perfil.
  *
- * La búsqueda mira solo el `username`, nunca el nombre real ni el correo. Es la
- * misma regla que la web y por el mismo motivo: si buscara por nombre, la
- * opción de ocultarlo no serviría de nada, y por correo bastaría con probar
+ * La búsqueda mira solo el `username`, nunca el nombre real ni el correo: si
+ * buscara por nombre, la opción de ocultarlo no serviría de nada, y por correo bastaría con probar
  * direcciones para saber quién está registrado.
  */
 class UserController extends Controller
@@ -54,8 +53,7 @@ class UserController extends Controller
         return response()->json([
             'data' => [
                 ...UserResource::make($user)->resolve($request),
-                // Lo mismo que la web dice en el perfil («Perfil privado»): decide
-                // si el botón es «Seguir» o «Pedir seguirlo».
+                // Decide si el botón es «Seguir» o «Pedir seguirlo».
                 'is_private' => (bool) $user->is_private,
                 // null si no lo sigo ni se lo pedí; si no, `pendiente` o `aceptado`.
                 'follow_status' => $user->id === $yo->id ? null : $yo->followTo($user)?->status,

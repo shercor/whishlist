@@ -19,7 +19,7 @@ import { AppNotification } from '../../core/api/models';
 import { NotificationsService } from '../../core/api/notifications.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
-import { REQUESTS_PATH, appPathFor, noticeIcon } from '../../shared/app-path';
+import { REQUESTS_PATH, noticeIcon } from '../../shared/notice-icon';
 import { DayGroup, dayGroup, formatAgo } from '../../shared/format';
 import { Notify } from '../../shared/notify';
 
@@ -98,11 +98,10 @@ export class NoticesPanel {
         .catch(() => undefined);
     }
 
-    const path = appPathFor(notification.url);
-    if (path === REQUESTS_PATH) {
+    if (notification.url === REQUESTS_PATH) {
       this.showRequests.emit();
-    } else if (path) {
-      await this.nav.navigateForward(path);
+    } else if (notification.url) {
+      await this.nav.navigateForward(notification.url);
     }
   }
 

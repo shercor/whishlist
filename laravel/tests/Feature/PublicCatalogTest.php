@@ -29,14 +29,14 @@ class PublicCatalogTest extends TestCase
 
     private function agregarRegalo(User $duenio, Wishlist $lista, array $extra = []): void
     {
-        $this->actingAs($duenio)
-            ->post(route('items.store', $lista), [
+        $this->actingAs($duenio, 'sanctum')
+            ->postJson(route('api.v1.items.store', $lista), [
                 'name' => 'Taza de greda de Pomaire',
                 'category_id' => Category::factory()->create()->id,
                 'priority' => ItemPriority::MEDIUM->label(),
                 ...$extra,
             ])
-            ->assertSessionHasNoErrors();
+            ->assertSuccessful();
     }
 
     public function test_a_handwritten_gift_stays_private_by_default(): void
@@ -58,7 +58,7 @@ class PublicCatalogTest extends TestCase
         $duenio = User::factory()->create();
         $lista = Wishlist::factory()->create(['user_id' => $duenio->id]);
 
-        $this->agregarRegalo($duenio, $lista, ['share_with_catalog' => '1']);
+        $this->agregarRegalo($duenio, $lista, ['share_with_catalog' => true]);
 
         $producto = Product::where('name', 'Taza de greda de Pomaire')->firstOrFail();
 
@@ -80,7 +80,7 @@ class PublicCatalogTest extends TestCase
         $duenio = User::factory()->create(['is_private' => true]);
         $lista = Wishlist::factory()->create(['user_id' => $duenio->id]);
 
-        $this->agregarRegalo($duenio, $lista, ['share_with_catalog' => '1']);
+        $this->agregarRegalo($duenio, $lista, ['share_with_catalog' => true]);
 
         $extranio = User::factory()->create();
 
@@ -93,15 +93,14 @@ class PublicCatalogTest extends TestCase
         $autor = User::factory()->create();
         $lista = Wishlist::factory()->create(['user_id' => $autor->id]);
 
-        $this->agregarRegalo($autor, $lista, ['share_with_catalog' => '1']);
+        $this->agregarRegalo($autor, $lista, ['share_with_catalog' => true]);
 
         $producto = Product::where('name', 'Taza de greda de Pomaire')->firstOrFail();
         $otra = User::factory()->create();
 
-        $this->actingAs($otra)
-            ->from(route('discover'))
-            ->post(route('products.like', $producto))
-            ->assertRedirect(route('discover'));
+        $this->actingAs($otra, 'sanctum')
+            ->putJson(route('api.v1.products.like.store', $producto))
+            ->assertNoContent();
 
         $this->assertSame(1, $producto->likes()->count());
     }
@@ -115,10 +114,9 @@ class PublicCatalogTest extends TestCase
 
         ProductLike::factory()->for($producto)->create();
 
-        $this->actingAs($autor)
-            ->from(route('discover'))
-            ->delete(route('products.unpublish', $producto))
-            ->assertSessionHas('status');
+        $this->actingAs($autor, 'sanctum')
+            ->deleteJson(route('api.v1.products.publication.destroy', $producto))
+            ->assertSuccessful();
 
         $producto->refresh();
 
@@ -141,7 +139,7 @@ class PublicCatalogTest extends TestCase
         $suLista = Wishlist::factory()->create(['user_id' => $otra->id]);
         $suRegalo = WishlistItem::factory()->for($suLista)->for($producto)->create();
 
-        $this->actingAs($autor)->delete(route('products.unpublish', $producto));
+        $this->actingAs($autor, 'sanctum')->deleteJson(route('api.v1.products.publication.destroy', $producto));
 
         $this->assertNotNull($suRegalo->fresh());
         $this->assertNotNull($suRegalo->fresh()->product);
@@ -153,8 +151,8 @@ class PublicCatalogTest extends TestCase
         $autor = User::factory()->create();
         $producto = Product::factory()->create(['created_by_user_id' => $autor->id, 'is_public' => true]);
 
-        $this->actingAs(User::factory()->create())
-            ->delete(route('products.unpublish', $producto))
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->deleteJson(route('api.v1.products.publication.destroy', $producto))
             ->assertForbidden();
 
         $this->assertTrue((bool) $producto->fresh()->is_public);
@@ -168,8 +166,8 @@ class PublicCatalogTest extends TestCase
     {
         $curado = Product::factory()->create(['created_by_user_id' => null, 'is_public' => true]);
 
-        $this->actingAs(User::factory()->create())
-            ->delete(route('products.unpublish', $curado))
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->deleteJson(route('api.v1.products.publication.destroy', $curado))
             ->assertForbidden();
 
         $this->assertTrue((bool) $curado->fresh()->is_public);

@@ -17,17 +17,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 /**
- * Los cuatro avisos que faltaban.
- *
- * Cada uno se prueba **por la web y por la API**, y eso es lo importante de este
- * archivo: los avisos se disparan desde los controladores, hay dos juegos de
- * controladores para las mismas acciones, y agregar un aviso en uno y olvidarlo
- * en el otro no rompe nada visible. Es exactamente así como los dos caminos se
- * desincronizan.
+ * Los avisos que nacen de lo que hace otra persona: responder un pedido, dar una
+ * lista, seguir a alguien y aceptar un seguimiento. Se disparan desde los
+ * controladores, así que se prueban por la API y no llamando a la notificación.
  */
 class NotificationEventsTest extends TestCase
 {
@@ -71,29 +66,13 @@ class NotificationEventsTest extends TestCase
         [$duenio, $curioso, $lista] = $this->duenioYCurioso();
         $acceso = $this->solicitud($curioso, $lista);
 
-        $this->actingAs($duenio)->patch(route('access.update', $acceso), [
+        $this->actingAs($duenio, 'sanctum')->patchJson(route('api.v1.access.update', $acceso), [
             'status' => AccessRequestStatus::APPROVED->label(),
-        ])->assertSessionHasNoErrors();
+        ])->assertSuccessful();
 
         Notification::assertSentTo($curioso, AccessAnswered::class);
         // Al dueño no se le avisa de su propia respuesta.
         Notification::assertNotSentTo($duenio, AccessAnswered::class);
-    }
-
-    public function test_approving_a_request_through_the_api_tells_them_too(): void
-    {
-        Notification::fake();
-
-        [$duenio, $curioso, $lista] = $this->duenioYCurioso();
-        $acceso = $this->solicitud($curioso, $lista);
-
-        Sanctum::actingAs($duenio);
-
-        $this->patchJson(route('api.v1.access.update', $acceso), [
-            'status' => AccessRequestStatus::APPROVED->label(),
-        ])->assertOk();
-
-        Notification::assertSentTo($curioso, AccessAnswered::class);
     }
 
     public function test_a_rejection_is_told_but_never_names_the_list(): void
@@ -101,7 +80,7 @@ class NotificationEventsTest extends TestCase
         [$duenio, $curioso, $lista] = $this->duenioYCurioso();
         $acceso = $this->solicitud($curioso, $lista);
 
-        $this->actingAs($duenio)->patch(route('access.update', $acceso), [
+        $this->actingAs($duenio, 'sanctum')->patchJson(route('api.v1.access.update', $acceso), [
             'status' => AccessRequestStatus::REJECTED->label(),
         ]);
 
@@ -124,7 +103,7 @@ class NotificationEventsTest extends TestCase
         [$duenio, $curioso, $lista] = $this->duenioYCurioso();
         $acceso = $this->solicitud($curioso, $lista);
 
-        $this->actingAs($duenio)->patch(route('access.update', $acceso), [
+        $this->actingAs($duenio, 'sanctum')->patchJson(route('api.v1.access.update', $acceso), [
             'status' => AccessRequestStatus::REVOKED->label(),
         ]);
 
@@ -139,24 +118,9 @@ class NotificationEventsTest extends TestCase
 
         [$duenio, $curioso, $lista] = $this->duenioYCurioso();
 
-        $this->actingAs($duenio)->post(route('access.invite', $lista), [
-            'user_id' => $curioso->id,
-        ])->assertSessionHasNoErrors();
-
-        Notification::assertSentTo($curioso, WishlistShared::class);
-    }
-
-    public function test_an_invitation_through_the_api_is_announced_too(): void
-    {
-        Notification::fake();
-
-        [$duenio, $curioso, $lista] = $this->duenioYCurioso();
-
-        Sanctum::actingAs($duenio);
-
-        $this->postJson(route('api.v1.access.invite', $lista), [
+        $this->actingAs($duenio, 'sanctum')->postJson(route('api.v1.access.invite', $lista), [
             'username' => $curioso->username,
-        ])->assertCreated();
+        ])->assertSuccessful();
 
         Notification::assertSentTo($curioso, WishlistShared::class);
     }
@@ -170,7 +134,7 @@ class NotificationEventsTest extends TestCase
         $seguido = User::factory()->create(['is_private' => false]);
         $seguidor = User::factory()->create();
 
-        $this->actingAs($seguidor)->post(route('follows.store', $seguido));
+        $this->actingAs($seguidor, 'sanctum')->postJson(route('api.v1.follows.store', $seguido));
 
         Notification::assertSentTo($seguido, FollowReceived::class);
     }
@@ -180,7 +144,7 @@ class NotificationEventsTest extends TestCase
         $seguido = User::factory()->create(['is_private' => true]);
         $seguidor = User::factory()->create();
 
-        $this->actingAs($seguidor)->post(route('follows.store', $seguido));
+        $this->actingAs($seguidor, 'sanctum')->postJson(route('api.v1.follows.store', $seguido));
 
         $datos = $seguido->notifications()->firstOrFail()->data;
 
@@ -196,24 +160,10 @@ class NotificationEventsTest extends TestCase
         $seguidor = User::factory()->create();
 
         foreach (range(1, 2) as $ignorado) {
-            $this->actingAs($seguidor)->post(route('follows.store', $seguido));
+            $this->actingAs($seguidor, 'sanctum')->postJson(route('api.v1.follows.store', $seguido));
         }
 
         $this->assertSame(1, $seguido->notifications()->count());
-    }
-
-    public function test_following_through_the_api_is_announced(): void
-    {
-        Notification::fake();
-
-        $seguido = User::factory()->create(['is_private' => false]);
-        $seguidor = User::factory()->create();
-
-        Sanctum::actingAs($seguidor);
-
-        $this->postJson(route('api.v1.follows.store', $seguido))->assertCreated();
-
-        Notification::assertSentTo($seguido, FollowReceived::class);
     }
 
     // --- Te aceptaron ---------------------------------------------------------
@@ -227,27 +177,9 @@ class NotificationEventsTest extends TestCase
 
         $follow = Follow::factory()->between($seguidor, $seguido)->create();
 
-        $this->actingAs($seguido)->patch(route('follows.update', $follow), [
+        $this->actingAs($seguido, 'sanctum')->patchJson(route('api.v1.follows.update', $follow), [
             'decision' => 'aceptar',
-        ])->assertSessionHasNoErrors();
-
-        Notification::assertSentTo($seguidor, FollowAccepted::class);
-    }
-
-    public function test_accepting_through_the_api_tells_them_too(): void
-    {
-        Notification::fake();
-
-        $seguido = User::factory()->create(['is_private' => true]);
-        $seguidor = User::factory()->create();
-
-        $follow = Follow::factory()->between($seguidor, $seguido)->create();
-
-        Sanctum::actingAs($seguido);
-
-        $this->patchJson(route('api.v1.follows.update', $follow), [
-            'decision' => 'aceptar',
-        ])->assertOk();
+        ])->assertSuccessful();
 
         Notification::assertSentTo($seguidor, FollowAccepted::class);
     }
@@ -265,7 +197,7 @@ class NotificationEventsTest extends TestCase
 
         $follow = Follow::factory()->between($seguidor, $seguido)->create();
 
-        $this->actingAs($seguido)->patch(route('follows.update', $follow), [
+        $this->actingAs($seguido, 'sanctum')->patchJson(route('api.v1.follows.update', $follow), [
             'decision' => 'rechazar',
         ]);
 
@@ -283,7 +215,7 @@ class NotificationEventsTest extends TestCase
             'show_name' => false,
         ]);
 
-        $this->actingAs($seguidor)->post(route('follows.store', $seguido));
+        $this->actingAs($seguidor, 'sanctum')->postJson(route('api.v1.follows.store', $seguido));
 
         $datos = $seguido->notifications()->firstOrFail()->data;
 

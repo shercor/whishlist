@@ -9,10 +9,9 @@ use Illuminate\Http\UploadedFile;
 /**
  * El regalo que alguien escribe a mano, cuando no está en el catálogo.
  *
- * Existe porque lo crean dos sitios —el formulario de la web y la API— y son
- * decisiones que no pueden divergir: su autor queda anotado, el nombre del
- * archivo lo inventa Laravel, la foto se achica en la cola, y nace privado
- * salvo que la persona pida compartirlo.
+ * Junta las decisiones que van siempre con una ficha así: su autor queda
+ * anotado, el nombre del archivo lo inventa Laravel, la foto se achica en la
+ * cola, y nace privada salvo que la persona pida compartirla.
  */
 class UserProductCreator
 {

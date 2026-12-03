@@ -13,7 +13,7 @@ EXE := $(DC) exec app
 # Sin TTY: para usar dentro de scripts / CI, donde no hay terminal interactiva.
 RUN := $(DC) exec -T app
 
-# Argumentos libres para `make artisan`, `make composer`, `make npm`.
+# Argumentos libres para `make artisan` y `make composer`.
 # Evita que make interprete "migrate:status" como un target.
 ARGS = $(filter-out $@,$(MAKECMDGOALS))
 %:
@@ -23,7 +23,7 @@ ARGS = $(filter-out $@,$(MAKECMDGOALS))
         hooks install key storage migrate fresh seed admin optimize test test-db \
         sh sh-root logs logs-app logs-web test-web ps db xdebug-on xdebug-off \
         queue-status queue-logs queue-restart queue-failed queue-retry \
-        artisan composer npm api-docs api-docs-check
+        artisan composer api-docs api-docs-check
 
 ## --------------------------------------------------------------------------
 ## Puesta en marcha
@@ -48,8 +48,8 @@ setup: ## Instalación completa desde cero (el único comando que necesitas)
 	@$(MAKE) --no-print-directory seed
 	@set -a; . ./.env; set +a; \
 	 echo ""; \
-	 echo "  ✔ Listo -> http://localhost:$$HTTP_PORT"; \
-	 echo "    App:    http://localhost:$${WEB_PORT:-4202}  (Angular, se va completando)"; \
+	 echo "  ✔ Listo -> http://localhost:$${WEB_PORT:-4202}"; \
+	 echo "    API:    http://localhost:$$HTTP_PORT/api/v1"; \
 	 echo "    Admin:  $$(grep -E '^ADMIN_EMAIL=' laravel/.env | cut -d= -f2-)" \
 	      "/ $$(grep -E '^ADMIN_PASSWORD=' laravel/.env | cut -d= -f2-)"; \
 	 echo "    BD:     localhost:$$DB_PORT  usuario=$$DB_USERNAME  base=$$DB_DATABASE"; \
@@ -184,9 +184,6 @@ artisan: ## Ejecuta artisan. Con flags, entrecomilla: make artisan "make:model W
 
 composer: ## Ejecuta composer. Ej: make composer require laravel/sanctum
 	@$(EXE) composer $(ARGS)
-
-npm: ## Ejecuta npm. Ej: make npm install
-	@$(EXE) npm $(ARGS)
 
 test-db: ## Crea la base de datos de tests (si el volumen de db ya existía)
 	@set -a; . ./.env; set +a; \

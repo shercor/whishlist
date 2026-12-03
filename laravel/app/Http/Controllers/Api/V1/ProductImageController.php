@@ -25,7 +25,7 @@ class ProductImageController extends Controller
 {
     /**
      * Devuelve la ficha entera y no 204: el nombre del archivo lo inventa el
-     * servidor y el cliente necesita la URL nueva para pintarla.
+     * servidor y el cliente necesita la URL nueva para mostrarla.
      */
     public function store(Request $request, Product $product, ProductPhotoService $fotos): JsonResponse
     {

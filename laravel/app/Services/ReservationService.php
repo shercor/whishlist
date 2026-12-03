@@ -87,7 +87,7 @@ class ReservationService
             // misma hora —el orden lo decidía el orden de registro en
             // `routes/console.php`, que es un hilo muy fino del que colgar un
             // mensaje equivocado—.
-            if (! $reservation->user->can('viewDurably', $reservation->wishlistItem->wishlist)) {
+            if (! $reservation->user->can('view', $reservation->wishlistItem->wishlist)) {
                 continue;
             }
 
@@ -109,11 +109,10 @@ class ReservationService
      * regalo. Devuelve cuántas soltó.
      *
      * **Por qué barre en vez de engancharse a cada acción.** Se pierde el
-     * acceso por diez caminos —dejar de seguir, que te echen de seguidores,
-     * rechazar un seguimiento, revocar un acceso, cada uno por web y por API—
-     * y por dos más que no tocan ninguna fila de seguimiento ni de acceso: que
+     * acceso por varios caminos —dejar de seguir, que te echen de seguidores,
+     * rechazar un seguimiento, revocar un acceso— y por dos más que no tocan ninguna fila de seguimiento ni de acceso: que
      * el dueño vuelva privada una lista pública, o que cierre su perfil.
-     * Enganchar diez sitios es cómo se olvida el once.
+     * Enganchar cada sitio es cómo se olvida el siguiente.
      *
      * Pregunta a la misma policy que decide si la lista se abre, así que la
      * regla vive en un solo lugar y sigue valiendo cuando la policy cambie.
@@ -171,10 +170,7 @@ class ReservationService
 
             $clave = $reservation->user_id.':'.$wishlist->id;
 
-            // Nunca `can('view', ...)`: eso mira la sesión de quien esté
-            // corriendo esto y la aplicaría a una persona que no es. Ver
-            // `WishlistPolicy::viewDurably()`.
-            $alcanza = $veredictos[$clave] ??= $reservation->user->can('viewDurably', $wishlist);
+            $alcanza = $veredictos[$clave] ??= $reservation->user->can('view', $wishlist);
 
             if ($alcanza) {
                 continue;

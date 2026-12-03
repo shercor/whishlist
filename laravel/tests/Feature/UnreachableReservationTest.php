@@ -88,7 +88,7 @@ class UnreachableReservationTest extends TestCase
     {
         [$duenio, $regalador, , $reserva] = $this->conAcceso();
 
-        $this->actingAs($regalador)->delete(route('follows.destroy', $duenio));
+        $this->actingAs($regalador, 'sanctum')->deleteJson(route('api.v1.follows.destroy', $duenio));
 
         $this->assertSame(1, $this->barrer());
         $this->assertFalse($reserva->fresh()->isActive());
@@ -98,7 +98,7 @@ class UnreachableReservationTest extends TestCase
     {
         [$duenio, $regalador, , $reserva] = $this->conAcceso();
 
-        $this->actingAs($duenio)->delete(route('follows.remove', $regalador));
+        $this->actingAs($duenio, 'sanctum')->deleteJson(route('api.v1.follows.remove', $regalador));
 
         $this->assertSame(1, $this->barrer());
         $this->assertFalse($reserva->fresh()->isActive());
@@ -110,7 +110,7 @@ class UnreachableReservationTest extends TestCase
 
         $acceso = $lista->accesses()->where('user_id', $regalador->id)->firstOrFail();
 
-        $this->actingAs($duenio)->delete(route('access.revoke', [$lista, $acceso]));
+        $this->actingAs($duenio, 'sanctum')->deleteJson(route('api.v1.access.revoke', [$lista, $acceso]));
 
         $this->assertSame(1, $this->barrer());
         $this->assertFalse($reserva->fresh()->isActive());
@@ -125,10 +125,10 @@ class UnreachableReservationTest extends TestCase
     {
         [$duenio, , $lista, $reserva] = $this->conAcceso();
 
-        $this->actingAs($duenio)->put(route('wishlists.update', $lista), [
+        $this->actingAs($duenio, 'sanctum')->putJson(route('api.v1.wishlists.update', $lista), [
             'name' => $lista->name,
             'visibility' => WishlistVisibility::PRIVATE->label(),
-        ])->assertSessionHasNoErrors();
+        ])->assertSuccessful();
 
         $this->assertSame(1, $this->barrer());
         $this->assertFalse($reserva->fresh()->isActive());
@@ -166,7 +166,7 @@ class UnreachableReservationTest extends TestCase
 
         $item = $lista->items()->firstOrFail();
 
-        $this->actingAs($regalador)->delete(route('follows.destroy', $duenio));
+        $this->actingAs($regalador, 'sanctum')->deleteJson(route('api.v1.follows.destroy', $duenio));
         $this->barrer();
 
         $otro = User::factory()->create();
@@ -186,7 +186,7 @@ class UnreachableReservationTest extends TestCase
 
         [$duenio, $regalador] = $this->conAcceso();
 
-        $this->actingAs($regalador)->delete(route('follows.destroy', $duenio));
+        $this->actingAs($regalador, 'sanctum')->deleteJson(route('api.v1.follows.destroy', $duenio));
         $this->barrer();
 
         Notification::assertSentTo($regalador, ReservationReleased::class);
@@ -200,21 +200,18 @@ class UnreachableReservationTest extends TestCase
      */
     public function test_the_owner_sees_nothing_of_this(): void
     {
-        [$duenio, $regalador] = $this->conAcceso();
+        [$duenio, $regalador, $lista] = $this->conAcceso();
 
-        $this->actingAs($regalador)->delete(route('follows.destroy', $duenio));
+        $this->actingAs($regalador, 'sanctum')->deleteJson(route('api.v1.follows.destroy', $duenio));
         $this->barrer();
 
-        $html = $this->actingAs($duenio)
-            ->get(route('wishlists.index'))
+        $respuesta = $this->actingAs($duenio, 'sanctum')
+            ->getJson(route('api.v1.items.index', $lista))
             ->assertOk()
             ->getContent();
 
-        // Nada de buscar la palabra «reserva» a secas: sale en la URL de «Voy a
-        // regalar» de la barra, que está en todas las páginas. Lo que no puede
-        // aparecer es quién reservó ni rastro de que algo se soltó.
-        foreach ([$regalador->username, $regalador->name, 'Se soltó'] as $rastro) {
-            $this->assertStringNotContainsString($rastro, $html);
+        foreach ([$regalador->username, $regalador->name, 'reserv'] as $rastro) {
+            $this->assertStringNotContainsString($rastro, $respuesta);
         }
     }
 
@@ -226,7 +223,7 @@ class UnreachableReservationTest extends TestCase
     {
         [$duenio, $regalador] = $this->conAcceso();
 
-        $this->actingAs($regalador)->delete(route('follows.destroy', $duenio));
+        $this->actingAs($regalador, 'sanctum')->deleteJson(route('api.v1.follows.destroy', $duenio));
 
         $this->assertSame(1, $this->barrer());
         $this->assertSame(0, $this->barrer());
@@ -241,7 +238,7 @@ class UnreachableReservationTest extends TestCase
             ->expectsOutputToContain('No había reservas fuera de alcance.')
             ->assertSuccessful();
 
-        $this->actingAs($regalador)->delete(route('follows.destroy', $duenio));
+        $this->actingAs($regalador, 'sanctum')->deleteJson(route('api.v1.follows.destroy', $duenio));
 
         $this->artisan('reservations:release-unreachable')
             ->expectsOutputToContain('Reservas soltadas: 1.')

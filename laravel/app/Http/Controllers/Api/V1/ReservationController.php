@@ -14,11 +14,9 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 /**
  * Lo que voy a regalar.
  *
- * A diferencia de la web, acá la reserva **sí** es un recurso con id propio y
- * se suelta con `DELETE /reservations/{id}`. En el HTML se evitaba publicar
- * ids de reserva porque el mismo documento lo veía cualquiera; en la API cada
- * respuesta va a una sola persona y solo contiene sus reservas, así que su
- * propio id no le cuenta nada que no sepa.
+ * La reserva es un recurso con id propio y se suelta con
+ * `DELETE /reservations/{id}`. Publicar ese id no cuenta nada de nadie: cada
+ * respuesta va a una sola persona y solo contiene sus reservas.
  */
 class ReservationController extends Controller
 {

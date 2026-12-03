@@ -33,7 +33,7 @@ export interface AppNotification {
   id: string;
   title: string | null;
   detail: string | null;
-  /** Enlace a la pantalla de la web; la app lo traduce con appPathFor(). */
+  /** Ruta de la app que abre el aviso (`/regalar/5`). La arma `AppPath` en la API. */
   url: string | null;
   read: boolean;
   created_at: string | null;

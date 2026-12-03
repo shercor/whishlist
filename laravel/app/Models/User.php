@@ -45,7 +45,7 @@ class User extends Authenticatable
      * Con qué se le nombra delante de otros.
      *
      * Este método es el único lugar del que debe salir el nombre de una
-     * persona hacia una vista. Usar `$user->name` directo se salta la
+     * persona hacia afuera. Usar `$user->name` directo se salta la
      * decisión de privacidad y es como se filtra un nombre sin querer.
      */
     public function publicName(): string
@@ -87,18 +87,6 @@ class User extends Authenticatable
         $letras = array_map(fn (string $p) => mb_strtoupper(mb_substr($p, 0, 1)), array_slice($palabras, 0, 2));
 
         return implode('', $letras) ?: '?';
-    }
-
-    /**
-     * Un tono estable para el placeholder, sacado del usuario.
-     *
-     * Con el mismo arroba sale siempre el mismo color, así una cara sin foto
-     * igual se reconoce de una lista a otra. Es decorativo: el contraste del
-     * texto no depende de esto.
-     */
-    public function avatarHue(): int
-    {
-        return crc32((string) $this->username) % 360;
     }
 
     /**
@@ -239,7 +227,7 @@ class User extends Authenticatable
     /**
      * Cuántas cosas esperan mi respuesta: seguimientos y accesos a listas.
      *
-     * Lo pinta la barra en todas las páginas. Sin este número, una solicitud
+     * La app lo muestra en todas las pantallas. Sin este número, una solicitud
      * pendiente solo se descubre entrando a la pantalla a propósito, que es
      * justo lo que no pasa cuando uno no sabe que hay algo esperando.
      */

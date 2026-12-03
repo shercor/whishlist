@@ -114,10 +114,4 @@ class EnumTest extends TestCase
             WishlistVisibility::labels()
         );
     }
-
-    public function test_priority_weight_sorts_from_most_wanted_to_least(): void
-    {
-        $this->assertGreaterThan(ItemPriority::MEDIUM->weight(), ItemPriority::HIGH->weight());
-        $this->assertGreaterThan(ItemPriority::LOW->weight(), ItemPriority::MEDIUM->weight());
-    }
 }

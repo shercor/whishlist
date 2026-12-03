@@ -43,17 +43,11 @@ info:
     Un 404 puede significar "no existe" o "existe y no te lo vamos a confirmar".
     Es deliberado: distinguirlos delataría listas privadas.
 
-    ## Lo que esta API todavía NO puede hacer
-
-    Importa para la app Angular de `app/`, que se está construyendo contra
-    ella, porque son huecos que hoy **solo** cubre la web:
+    ## Lo que esta API no hace, a propósito
 
     **No se puede pedir una lista privada que no sabes que existe.** Hace
     falta un `wishlist_id`, y el perfil de alguien no revela las listas que
     no puedes ver. Es una decisión de diseño, no un descuido.
-
-    Registrarse (`POST /users`) y abrir una lista por su enlace secreto
-    (`POST /shared/{token}`) ya están: eran los otros dos huecos.
 
   contact:
     name: Repositorio
@@ -600,7 +594,7 @@ components:
         id:         { type: string, format: uuid }
         title:      { type: [string, "null"] }
         detail:     { type: [string, "null"] }
-        url:        { type: [string, "null"], description: "A dónde lleva al pulsarlo." }
+        url:        { type: [string, "null"], description: "La ruta de la app que abre al tocarlo, sin dominio (`/regalar/5`)." }
         read:       { type: boolean }
         created_at: { type: [string, "null"], format: date-time }
 
@@ -743,8 +737,6 @@ paths:
                   type: boolean
                   description: |
                     Un perfil privado aprueba a mano a quien quiere seguirlo.
-                    Ojo, es el campo **directo**: la web usa una casilla
-                    invertida llamada «perfil público», la API no.
             example: { name: "Ana Rojas", show_name: true }
       responses:
         '200':
@@ -836,8 +828,7 @@ paths:
       summary: Crear una cuenta
       description: |
         Registrarse es crear un usuario, y responde igual que `POST /tokens`:
-        quien se registra queda dentro. **No se verifica el correo**, igual que
-        en la web.
+        quien se registra queda dentro. **No se verifica el correo**.
 
         El `@` inicial del usuario se quita y se pasa a minúsculas antes de
         validar: «@Ana» y «ana» son lo mismo. Tope de diez peticiones por

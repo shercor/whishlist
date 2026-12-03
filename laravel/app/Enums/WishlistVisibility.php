@@ -20,36 +20,14 @@ enum WishlistVisibility
     case PRIVATE;
 
     /**
-     * Valor que se guarda en la base: sin tildes y en snake_case a propósito.
-     * Lo que se muestra en pantalla es title().
+     * Valor que se guarda en la base y que sale en la API: sin tildes y en
+     * snake_case a propósito.
      */
     public function label(): string
     {
         return match ($this) {
             self::PUBLIC => 'publica',
             self::PRIVATE => 'privada',
-        };
-    }
-
-    /**
-     * Cómo se escribe de cara al usuario, con tilde y todo.
-     */
-    public function title(): string
-    {
-        return match ($this) {
-            self::PUBLIC => 'Pública',
-            self::PRIVATE => 'Privada',
-        };
-    }
-
-    /**
-     * Descripción para mostrarle al dueño al momento de elegir.
-     */
-    public function description(): string
-    {
-        return match ($this) {
-            self::PUBLIC => 'Cualquiera puede encontrarla, salvo que tu perfil sea privado.',
-            self::PRIVATE => 'Solo quien tú invites o quien tenga su enlace.',
         };
     }
 

@@ -14,11 +14,9 @@ use Tests\TestCase;
 /**
  * La foto de perfil por la API.
  *
- * El guardado en sí ya lo cuida `AvatarStorageTest` por el camino web, y los
- * dos usan el mismo `AvatarService`. Lo que se prueba acá es lo que la API
- * agrega y podría romperse sola: que el endpoint exista con su verbo, que
- * devuelva la URL nueva —que el cliente no puede adivinar—, que valide lo que
- * llega y que pida token.
+ * Que el endpoint exista con su verbo, que devuelva la URL nueva —que el cliente
+ * no puede adivinar—, que valide lo que llega, que pida token y que en el disco
+ * no queden fotos que ya nadie usa.
  */
 class ApiAvatarTest extends TestCase
 {
@@ -197,5 +195,48 @@ class ApiAvatarTest extends TestCase
         }
 
         $this->assertCount(1, Storage::disk('public')->files('perfiles'));
+    }
+
+    /**
+     * El nombre del archivo lo inventa Laravel. Importa porque el original suele
+     * traer el nombre de la persona, y la dirección de la foto la ve cualquiera:
+     * sería una forma de filtrar el nombre de quien eligió ocultarlo.
+     */
+    public function test_the_stored_file_does_not_keep_the_original_name(): void
+    {
+        Storage::fake('public');
+        $usuario = User::factory()->create();
+
+        Sanctum::actingAs($usuario);
+
+        $this->put(route('api.v1.me.avatar.store'), [
+            'avatar' => UploadedFile::fake()->image('ana-rojas-cumpleanios.jpg'),
+        ])->assertOk();
+
+        $ruta = $usuario->fresh()->avatar_path;
+
+        $this->assertStringStartsWith('perfiles/', $ruta);
+        $this->assertStringNotContainsString('ana-rojas', $ruta);
+    }
+
+    /**
+     * Cada persona borra lo suyo. Con nombres al azar no debería poder pasar
+     * otra cosa, pero es justo lo que un cambio en el servicio podría romper
+     * sin que nada más se queje.
+     */
+    public function test_changing_your_photo_does_not_touch_someone_elses(): void
+    {
+        Storage::fake('public');
+        $ana = User::factory()->create();
+        $bruno = User::factory()->create();
+
+        foreach ([$bruno, $ana, $ana] as $quien) {
+            Sanctum::actingAs($quien);
+            $this->put(route('api.v1.me.avatar.store'), [
+                'avatar' => UploadedFile::fake()->image('foto.jpg'),
+            ])->assertOk();
+        }
+
+        Storage::disk('public')->assertExists($bruno->fresh()->avatar_path);
     }
 }

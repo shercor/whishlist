@@ -41,9 +41,8 @@ class AvatarService
     /**
      * Cambia la foto de un usuario, borrando la que tenía.
      *
-     * Sin foto nueva no hace nada: dejar el campo vacío en el formulario del
-     * perfil significa «no la cambio», no «bórrala». Para quitarla está
-     * remove().
+     * Sin foto nueva no hace nada: no mandarla significa «no la cambio», no
+     * «bórrala». Para quitarla está remove().
      */
     public function update(User $user, ?UploadedFile $foto): void
     {

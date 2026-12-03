@@ -34,7 +34,7 @@ describe('NotificationsPage', () => {
             id: 'a1',
             title: 'Respondieron tu pedido',
             detail: null,
-            url: 'http://localhost:8080/access',
+            url: '/avisos?ver=solicitudes',
             read: true,
             created_at: null,
           },

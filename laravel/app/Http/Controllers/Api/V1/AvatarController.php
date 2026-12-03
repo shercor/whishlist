@@ -19,9 +19,8 @@ use Illuminate\Http\Request;
  *    leer la documentación de cada campo.
  * 2. Quitar la foto hay que poder decirlo. En un PATCH, «no mando el campo» y
  *    «mándalo a null» se confunden: todos los campos son `sometimes`, que es lo
- *    que hace que un PATCH deje en paz lo que no toca. La web lo resuelve con
- *    una casilla `quitar_avatar`, lenguaje de formulario que ProfileController
- *    ya descartó a propósito. Un DELETE lo dice sin inventar campos.
+ *    que hace que un PATCH deje en paz lo que no toca. Un DELETE lo dice sin
+ *    inventar campos.
  *
  * PUT y no POST porque reemplazar la foto es idempotente —subirla dos veces
  * deja una foto, no dos—, igual que `like` y `receipt`.
@@ -40,23 +39,21 @@ class AvatarController extends Controller
     /**
      * Las dos respuestas devuelven el perfil entero y no 204 porque el nombre
      * del archivo lo inventa el servidor —40 caracteres al azar—: sin el
-     * cuerpo, el cliente no tiene forma de saber qué URL pintar y necesitaría
+     * cuerpo, el cliente no tiene forma de saber qué URL mostrar y necesitaría
      * un GET más para enterarse.
      */
     public function store(Request $request, AvatarService $avatares): JsonResponse
     {
         $request->validate([
-            // Las mismas reglas que el formulario web. 'image' mira el
-            // contenido, no la extensión: un ejecutable renombrado a .png no
-            // pasa de acá.
+            // 'image' mira el contenido, no la extensión: un ejecutable
+            // renombrado a .png no pasa de acá.
             'avatar' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:4096'],
         ], [], ['avatar' => 'foto de perfil']);
 
         $usuario = $request->user();
 
-        // El servicio es el mismo de la web: borra la foto anterior del disco
-        // y encola el achicado. Escribir el guardado a mano acá es cómo se
-        // olvida una de las dos cosas.
+        // El servicio borra la foto anterior del disco y encola el achicado.
+        // Escribir el guardado a mano acá es cómo se olvida una de las dos.
         $avatares->update($usuario, $request->file('avatar'));
 
         return response()->json([

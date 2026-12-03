@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\WishlistAccess;
+use App\Support\AppPath;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -52,7 +53,7 @@ class WishlistShared extends Notification implements ShouldQueue
         return [
             'titulo' => $lista->user->publicName().' te compartió una lista',
             'detalle' => $lista->name,
-            'url' => route('gifts.show', $lista),
+            'url' => AppPath::gifting($lista),
             'icono' => '🎁',
         ];
     }

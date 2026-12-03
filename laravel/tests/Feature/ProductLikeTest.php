@@ -25,10 +25,9 @@ class ProductLikeTest extends TestCase
         $usuario = User::factory()->create();
         $producto = Product::factory()->create();
 
-        $this->actingAs($usuario)
-            ->from(route('discover'))
-            ->post(route('products.like', $producto))
-            ->assertRedirect(route('discover'));
+        $this->actingAs($usuario, 'sanctum')
+            ->putJson(route('api.v1.products.like.store', $producto))
+            ->assertNoContent();
 
         $this->assertSame(1, $producto->likes()->count());
         $this->assertTrue($producto->fresh()->isLikedBy($usuario));
@@ -39,8 +38,8 @@ class ProductLikeTest extends TestCase
         $autor = User::factory()->create();
         $producto = Product::factory()->privateFor($autor)->create();
 
-        $this->actingAs($autor)
-            ->post(route('products.like', $producto))
+        $this->actingAs($autor, 'sanctum')
+            ->putJson(route('api.v1.products.like.store', $producto))
             ->assertForbidden();
 
         $this->assertSame(0, $producto->likes()->count());
@@ -54,8 +53,8 @@ class ProductLikeTest extends TestCase
 
         $this->assertFalse($curioso->can('like', $producto));
 
-        $this->actingAs($curioso)
-            ->post(route('products.like', $producto))
+        $this->actingAs($curioso, 'sanctum')
+            ->putJson(route('api.v1.products.like.store', $producto))
             ->assertForbidden();
     }
 
@@ -68,8 +67,8 @@ class ProductLikeTest extends TestCase
         $autor = User::factory()->create();
         $producto = Product::factory()->privateFor($autor)->create();
 
-        $this->actingAs($autor)
-            ->delete(route('products.unlike', $producto))
+        $this->actingAs($autor, 'sanctum')
+            ->deleteJson(route('api.v1.products.like.destroy', $producto))
             ->assertForbidden();
     }
 
@@ -84,10 +83,9 @@ class ProductLikeTest extends TestCase
         $producto = Product::factory()->create();
 
         foreach (range(1, 2) as $ignorado) {
-            $this->actingAs($usuario)
-                ->from(route('discover'))
-                ->post(route('products.like', $producto))
-                ->assertRedirect(route('discover'));
+            $this->actingAs($usuario, 'sanctum')
+                ->putJson(route('api.v1.products.like.store', $producto))
+                ->assertNoContent();
         }
 
         $this->assertSame(1, $producto->likes()->count());
@@ -102,9 +100,8 @@ class ProductLikeTest extends TestCase
         ProductLike::factory()->for($producto)->for($ana)->create();
         ProductLike::factory()->for($producto)->for($bruno)->create();
 
-        $this->actingAs($ana)
-            ->from(route('discover'))
-            ->delete(route('products.unlike', $producto));
+        $this->actingAs($ana, 'sanctum')
+            ->deleteJson(route('api.v1.products.like.destroy', $producto));
 
         $this->assertSame(1, $producto->likes()->count());
         $this->assertTrue($producto->fresh()->isLikedBy($bruno));

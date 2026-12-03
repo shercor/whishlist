@@ -19,9 +19,6 @@ services:
   app:
     <<: *php
     container_name: "${APP_NAME}_app"
-    ports:
-      # Vite dev server
-      - "${VITE_PORT}:5173"
     extra_hosts:
       # Permite que Xdebug encuentre al IDE del host en Linux.
       - "host.docker.internal:host-gateway"

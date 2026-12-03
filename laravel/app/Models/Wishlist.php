@@ -72,13 +72,13 @@ class Wishlist extends Model
 
     /**
      * Deja anotado que esta persona entró con el enlace. El acceso anotado es lo
-     * que le abre la lista desde la app, que no tiene sesión, y lo que le deja
-     * al dueño verla en «Quién la ve» y quitársela.
+     * que le abre la lista desde ahí en adelante, y lo que le deja al dueño
+     * verla en «Quién la ve» y quitársela.
      *
      * No pisa un acceso aprobado: si a alguien lo invitaron y además abre el
      * enlace, el origen sigue siendo la invitación, que es la que manda sobre
      * cuánto dura. Uno pendiente, rechazado o quitado sí pasa a aprobado:
-     * conocer el enlace es el permiso, y la web ya lo dejaba entrar igual.
+     * conocer el enlace es el permiso.
      */
     public function recordLinkAccess(User $user): void
     {
@@ -114,40 +114,5 @@ class Wishlist extends Model
     public function scopePublic(Builder $query): Builder
     {
         return $query->where('visibility', WishlistVisibility::PUBLIC->label());
-    }
-
-    /**
-     * Clave de sesión donde se anotan las listas abiertas con su enlace.
-     */
-    private const SESION_ENLACES = 'wishlists_desbloqueadas';
-
-    /**
-     * Conocer el enlace secreto es el permiso. Se anota en la sesión para que
-     * el invitado pueda navegar y reservar sin volver a pegar el token en cada
-     * URL, y para que la policy tenga cómo enterarse.
-     */
-    public function unlockByLink(): void
-    {
-        $abiertas = session(self::SESION_ENLACES, []);
-        $abiertas[] = $this->id;
-
-        session([self::SESION_ENLACES => array_values(array_unique($abiertas))]);
-    }
-
-    public function isUnlockedByLink(): bool
-    {
-        return in_array($this->id, session(self::SESION_ENLACES, []), true);
-    }
-
-    /**
-     * Listas que el usuario puede alcanzar sin pedir permiso: las públicas y
-     * las suyas propias.
-     */
-    public function scopeBrowsableBy(Builder $query, User $user): Builder
-    {
-        return $query->where(function (Builder $query) use ($user) {
-            $query->where('visibility', WishlistVisibility::PUBLIC->label())
-                ->orWhere('user_id', $user->id);
-        });
     }
 }

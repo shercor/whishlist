@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Follow;
+use App\Support\AppPath;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -62,7 +63,7 @@ class FollowReceived extends Notification implements ShouldQueue
             'detalle' => $pendiente
                 ? 'Aceptarlo le deja ver tus listas públicas.'
                 : 'Ya puede ver tus listas públicas.',
-            'url' => $pendiente ? route('access.index') : route('follows.index'),
+            'url' => $pendiente ? AppPath::requests() : AppPath::followers(),
             'icono' => $pendiente ? '👋' : '👤',
         ];
     }

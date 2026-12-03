@@ -1,10 +1,10 @@
 # Continuar en otro equipo
 
-Estado del proyecto al **17 de agosto de 2026** y qué hacer para retomarlo en
+Estado del proyecto al **3 de diciembre de 2026** y qué hacer para retomarlo en
 otra máquina o en una sesión nueva.
 
-`whishlist` es una aplicación Laravel 13 dockerizada. Los usuarios arman listas
-de deseos; otros pueden reservar los regalos sin que el dueño se entere, para
+`whishlist` es una app Angular + Ionic (`app/`) sobre una API Laravel 13
+(`laravel/`), todo dockerizado. Los usuarios arman listas de deseos; otros pueden reservar los regalos sin que el dueño se entere, para
 no arruinar la sorpresa. Ese detalle es el que manda sobre todo el diseño.
 
 ---
@@ -68,14 +68,14 @@ Si los puertos por defecto chocan con otro proyecto, primero
 ### Comprobar que quedó bien
 
 ```bash
-curl -o /dev/null -w '%{http_code}\n' http://localhost:8080   # 302 → /login
-make test                                                     # 253 passed
-curl -o /dev/null -w '%{http_code}\n' http://localhost:4202   # 200: la app Angular
-make test-web                                                 # 20 passed
+curl -o /dev/null -w '%{http_code}\n' http://localhost:4202             # 200: la app
+curl -o /dev/null -w '%{http_code}\n' http://localhost:8080/api/v1/me   # 401: la API, sin token
+make test                                                               # la API
+make test-web                                                           # la app
 ```
 
-Entra a http://localhost:8080: te lleva al login. Puedes crear una cuenta nueva
-en `/register` —pide nombre, arroba, correo y contraseña— o entrar con un
+Entra a http://localhost:4202: te lleva a entrar. Puedes crear una cuenta nueva
+en `/registro` —pide nombre, arroba, correo y contraseña— o entrar con un
 usuario de demo, cuyo arroba es la parte del correo antes de la @ (`@ana`,
 `@bruno`…): `ana@whishlist.test`,
 `bruno@whishlist.test`, `camila@whishlist.test`, `diego@whishlist.test`, todos
@@ -145,8 +145,7 @@ Commits en `main`:
 datos, los seeders de catálogo y de demo, y los invariantes del dominio
 (reserva única, sorpresa protegida, producto privado invisible, búsqueda
 fulltext), más las cinco reglas que solo sostenía la capa de aplicación. Todo
-eso está automatizado en la suite, no solo probado a mano:
-`make test` → **253 passed**.
+eso está automatizado en la suite (`make test`), no solo probado a mano.
 
 **La aplicación ya se usa de punta a punta.** Probado por HTTP contra el
 entorno real: registrarse, crear una lista, agregar un regalo escrito a mano,
@@ -159,7 +158,7 @@ Lo que trae la capa de aplicación:
 
 | Pieza                          | Qué resuelve                                       |
 |--------------------------------|----------------------------------------------------|
-| `WishlistPolicy`               | los cuatro caminos para abrir una lista (ver «Quién ve la lista de quién») |
+| `WishlistPolicy`               | los caminos para abrir una lista (ver «Quién ve la lista de quién») |
 | `Follow` + `FollowController`  | seguir gente; el perfil privado aprueba, el público acepta solo |
 | `AccessSource`                 | por dónde entró cada quien, que es lo que decide cuánto dura su acceso |
 | `ReservationPolicy`            | la regla que la base no puede: el dueño jamás reserva en su propia lista |
@@ -168,11 +167,10 @@ Lo que trae la capa de aplicación:
 | `ReleaseExpiredReservations`   | comando programado cada hora en `routes/console.php` |
 | `Product::scopeSearchPrefix()` | buscador del catálogo: «pelu» encuentra «Peluche»  |
 | `Product::scopeBestFirst()`    | entre fichas repetidas del mismo producto, primero la más votada |
-| `Wishlist::unlockByLink()`     | el enlace secreto se anota en la sesión, para no arrastrar el token por cada URL |
-| `GiftState`                    | los cuatro estados con que un tercero ve un regalo |
+| `AppPath`                      | las rutas de la app que guardan los avisos (`/regalar/5`) |
 | `ProductPolicy`                | solo se vota el catálogo público                   |
 
-### La app Angular (en curso)
+### La app Angular
 
 El 2026-11-24 se decidió reemplazar las vistas Blade por una app **Angular 22 +
 Ionic 9 + Tailwind 4** en `app/`, para tener también la app de teléfono
@@ -180,9 +178,12 @@ Ionic 9 + Tailwind 4** en `app/`, para tener también la app de teléfono
 
 - **Habla solo con la API v1**, con el token de Sanctum guardado en el
   navegador (`whishlist.token` en localStorage), igual que tracker-gastos.
-- **Pantalla por pantalla:** la web Blade sigue funcionando entera mientras
-  tanto. Las vistas, rutas web y controladores web se borran recién cuando la
-  app tenga todas las pantallas.
+- **La web Blade se retiró el 2026-12-03.** Laravel es solo la API: no hay
+  vistas, sesiones ni `routes/web.php`, y todo lo que responde es json. Los
+  avisos guardan la ruta de la app que abren (`App\Support\AppPath`).
+- **Falta decidir cómo se sirve la app en producción** (desde el mismo dominio
+  que la API o desde otro). Sus rutas, como `/s/{token}`, tienen que llegar al
+  `index.html` de la app.
 - **Diseño propio**: partió del de tracker-gastos (fondo gris, tarjetas,
   controles de 40 px) y ya tiene identidad: el ámbar de los regalos como color
   principal, vidrio en modo oscuro sobre el fondo de regalos, la barrita
@@ -190,7 +191,7 @@ Ionic 9 + Tailwind 4** en `app/`, para tener también la app de teléfono
   Las reglas están en la skill `.claude/skills/diseno-wishlist/SKILL.md`, y los
   estilos en `app/src/tailwind.css` y `app/src/animations.css`.
 
-**Ya migradas:** entrar con correo y contraseña (`/login`), «Mis listas»
+**Las pantallas:** entrar con correo y contraseña (`/login`), «Mis listas»
 (`/listas`), «Nueva lista» (`/listas/nueva`), el detalle de una lista propia
 con su enlace para compartir y sus regalos (`/listas/:id`; tocar un regalo
 abre una hoja para cambiarle el alias, las notas, la prioridad, marcarlo
@@ -217,12 +218,9 @@ cualquier dirección desconocida. Sin sesión, toda pantalla manda a entrar
 recordando adónde ibas (`/login?volver=...`): el enlace secreto abierto por
 alguien sin cuenta sigue funcionando después de crearla. Probadas en el
 navegador contra la API real, en escritorio y en teléfono, en claro y en oscuro.
-`make test-web` → **26 passed**.
+El enlace para compartir que muestra la app sale de `environment.shareUrl`.
 
-**Ya no falta ninguna pantalla.** El enlace para compartir que muestra la app ya
-apunta a la app (`environment.shareUrl`), no a la web Blade.
-
-**Modo claro y oscuro**, como en la web: un botón —en el menú, y suelto en la
+**Modo claro y oscuro:** un botón —en el menú, y suelto en la
 esquina de «Entrar» y «Crear cuenta»— cambia entre los dos y lo recuerda
 (`whishlist.tema` en localStorage); sin elección sigue al sistema. El oscuro es
 la clase `ion-palette-dark` en `<html>`: la pone un script de `app/src/index.html`
@@ -243,9 +241,8 @@ La de la app es «Fundido», la primera de `PAGE_TRANSITIONS` en
 cerrar la pestaña. Entre las secciones de la barra inferior siempre se desliza,
 sin importar la elegida.
 
-«Solicitudes» muestra en «Te pidieron una lista» solo lo que te pidieron; a
-diferencia de Blade, deja fuera a quien invitaste o entró con el enlace, que
-están en «Quién la ve».
+«Solicitudes» muestra en «Te pidieron una lista» solo lo que te pidieron: a
+quien invitaste o entró con el enlace se lo ve en «Quién la ve».
 
 Para estas pantallas la API ganó `GET /discover`, `is_private` y
 `follow_status` en `GET /users/{user}`, `my_reservation_id` en cada regalo que
@@ -263,7 +260,7 @@ que pediste y no te dieron; dar una lista se hace por usuario
 `tests/Feature/Api/ApiAccessTest.php`.
 
 Y para las de entrada: `POST /users` crea la cuenta y responde como
-`POST /tokens` (quedas dentro, sin verificar el correo, como en la web), y
+`POST /tokens` (quedas dentro, sin verificar el correo), y
 `POST /shared/{token}` abre una lista con su enlace secreto. Pruebas en
 `ApiRegistrationTest` y `ApiSharedLinkTest`.
 
@@ -296,12 +293,8 @@ está registrado. Sin término de búsqueda no devuelve a nadie, a propósito: e
 directorio completo de la plataforma no debe poder recorrerse.
 
 Cada cuenta puede tener **foto de perfil** (`avatar_path`, disco `public`,
-opcional siempre). Cuando no hay, no se deja el hueco ni un icono genérico: se
-dibujan sus iniciales sobre un color sacado de su arroba, así el mismo usuario
-tiene siempre el mismo círculo y se reconoce de una lista a otra. Todo eso vive
-en el componente `<x-avatar>`, con tres tamaños fijos —`chico`, `normal`,
-`grande`—. **Los tamaños son fijos a propósito:** en una lista donde unos
-tienen foto y otros no, cualquier variación desalinea todas las filas.
+opcional siempre). Cuando no hay, no se deja el hueco ni un icono genérico: la
+app muestra sus iniciales (`app-avatar`, en `app/src/app/shared/avatar.ts`).
 
 Ojo con las iniciales: salen de `publicName()`, no de `name`. Si la persona
 oculta su nombre, sus iniciales reales tampoco deben asomar; en ese caso salen
@@ -315,7 +308,7 @@ muestra.
 El nombre real es privado por defecto (`show_name` nace en `false`) y cada
 persona decide en `/perfil` si quiere mostrarlo. La regla operativa:
 
-> **Nunca `$user->name` en una vista. Siempre `$user->publicName()`.**
+> **Nunca `$user->name` hacia afuera. Siempre `$user->publicName()`.**
 
 Ese método es el único punto por donde un nombre sale hacia la interfaz, y es
 lo que respeta la decisión de cada persona. `handle()` devuelve el arroba
@@ -328,7 +321,7 @@ puede abrir no se cuenta ni se insinúa: decir «tiene 2 listas más que no pued
 ver» ya es contar algo de alguien que eligió no contarlo.
 
 `visibleWishlistsFor()` filtra con la **propia policy** en vez de repetir sus
-reglas en un `where`. Son cuatro caminos con matices —el acceso por enlace no
+reglas en un `where`. Son varios caminos con matices —el acceso por enlace no
 exige seguir al dueño, el invitado sí— y tenerlos escritos en dos lugares es
 como se desincronizan: o se enseña algo que da 403 al pinchar, o se esconde
 algo que sí se puede abrir. `FollowAccessTest::test_what_the_profile_lists_is_exactly_what_can_be_opened`
@@ -357,7 +350,7 @@ porque `openByLink` busca por token sin mirar la visibilidad.
 por su arroba y hasta ahí: no muestra **ninguna** lista, ni siquiera las
 marcadas como públicas, hasta que su dueño acepte que lo sigan. Si mostrara las
 públicas igual, «perfil privado» no querría decir nada. Sus listas tampoco
-salen en `/discover`.
+salen en Descubrir.
 
 **2. Los seguidores.** Un perfil público acepta al instante; uno privado deja
 la solicitud pendiente. Seguir existe para acotar a quién se le puede dar una
@@ -389,97 +382,17 @@ cae ningún otro.
 el enlace es la puerta de quien no va a seguir a nadie —la tía que no usa la
 app— sin obligar al dueño a abrirle todo.
 
-**El enlace ya no vive solo en la sesión**: al entrar queda anotada una fila con
-`source = enlace`, que es lo que le permite al dueño ver quién entró y echarlo
-desde «Quién la ve». Un acceso que solo existiera en la sesión del visitante
-sería invisible e irrevocable.
-
-Esa fila es también lo que abre la lista desde la app, que no tiene sesión:
-`POST /shared/{token}` la anota y después la lista se pide como cualquier otra.
-La regla vive en `Wishlist::recordLinkAccess()`, que usan la web y la API: no
-pisa un acceso aprobado (si te invitaron, sigues invitado), y uno pendiente,
-rechazado o quitado **pasa a aprobado**. Es lo mismo que la web ya hacía en la
-práctica —la sesión dejaba entrar igual—, pero ahora queda a la vista en «Quién
-la ve». Para cerrarle la puerta a alguien que tiene el enlace hay que cambiar
+**Entrar con el enlace deja una fila** con `source = enlace`: la anota
+`POST /shared/{token}` y después la lista se pide como cualquier otra. Esa fila
+es también lo que le permite al dueño ver quién entró y echarlo desde «Quién la
+ve». La regla vive en `Wishlist::recordLinkAccess()`: no pisa un acceso aprobado
+(si te invitaron, sigues invitado), y uno pendiente, rechazado o quitado **pasa
+a aprobado**, porque conocer el enlace es el permiso. Para cerrarle la puerta a alguien que tiene el enlace hay que cambiar
 el enlace (volver la lista pública y otra vez privada genera uno nuevo).
 
 **No vuelvas a agregar un nivel «por enlace».** Ya existió y se quitó por
 redundante; `EnumTest::test_a_wishlist_is_public_or_private_and_nothing_else`
 está puesto justamente para que el intento falle y obligue a leer esto.
-
-### Las fotos van en caja cuadrada
-
-La caja es siempre cuadrada (`aspect-ratio: 1`) y la foto entra entera dentro
-(`object-fit: contain`), con fondo neutro rellenando lo que sobra. Es lo que
-permite no exigirle nada a quien sube: casi ninguna foto de celular o de tienda
-es cuadrada, y rechazarlas sería quedarse sin fotos.
-
-**No usar `cover`**: llenaría el cuadrado recortando, y a la foto vertical de
-un polerón le cortaría media prenda, que es justo lo que hay que ver. Se probó
-con una imagen de 200×400 y una de 300×300: las dos tarjetas miden lo mismo y
-ninguna imagen se recorta.
-
-La previsualización al subir usa la misma clase `.marco-foto`, para que lo que
-se ve antes de guardar sea exactamente lo que va a quedar.
-
-**El modal sí suelta el cuadrado** (`.marco-foto.grande`): en las tarjetas la
-caja es cuadrada porque van varias una debajo de otra y deben medir lo mismo,
-pero en el detalle hay una sola foto y nada que alinear, así que forzarlo solo
-agregaría franjas vacías a una imagen apaisada.
-
-### El buscador de personas sugiere mientras escribes
-
-`/usuarios` trae un menú que carga coincidencias desde tres letras, con
-`fetch` contra `users.suggest`. Detalles que importan:
-
-- **El formulario sigue funcionando sin javascript.** El menú se monta encima y
-  solo adelanta el resultado; enviar sigue pintando la página en el servidor.
-- El endpoint aplica **las mismas reglas** que la búsqueda de siempre —solo
-  `username`, nunca `name` ni el correo—: no es una puerta de atrás.
-- Devuelve iniciales y tono además de la foto, para que quien no tiene avatar
-  se dibuje igual que en el resto de la aplicación sin que el javascript tenga
-  que recalcular nada.
-- Cancela la petición anterior con `AbortController`: escribiendo rápido salen
-  varias en camino y **la última en llegar no es siempre la de lo último que se
-  escribió**.
-- Espera 250 ms desde la última tecla; sin eso sale una petición por pulsación.
-
-### El detalle de un regalo
-
-El título de cualquier regalo abre un `<dialog>` con la foto en grande y los
-datos ordenados, y desde ahí se puede reservar o soltar sin volver a la lista.
-Está en todas las pantallas donde aparece un producto: la lista propia, la de
-otro, el catálogo y «voy a regalar».
-
-Es un `<dialog>` nativo y no un div con clases: trae gratis el foco atrapado
-dentro, cerrar con Escape, el fondo inerte y el backdrop. Reimplementar eso a
-mano es de donde salen los modales que no se pueden cerrar con teclado.
-
-El componente es `<x-producto-modal>` y las acciones llegan por su slot, porque
-cada pantalla ofrece cosas distintas sobre el mismo producto.
-
-### Los avisos flotantes
-
-`avisar(mensaje)` deja un aviso abajo a la derecha que se va solo a los 2,6
-segundos. Flota y no ocupa espacio real a propósito: un aviso en el flujo
-empuja el contenido y hace saltar lo que el usuario está mirando justo cuando
-acaba de hacer algo.
-
-**Su animación no toca la opacidad, y no es un descuido.** Animarla desde 0
-deja el aviso invisible si la animación no llega a correr —pasó de hecho al
-renderizar con tiempo virtual— y un aviso invisible es peor que uno sin
-animación. Empieza visible y solo se desliza hasta su sitio.
-
-### Modo claro y oscuro
-
-Todo el color vive en variables CSS y el tema solo cambia sus valores, así que
-un componente nuevo queda oscuro con solo usar los tokens. Hay **tres** estados,
-no dos: claro, oscuro y «lo que diga el sistema», que es el de fábrica. La
-elección se guarda en `localStorage` y se aplica en un script del `<head>` —a
-propósito bloqueante, para que no se vea el destello del tema contrario.
-
-Los estilos de celular cortan en 640px. Están comprobados a 390px de ancho
-real, sin desbordes horizontales.
 
 Los tests que importan y qué vigilan:
 
@@ -493,21 +406,19 @@ Los tests que importan y qué vigilan:
 | `WishlistVisibilityTest`           | las dos visibilidades, token de enlace, acceso aprobado |
 | `EnumTest`                         | ida y vuelta de `label()` ↔ caso del enum          |
 | `FollowAccessTest`                 | **quién ve la lista de quién**: perfil privado, seguidores, invitación, enlace, que dejar de seguir corte el acceso, y que el perfil liste exactamente lo que se puede abrir |
-| `AvatarStorageTest`                | que cambiar la foto borre la anterior del disco    |
-| `ReservationFlowTest`              | que el dueño no reserve en su lista, y que perder la carrera avise en vez de reventar |
+| `ReservationFlowTest`              | que el dueño no reserve en su lista, y que perder la carrera sea un 409 y no un 500 |
 | `ProductLikeTest`                  | que lo privado no se vote, y que el doble clic no sea un 500 |
-| `UserSuggestTest`                  | que el endpoint de sugerencias no encuentre a nadie por su nombre ni su correo |
 | `ShrinkStoredImageTest`            | que la foto subida se achique, conserve formato y ruta, y que subirla lo encole |
 | `NotificationTest`                 | **que el dueño nunca sea avisado de una reserva**, que no se avise dos veces, y que nadie abra la notificación de otro |
-| `AuditProbeTest`                   | barrido: toda ruta que muta apretada por un extraño, todo lo que exige sesión, basura en los formularios, escapado del HTML y consultas por página |
+| `AuditProbeTest`                   | barrido de la API: toda ruta que cambia algo pedida por un extraño, que al dueño no le llegue rastro de una reserva, datos sin sentido y consultas por listado |
 | `AuditFlowTest`                    | secuencias: borrar una lista o un regalo reservado, revocar accesos, ciclo del enlace secreto, marcar recibido |
 | `Api/ApiSurpriseTest`              | **la sorpresa en json**: que al dueño no le llegue ni el booleano, y que el Resource esconda por su cuenta |
 | `Api/ApiAuthTest`                  | tokens: freno de fuerza bruta, 401 sin token, revocar un aparato o todos |
-| `Api/ApiAuthorizationTest`         | la API apretada por un extraño **con token válido**, y que el `share_token` no llegue a un invitado |
+| `Api/ApiAuthorizationTest`         | la API pedida por un extraño **con token válido**, que el `share_token` no llegue a un invitado y que a nadie se lo encuentre por su nombre ni su correo |
 | `Api/ApiCrudTest`                  | el ciclo completo y los códigos: 201, 204, 409, 422 |
-| `Api/ApiAvatarTest`                | la foto de perfil por la API: que reemplazar borre la anterior, que se encole el achicado, y que editar el perfil no la toque |
+| `Api/ApiAvatarTest`                | la foto de perfil: que reemplazar borre la anterior, que se encole el achicado, y que editar el perfil no la toque |
 | `PublicCatalogTest`                | compartir una ficha con el catálogo y retirarla, y que compartirla no delate tu lista |
-| `NotificationEventsTest`           | los siete avisos **por web y por API**, lo que no se avisa, y que un aviso cuyo modelo desapareció se descarte en vez de morir en el worker |
+| `NotificationEventsTest`           | los avisos que nacen de lo que hace otra persona, lo que no se avisa, y que un aviso cuyo modelo desapareció se descarte en vez de morir en el worker |
 | `UnreachableReservationTest`       | que perder el acceso suelte la reserva por los seis caminos, **incluidos los dos que no tocan ninguna fila**, y que el dueño no vea nada |
 
 Verificado por mutación, no solo verde: quitando el índice único caen los
@@ -515,14 +426,6 @@ invariantes de la base, y rompiendo a mano el borrado de la foto anterior, la
 regla del dueño que no reserva, el filtro de «me gusta», el buscador de
 sugerencias y la protección de la sorpresa en las notificaciones, cae
 exactamente el test que cada uno dice cuidar.
-
-**El agujero que queda, ya bastante más chico:** además de las catorce reglas
-de acceso, ahora tienen red las cinco cosas que se caían en silencio: el
-borrado de la foto vieja, el dueño reservando en su propia lista, el voto a un
-producto privado, la carrera de dos reservas y el buscador de sugerencias.
-Lo que sigue sin un solo test son los formularios de listas y regalos, el
-reparto de accesos y el registro, que se verificaron a mano por HTTP y con
-capturas, una vez.
 
 **No hecho todavía:** correo saliente.
 
@@ -596,40 +499,23 @@ referencia.
 `Co-Authored-By`.** Ejemplo: `Agrega el modelo de datos de wishlists con
 migraciones y seeders`.
 
-**Enums:** enum puro (no backed), con dos métodos de texto que **no** hay que
-confundir:
-
-- `label()` es el valor que se guarda en la base: minúscula, sin tildes,
-  snake_case. Cambiarlo invalida las filas ya guardadas.
-- `title()` es lo que se muestra en pantalla: con mayúscula inicial y tildes.
-
-Vinieron separados después de que la interfaz mostrara «alta» y «por_enlace» en
-las etiquetas: se estaba usando el valor de la base como texto de la interfaz.
-En las vistas nunca va `label()` salvo dentro de un `value=""`.
+**Enums:** enum puro (no backed). `label()` es el valor que se guarda en la base
+y que sale en la API: minúscula, sin tildes, snake_case. Cambiarlo invalida las
+filas ya guardadas. Cómo se escribe de cara a la persona («Alta», «Pública») lo
+decide la app.
 
 ```php
 enum ReservationStatus
 {
     case ACTIVE;
     public function label(): string { return match($this) { self::ACTIVE => 'activa' }; }
-    public function title(): string { return match($this) { self::ACTIVE => 'Activa' }; }
 }
 ```
-
-Hay además un enum que no se guarda en ninguna columna, `GiftState`, y que no
-debe guardarse: describe cómo ve un regalo **quien pregunta**, y el mismo ítem
-es `RESERVED_BY_ME` para uno y `RESERVED` para el resto. Se deduce con
-`GiftState::forViewer($item)`.
 
 **Migraciones:** clase anónima, `foreignId()->constrained()->cascadeOnDelete()`,
 defaults tomados del enum (`->default(ItemPriority::MEDIUM->label())`), índices
 compuestos declarados explícitamente. Comentarios en español explicando el
 *porqué* cuando la decisión no sea obvia.
-
-**Vistas compartidas:** componente anónimo (`resources/views/components/`)
-cuando hace falta **slot** o props con valor por defecto —hoy `<x-avatar>` y
-`<x-producto-modal>`—; `@include` cuando es un trozo de marcado que solo lee las
-variables que ya hay alrededor. No hay más criterio que ese.
 
 **Modelos:** `protected $fillable` (no los atributos `#[Fillable]` de Laravel
 13, salvo en `User` que viene así del esqueleto). Relaciones con tipo de
@@ -653,29 +539,17 @@ catálogo, admin) corren en cualquier entorno; los de demo solo en `local` y
 
 La aplicación funciona. Lo que sigue, en orden de importancia:
 
-0. **Retirar la web Blade.** La app Angular ya tiene todas las pantallas. Lo
-   que queda: decidir cómo se sirve la app en producción (desde el mismo
-   dominio que la API, con `/s/` y las demás rutas llevando a la app), borrar
-   las vistas, rutas web y controladores web, y mover a la API las pruebas
-   que hoy recorren la web (como `AuditProbeTest` y `AuditFlowTest`) para no
-   perder lo que fijan.
-
-1. **Los tests que faltaban: hechos.** Los cinco que estaban en esta lista ya
-   están escritos y verificados por mutación —`AvatarStorageTest`,
-   `ReservationFlowTest`, `ProductLikeTest` y `UserSuggestTest`—. Lo que sigue
-   **sin red**, si se quiere seguir por acá: los formularios de crear y editar
-   listas y regalos, el reparto de accesos desde «Quién la ve», y el registro.
-   Ninguno de esos es una regla que se caiga en silencio, que es por lo que van
-   después y no antes.
+1. **Decidir cómo se sirve la app en producción.** La web Blade ya se retiró;
+   falta el servidor que entregue la app y mande todas sus rutas a su
+   `index.html`.
 2. **Achicar las fotos al subirlas: hecho.** `ShrinkStoredImage` reescribe la
    imagen sobre su propio archivo —avatares a 320 px de lado, fotos de regalo
    a 800— desde la cola, y el servicio `queue` del compose es el worker que la
    ejecuta. Medido de punta a punta: una foto de 4000×3000 y 4,13 MB queda en
    800×600 y 113 KB, en 195 ms. Lo que **no** hace y podría: convertir a webp
    —ahorraría otro tanto, pero cambia la extensión y con ella la ruta ya
-   publicada en el HTML— ni guardar varios tamaños.
-3. ~~Borrar `resources/views/welcome.blade.php`.~~ Hecho: estaba huérfana.
-4. **Notificaciones: hechas, dentro de la app.** Campana en la barra, tabla
+   guardada— ni guardar varios tamaños.
+3. **Notificaciones: hechas, dentro de la app.** Tabla
    `notifications` y **siete** avisos, todos encolados y procesados por el worker:
 
    | Aviso | A quién | Cuándo |
@@ -693,19 +567,17 @@ La aplicación funciona. Lo que sigue, en orden de importancia:
    aviso de un rechazo de lista tampoco nombra la lista: decirlo sería contar
    algo de una lista que la persona sigue sin poder ver.
 
-   **Cuidado al agregar el séptimo:** los avisos se disparan desde los
-   controladores, y hay dos juegos —web y API— para las mismas acciones.
-   Agregarlo en uno y olvidarlo en el otro no rompe nada visible. Por eso cada
-   aviso tiene su test **por los dos caminos** en `NotificationEventsTest`.
+   Los avisos se disparan desde los controladores, y cada uno tiene su prueba en
+   `NotificationEventsTest` o `NotificationTest`. La dirección que guardan es la
+   de la app: se arma en `App\Support\AppPath`.
 
    **No hay correo**: `MAIL_MAILER=log`. Es lo que queda por decidir, y el aviso
    de reserva por vencer solo sirve de verdad si alcanza a quien no está mirando
    la app.
-5. **API: hecha, v1 y con CRUD completo.** Vive en `routes/api.php` bajo
+4. **API: hecha, v1 y con CRUD completo.** Vive en `routes/api.php` bajo
    `/api/v1`, con Sanctum por token —sin `statefulApi()`, a propósito: un solo
    camino de autenticación— y controladores en `app/Http/Controllers/Api/V1`.
-   Reutiliza las policies y los servicios de la web, así que las reglas no
-   están escritas dos veces.
+   Las reglas viven en las policies y los servicios, no en los controladores.
 
    **Lo que hay que saber antes de tocarla:** la protección de la sorpresa vive
    en `WishlistItemResource`, y está planteada al revés a propósito —esconde
@@ -716,8 +588,8 @@ La aplicación funciona. Lo que sigue, en orden de importancia:
    `user_id` ni el id de la reserva.
 
    **La foto de perfil ya se cambia por API:** `PUT me/avatar` la reemplaza y
-   `DELETE me/avatar` la quita, ambas contra el mismo `AvatarService` de la web,
-   así que borrar la anterior y encolar el achicado no están escritos dos veces.
+   `DELETE me/avatar` la quita, ambas con `AvatarService`, que borra
+   la anterior y encola el achicado.
 
    Va en su propio endpoint y no dentro de `PATCH me` por dos razones, y
    **ninguna es técnica**: un binario no cabe en un documento json, y quitar la
@@ -753,9 +625,8 @@ La aplicación funciona. Lo que sigue, en orden de importancia:
    no lo bloquea la moderación —eso se resolvió: se publica al instante—, sino
    una pregunta que sigue abierta: hoy **no existe forma de publicar una ficha
    sin querer el regalo**. Se publica marcando `share_with_catalog` al escribir
-   un regalo propio, en la web y en la API. Un `POST /products` suelto sería una
-   capacidad que la web no tiene, y hay que decidir si se quiere antes de
-   escribirla.
+   un regalo propio. Antes de escribir un `POST /products` suelto hay que decidir
+   si se quiere.
 
 ---
 
@@ -779,10 +650,10 @@ iría a comprar un regalo que ya no tiene tomado—. Al dueño no le llega nada,
 como siempre.
 
 **Por qué barre en vez de engancharse a cada acción.** El acceso se pierde por
-diez caminos —dejar de seguir, que te echen, rechazar un seguimiento, revocar un
-acceso, cada uno por web y por API— y por dos más que **no tocan ninguna fila**
+varios caminos —dejar de seguir, que te echen, rechazar un seguimiento, revocar
+un acceso— y por dos más que **no tocan ninguna fila**
 de seguimiento ni de acceso: que el dueño vuelva privada una lista pública, o
-que cierre su perfil. Enganchar diez sitios es cómo se olvida el once. El
+que cierre su perfil. Enganchar cada sitio es cómo se olvida el siguiente. El
 barrido le pregunta a la misma policy que decide si la lista se abre, así que la
 regla sigue viviendo en un solo lugar.
 
@@ -791,48 +662,14 @@ duraba antes. Si alguna vez hace falta que sea instantáneo, el barrido ya es un
 sola llamada a `ReservationService::releaseUnreachable()` y basta con invocarla
 también desde donde se quita el acceso.
 
-**Y ahora se puede hacer sin romper nada, que antes no.** El barrido preguntaba
-`can('view', ...)` en nombre de otra persona, y esa pregunta mira la sesión de
-quien la hace: desde consola no hay sesión y daba igual, pero llamada desde una
-petición habría salvado del barrido las reservas de cualquiera sobre una lista
-que quien pulsó el botón tuviera abierta por enlace. Hoy pregunta
-`viewDurably()`, que no mira la sesión. Está fijado en
-`ReservationSweepHardeningTest`.
+**El token en el navegador.** La app usa el token de Sanctum guardado en
+`localStorage`, como tracker-gastos, aceptando el riesgo de que un script
+inyectado en la página lo lea. Al empaquetar con Capacitor conviene moverlo al
+almacenamiento seguro del teléfono.
 
-**Si algún día el frontend se rehace en Angular (o cualquier SPA).** Se planteó
-y conviene dejar anotado lo que se vio, porque no es obvio.
-
-Lo bueno: **la protección de la sorpresa sobrevive intacta**. Vive en los
-`Resource`, del lado del servidor, decidiendo qué campos existen según quién
-pregunta. Si estuviera resuelta en las vistas Blade —un `@if` que oculta la
-reserva— migrar obligaría a reescribirla, y ahí es exactamente donde se filtra
-sin que nadie lo note. Las policies y los services tampoco se pueden saltar
-desde el navegador. El trabajo duro está en el sitio correcto.
-
-Lo que **bloquea**, y son tres cosas concretas:
-
-1. **No se puede registrar a nadie por API.** `POST /register` existe solo en la
-   web. Un cliente Angular no podría dar de alta usuarios.
-2. **El enlace secreto no funciona sin sesión.** `unlockByLink()` anota la lista
-   en `session()`, y la API es solo token. No es agregar una ruta: hay que
-   decidir cómo se sustituye ese mecanismo.
-3. **Habría que replantear la autenticación.** Hoy es solo token, a propósito
-   —«un solo camino»—. Para un SPA en el navegador eso tiene un costo: un token
-   en `localStorage` lo lee cualquier XSS. Sanctum tiene el modo cookie/sesión
-   pensado justo para eso, pero activarlo deshace esa decisión y trae CSRF y
-   CORS detrás. **Es la decisión más seria de esa migración, y va antes de
-   escribir la primera línea de Angular, no después.**
-
-**Decidido el 2026-11-24 y en marcha** (ver «La app Angular» en la sección 2):
-el punto 3 se resolvió con el token, como tracker-gastos, aceptando el riesgo de
-que un script inyectado en la página lo lea; al empaquetar con Capacitor conviene
-moverlo al almacenamiento seguro del teléfono. Los puntos 1 y 2 también están
-resueltos: `POST /users` para registrarse, y `POST /shared/{token}`, que anota
-el acceso por enlace en vez de la sesión (ver «Quién ve la lista de quién»).
-
-Lo único que la API sigue sin poder hacer —pedir una lista privada que no sabes
-que existe, a propósito— está anotado también dentro de `docs/openapi.yaml`,
-para que quien lea el contrato lo vea sin tener que abrir este archivo.
+Lo único que la API no puede hacer —pedir una lista privada que no sabes que
+existe, a propósito— está anotado también dentro de `docs/openapi.yaml`, para
+que quien lea el contrato lo vea sin tener que abrir este archivo.
 
 **Visibilidad del catálogo: resuelto.** Los usuarios **sí** pueden proponer
 productos, y se publican **al instante, sin moderación**. Se pide con la casilla
@@ -893,8 +730,8 @@ cree el contenedor quedarán de otro dueño.
 **`UID` no va en el `.env`.** Bash la trata como variable de solo lectura y
 sourcear el archivo tira un warning. El Makefile la exporta.
 
-**Puertos ocupados.** Ajusta `HTTP_PORT`, `DB_PORT`, `REDIS_PORT`, `VITE_PORT`
-en `.env` y `make up`. Por defecto: 8080, 3309, 6380, 5174.
+**Puertos ocupados.** Ajusta `HTTP_PORT`, `WEB_PORT`, `DB_PORT`, `REDIS_PORT`
+en `.env` y `make up`. Por defecto: 8080, 4202, 3309, 6380.
 
 **Xdebug se apaga al reconstruir la imagen.** `make xdebug-on` modifica el
 `.ini` dentro del contenedor, no en la imagen. Tras un `make rebuild` hay que
@@ -933,7 +770,7 @@ apilan en redis en silencio.
 `WishlistItem` y `Product` usan `SoftDeletes`. Las migraciones declaran
 `cascadeOnDelete`, pero eso solo se dispara en un borrado de verdad: al borrar
 suave la fila sigue ahí y los hijos quedan huérfanos. Costó un 500 permanente
-en «Voy a regalar» —la reserva sobrevivía al regalo borrado y la vista hacía
+en «Voy a regalar» —la reserva sobrevivía al regalo borrado y el código hacía
 `$item->product` sobre un nulo—. Hoy lo resuelven los hooks `deleting` de los
 dos modelos. **Si agregas otra relación colgando de estos, revisa que el hook
 la contemple: la base de datos no te va a avisar.**
@@ -944,13 +781,6 @@ que se iba a anunciar —dejar de seguir, borrar la lista, soltar la reserva—.
 `$deleteWhenMissingModels = true` el job muere **dentro del worker**, donde el
 fallo no lo ve nadie. Todas las notificaciones lo declaran. Si escribes un job
 nuevo que reciba un modelo, decide qué pasa si ese modelo ya no está.
-
-**Un `use` que se va al refactorizar no lo pilla ningún test de lógica.** Al
-extraer `UserProductCreator` se fue el import de `Product` del controlador web y
-el formulario de agregar regalo empezó a devolver 500, con la suite en verde:
-ningún test abría esa página. Por eso existe
-`AuditProbeTest::test_every_screen_actually_renders`, que pide las trece
-pantallas y comprueba que responden 200. Si agregas una pantalla, agrégala ahí.
 
 **Recrear el contenedor `app` deja a nginx dando 502.** El upstream le queda
 apuntando al contenedor viejo. Se arregla con `docker compose restart
@@ -999,22 +829,12 @@ el único test que lo usa —el índice FULLTEXT obliga a confirmar, así que no
 puede correr dentro de una transacción—, y por eso lo que crea su **último**
 test queda commiteado. Los demás usan `RefreshDatabase`, que abre una
 transacción sobre lo que haya: no limpian, heredan. Se manifestaba una vez cada
-tantas corridas y en otro archivo: `UserSuggestTest` comprueba que buscar «ana»
-no encuentre a nadie, y `UserFactory` arma el usuario desde un nombre de pila al
+tantas corridas y en otro archivo: una prueba comprobaba que buscar «ana»
+no encontrara a nadie, y `UserFactory` arma el usuario desde un nombre de pila al
 azar, así que «Ana» sale `ana_12345`. Cuando a `ProductSearchTest` le tocaba una
 Ana, fallaba un test que nadie había tocado. Hoy lo cierra un `tearDown()` que
 vuelve a truncar. **Si escribes otro test que no pueda usar `RefreshDatabase`,
 tiene que limpiar lo suyo al salir.**
-
-**`view()` de la policy mira la sesión; para decidir por otro, `viewDurably()`.**
-`WishlistPolicy::view()` mezcla dos cosas que solo coinciden dentro de una
-petición: lo que esa persona tiene concedido, y lo que **esta sesión** abrió con
-el enlace. Preguntarla en nombre de un tercero —como hace el barrido de reservas
-fuera de alcance— arrastra la sesión de quien pregunta, y una lista que yo abrí
-con el enlace parece alcanzable para todo el mundo. En consola no hay sesión y
-no se nota; desde una petición, sí. **Cualquier código que decida por otra
-persona tiene que preguntar `viewDurably()`.** No pierde a nadie: entrar por el
-enlace deja anotado un acceso de origen `enlace`, que es un hecho guardado.
 
 **`with()` seguido de `cursor()` no carga nada.** `cursor()` ignora el eager
 loading, así que el `with()` queda de adorno y cada relación de cada fila vuelve
@@ -1029,18 +849,6 @@ pasada volvía a mirarla. Los hooks de borrado las sueltan, pero solo si el
 borrado pasa por el modelo: un update masivo o SQL a mano no. Ya hizo falta una
 migración de una vez (`release_orphaned_reservations`) para limpiar las que
 había. En un barrido, carga con `withTrashed()` y **suéltalas**, no las filtres.
-
-**`.campo label` le gana a cualquier clase de un solo nombre.** Es (0,1,1)
-contra (0,1,0), así que un `<label class="loquesea">` dentro de un `.campo`
-hereda `display: block` y `font-weight: 600` pase lo que pase el orden del
-archivo. Las tarjetas de opción —los radios de «Quién puede verla», la casilla
-de compartir la ficha— **nunca llegaron a ser flex** por esto: el redondel se
-iba a su propia línea y la descripción salía en negrita del mismo gris que el
-título. Y no se veía igual en todas partes: el «No cerrar sesión» del login está
-fuera de un `.campo` y por eso sí se veía bien. Hoy va como `label.opcion`, que
-empata en especificidad y gana por ir después. **Si escribes una clase para un
-elemento que también tiene una regla por tipo dentro de un contenedor, cuenta la
-especificidad antes de confiar en el orden.**
 
 **Chrome headless miente por debajo de 500px de ancho.** Si vas a verificar
 diseño de celular con capturas: `--window-size=390,900` no rinde a 390, deja el

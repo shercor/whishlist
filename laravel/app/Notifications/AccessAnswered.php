@@ -4,6 +4,7 @@ namespace App\Notifications;
 
 use App\Enums\AccessRequestStatus;
 use App\Models\WishlistAccess;
+use App\Support\AppPath;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -60,9 +61,7 @@ class AccessAnswered extends Notification implements ShouldQueue
             'detalle' => $aprobada ? $lista->name : 'La lista que le pediste.',
             // Aprobada lleva a la lista; negada, a la pantalla de solicitudes,
             // porque no hay nada que abrir.
-            'url' => $aprobada
-                ? route('gifts.show', $lista)
-                : route('access.index'),
+            'url' => $aprobada ? AppPath::gifting($lista) : AppPath::requests(),
             'icono' => $aprobada ? '🎁' : '🔒',
         ];
     }

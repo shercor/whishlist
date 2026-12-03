@@ -9,49 +9,23 @@ use App\Models\Wishlist;
 class WishlistPolicy
 {
     /**
-     * Quién puede abrir la lista. Cuatro caminos y ninguno más:
+     * Quién puede abrir la lista. Tres caminos y ninguno más:
      *
      * 1. Ser el dueño.
-     * 2. Haber llegado con el enlace secreto. Conocer el enlace es el permiso,
-     *    y no exige seguir a nadie: es la puerta para la tía que no usa la app.
-     * 3. Tener un acceso vivo anotado —te invitaron, lo pediste, o entraste
-     *    con el enlace—. Los dos primeros se caen si dejas de seguir al dueño.
-     * 4. Que la lista sea pública *y* el perfil del dueño sea alcanzable.
+     * 2. Tener un acceso vivo anotado: entraste con el enlace secreto, te
+     *    invitaron o lo pediste. El del enlace no exige seguir a nadie —es la
+     *    puerta para la tía que no usa la app—; los otros dos se caen si dejas
+     *    de seguir al dueño.
+     * 3. Que la lista sea pública *y* el perfil del dueño sea alcanzable.
      *
-     * El cuarto es el que cambió: una lista pública de un perfil privado ya no
-     * la ve cualquiera, solo sus seguidores. Si no fuera así, marcar el perfil
-     * como privado no serviría de nada.
+     * El tercero no alcanza solo con que la lista sea pública: la de un perfil
+     * privado la ven sus seguidores y nadie más. Si no fuera así, marcar el
+     * perfil como privado no serviría de nada.
+     *
+     * Todo sale de la base y nada de la petición, así que se puede preguntar en
+     * nombre de otra persona, como hace el barrido de reservas.
      */
     public function view(User $user, Wishlist $wishlist): bool
-    {
-        // El segundo camino es el único que no vive en la base: es un dato de
-        // *esta* sesión. Por eso está aquí y no en viewDurably().
-        if ($wishlist->isUnlockedByLink()) {
-            return true;
-        }
-
-        return $this->viewDurably($user, $wishlist);
-    }
-
-    /**
-     * Lo mismo que view(), pero sin mirar la sesión.
-     *
-     * Existe porque `view()` mezcla dos cosas que solo coinciden dentro de una
-     * petición: lo que esta persona tiene concedido, y lo que *esta sesión*
-     * abrió con el enlace. Preguntar `view()` en nombre de un tercero —como
-     * hace el barrido de reservas fuera de alcance— arrastra la sesión de
-     * quien pregunta, y entonces una lista que yo abrí con el enlace parece
-     * alcanzable para todo el mundo. En consola no hay sesión y no se nota;
-     * el día que alguien llame al barrido desde una petición, sí.
-     *
-     * No pierde a nadie por el camino: entrar con el enlace deja anotado un
-     * acceso de origen `enlace` (ver `Wishlist::recordLinkAccess`),
-     * que es un hecho guardado y lo ve `hasLiveAccess()`. La sesión solo
-     * ahorra volver a pegar el token.
-     *
-     * Quien decida por un tercero debe preguntar por acá, siempre.
-     */
-    public function viewDurably(User $user, Wishlist $wishlist): bool
     {
         if ($this->owns($user, $wishlist)) {
             return true;

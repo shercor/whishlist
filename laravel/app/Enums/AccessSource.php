@@ -18,7 +18,7 @@ enum AccessSource
     case LINK;
 
     /**
-     * Valor que se guarda en la base. Para mostrar en pantalla, title().
+     * Valor que se guarda en la base y que sale en la API.
      */
     public function label(): string
     {
@@ -26,15 +26,6 @@ enum AccessSource
             self::INVITATION => 'invitacion',
             self::REQUEST => 'solicitud',
             self::LINK => 'enlace',
-        };
-    }
-
-    public function title(): string
-    {
-        return match ($this) {
-            self::INVITATION => 'Lo invitaste',
-            self::REQUEST => 'Te lo pidió',
-            self::LINK => 'Entró con el enlace',
         };
     }
 

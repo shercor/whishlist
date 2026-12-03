@@ -9,8 +9,8 @@ enum ItemPriority
     case HIGH;
 
     /**
-     * Valor que se guarda en la base. No se muestra en pantalla: para eso
-     * está title(). Cambiar estas cadenas invalida las filas ya guardadas.
+     * Valor que se guarda en la base y que sale en la API. Cambiar estas cadenas
+     * invalida las filas ya guardadas.
      */
     public function label(): string
     {
@@ -18,51 +18,6 @@ enum ItemPriority
             self::LOW => 'baja',
             self::MEDIUM => 'media',
             self::HIGH => 'alta',
-        };
-    }
-
-    /**
-     * Cómo se escribe de cara al usuario.
-     */
-    public function title(): string
-    {
-        return match ($this) {
-            self::LOW => 'Baja',
-            self::MEDIUM => 'Media',
-            self::HIGH => 'Alta',
-        };
-    }
-
-    /**
-     * Texto pensado para quien va a regalar, no para el dueño de la lista.
-     */
-    public function hint(): string
-    {
-        return match ($this) {
-            self::LOW => 'Me gustaría, pero sin apuro.',
-            self::MEDIUM => 'Me haría ilusión.',
-            self::HIGH => 'Es lo que más quiero.',
-        };
-    }
-
-    /**
-     * Peso para ordenar: primero lo que más quiere el dueño.
-     */
-    public function weight(): int
-    {
-        return match ($this) {
-            self::HIGH => 3,
-            self::MEDIUM => 2,
-            self::LOW => 1,
-        };
-    }
-
-    public function colors(): string
-    {
-        return match ($this) {
-            self::LOW => '#6c757d',
-            self::MEDIUM => '#0d6efd',
-            self::HIGH => '#dc3545',
         };
     }
 

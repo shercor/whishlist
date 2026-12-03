@@ -36,24 +36,6 @@ class WishlistVisibilityTest extends TestCase
         $this->assertNull($publica->share_token);
     }
 
-    public function test_the_browsable_scope_returns_public_wishlists_and_the_users_own(): void
-    {
-        $ana = User::factory()->create();
-        $bruno = User::factory()->create();
-
-        $publicaDeBruno = Wishlist::factory()->for($bruno)->visibility(WishlistVisibility::PUBLIC)->create();
-        $privadaDeAna = Wishlist::factory()->for($ana)->create();
-        $privadaDeBruno = Wishlist::factory()->for($bruno)->create();
-
-        $alcanzables = Wishlist::browsableBy($ana)->pluck('id');
-
-        $this->assertTrue($alcanzables->contains($publicaDeBruno->id));
-        $this->assertTrue($alcanzables->contains($privadaDeAna->id));
-        // La privada ajena no se navega: se llega invitado o con el enlace,
-        // nunca buscando.
-        $this->assertFalse($alcanzables->contains($privadaDeBruno->id));
-    }
-
     public function test_deleting_the_owner_takes_their_wishlists_with_them(): void
     {
         $ana = User::factory()->create();

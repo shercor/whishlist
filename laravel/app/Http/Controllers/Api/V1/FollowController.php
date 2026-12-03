@@ -17,8 +17,7 @@ use Illuminate\Validation\Rule;
 /**
  * Seguir gente.
  *
- * Mismas reglas que la web, que no son opcionales: un perfil público acepta al
- * instante y uno privado deja la solicitud pendiente. Y dejar de seguir le
+ * Un perfil público acepta al instante y uno privado deja la solicitud pendiente. Y dejar de seguir le
  * quita a la persona, en el acto, las listas privadas que tenía por invitación
  * o por solicitud —eso lo sostiene la policy en cada consulta, no hay nada que
  * sincronizar acá—.

@@ -20,7 +20,7 @@ enum ReservationStatus
     case REVOKED;
 
     /**
-     * Valor que se guarda en la base. Para mostrar en pantalla, title().
+     * Valor que se guarda en la base y que sale en la API.
      */
     public function label(): string
     {
@@ -34,20 +34,6 @@ enum ReservationStatus
     }
 
     /**
-     * Cómo se le anuncia a quien reservó.
-     */
-    public function title(): string
-    {
-        return match ($this) {
-            self::ACTIVE => 'Activa',
-            self::FULFILLED => 'Cumplida',
-            self::CANCELLED => 'Cancelada',
-            self::EXPIRED => 'Vencida',
-            self::REVOKED => 'Liberada',
-        };
-    }
-
-    /**
      * Solo una reserva viva bloquea el regalo para los demás. El resto son
      * historial: se conservan para poder decirle a alguien "esto lo reservaste
      * tú y lo soltaste", sin que sigan ocupando el ítem.
@@ -55,17 +41,6 @@ enum ReservationStatus
     public function blocksItem(): bool
     {
         return $this === self::ACTIVE;
-    }
-
-    public function colors(): string
-    {
-        return match ($this) {
-            self::ACTIVE => '#0d6efd',
-            self::FULFILLED => '#198754',
-            self::CANCELLED => '#6c757d',
-            self::EXPIRED => '#fd7e14',
-            self::REVOKED => '#6c757d',
-        };
     }
 
     public static function labels(): array

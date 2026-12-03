@@ -31,8 +31,7 @@ class ProductController extends Controller
             ->bestFirst()
             ->withMyLike($request->user());
 
-        // Por el comienzo de cada palabra, igual que el buscador de la web:
-        // «pelu» encuentra «Peluche» mientras la persona escribe.
+        // Por el comienzo de cada palabra: «pelu» encuentra «Peluche» mientras la persona escribe.
         if ($termino !== '') {
             $productos->searchPrefix($termino);
         }

@@ -12,6 +12,7 @@ use App\Notifications\ReservationExpiring;
 use App\Services\ReservationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -76,11 +77,11 @@ class NotificationTest extends TestCase
         $lista = $this->listaPrivadaDe($duenio);
 
         // Pedir acceso exige seguir al dueño; con perfil público se acepta solo.
-        $this->actingAs($curioso)->post(route('follows.store', $duenio));
+        $this->actingAs($curioso, 'sanctum')->postJson(route('api.v1.follows.store', $duenio));
 
-        $this->actingAs($curioso)
-            ->post(route('access.store', $lista), ['message' => '¿Me la muestras?'])
-            ->assertSessionHasNoErrors();
+        $this->actingAs($curioso, 'sanctum')
+            ->postJson(route('api.v1.access.store', $lista), ['message' => '¿Me la muestras?'])
+            ->assertSuccessful();
 
         Notification::assertSentTo($duenio, AccessRequested::class);
         Notification::assertNotSentTo($curioso, AccessRequested::class);
@@ -92,8 +93,8 @@ class NotificationTest extends TestCase
         $curioso = User::factory()->create(['name' => 'Ana Rojas', 'show_name' => false]);
         $lista = $this->listaPrivadaDe($duenio);
 
-        $this->actingAs($curioso)->post(route('follows.store', $duenio));
-        $this->actingAs($curioso)->post(route('access.store', $lista));
+        $this->actingAs($curioso, 'sanctum')->postJson(route('api.v1.follows.store', $duenio));
+        $this->actingAs($curioso, 'sanctum')->postJson(route('api.v1.access.store', $lista));
 
         $datos = $duenio->notifications()->firstOrFail()->data;
 
@@ -190,7 +191,7 @@ class NotificationTest extends TestCase
         $this->assertSame(0, $bruno->unreadNotifications()->count());
     }
 
-    public function test_opening_a_notification_marks_it_read_and_goes_where_it_points(): void
+    public function test_a_notification_says_where_it_points_and_can_be_marked_read(): void
     {
         $regalador = User::factory()->create();
         $regalador->notify(new ReservationExpiring(
@@ -199,9 +200,14 @@ class NotificationTest extends TestCase
 
         $notificacion = $regalador->notifications()->firstOrFail();
 
-        $this->actingAs($regalador)
-            ->get(route('notifications.open', $notificacion->id))
-            ->assertRedirect(route('reservations.index'));
+        // Guarda la ruta de la app y no una dirección de Laravel: es lo que la
+        // app abre al tocar el aviso.
+        $this->actingAs($regalador, 'sanctum')
+            ->getJson(route('api.v1.notifications.index'))
+            ->assertOk()
+            ->assertJsonPath('data.0.url', '/reservas');
+
+        $this->patchJson(route('api.v1.notifications.update', $notificacion->id))->assertOk();
 
         $this->assertSame(0, $regalador->unreadNotifications()->count());
     }
@@ -221,8 +227,8 @@ class NotificationTest extends TestCase
 
         $deAna = $ana->notifications()->firstOrFail();
 
-        $this->actingAs($bruno)
-            ->get(route('notifications.open', $deAna->id))
+        $this->actingAs($bruno, 'sanctum')
+            ->patchJson(route('api.v1.notifications.update', $deAna->id))
             ->assertNotFound();
 
         $this->assertSame(1, $ana->unreadNotifications()->count());
@@ -237,10 +243,10 @@ class NotificationTest extends TestCase
             Reservation::factory()->for($ana)->create(['expires_at' => now()->addDay()])
         ));
 
-        $this->actingAs($bruno)
-            ->get(route('notifications.index'))
+        $this->actingAs($bruno, 'sanctum')
+            ->getJson(route('api.v1.notifications.index'))
             ->assertOk()
-            ->assertSee('Nada por ahora', false);
+            ->assertJsonCount(0, 'data');
     }
 
     public function test_marking_all_as_read_empties_the_bell(): void
@@ -255,11 +261,44 @@ class NotificationTest extends TestCase
 
         $this->assertSame(2, $regalador->unreadNotifications()->count());
 
-        $this->actingAs($regalador)
-            ->from(route('notifications.index'))
-            ->post(route('notifications.read-all'))
-            ->assertSessionHas('status');
+        $this->actingAs($regalador, 'sanctum')
+            ->postJson(route('api.v1.notifications.read-all'))
+            ->assertSuccessful();
 
         $this->assertSame(0, $regalador->fresh()->unreadNotifications()->count());
+    }
+
+    /**
+     * Los avisos guardados con direcciones de la web antigua pasan a llevar las
+     * de la app, y correr la migración dos veces no cambia nada más.
+     */
+    public function test_old_web_addresses_are_converted_to_app_paths(): void
+    {
+        $ana = User::factory()->create();
+        $esperadas = [
+            'http://localhost:8080/gifts/15' => '/regalar/15',
+            'http://localhost:8080/reservations' => '/reservas',
+            'http://localhost:8080/access' => '/avisos?ver=solicitudes',
+            'http://localhost:8080/seguidores' => '/amigos?ver=te-siguen',
+            'http://localhost:8080/u/camila_3' => '/u/camila_3',
+            '/regalar/7' => '/regalar/7',
+        ];
+
+        foreach (array_keys($esperadas) as $url) {
+            $ana->notifications()->create([
+                'id' => Str::uuid(),
+                'type' => ReservationExpiring::class,
+                'data' => ['titulo' => $url, 'url' => $url],
+            ]);
+        }
+
+        $migracion = require database_path('migrations/2026_12_03_100000_store_app_paths_in_notifications.php');
+        $migracion->up();
+        $migracion->up();
+
+        $this->assertEquals(
+            $esperadas,
+            $ana->notifications()->get()->pluck('data.url', 'data.titulo')->all()
+        );
     }
 }

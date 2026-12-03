@@ -14,7 +14,7 @@ use Throwable;
  *
  * Una foto de celular son 4000 px de ancho y 4 MB; la más grande que esta
  * aplicación dibuja mide 320. Sin este job, el navegador se baja los 4 MB
- * enteros para pintar una miniatura y tira el 99% de los píxeles.
+ * enteros para mostrar una miniatura y tira el 99% de los píxeles.
  *
  * Reescribe el mismo archivo a propósito: la ruta ya está guardada en la fila
  * y publicada en el HTML, así que cambiarle el nombre obligaría a actualizar

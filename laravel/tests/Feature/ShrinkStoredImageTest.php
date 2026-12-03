@@ -156,23 +156,6 @@ class ShrinkStoredImageTest extends TestCase
 
     // --- Que además se encole ------------------------------------------------
 
-    public function test_uploading_a_profile_photo_queues_the_shrink(): void
-    {
-        Storage::fake('public');
-        Queue::fake();
-
-        $usuario = User::factory()->create();
-
-        $this->actingAs($usuario)->patch(route('profile.update'), [
-            'name' => $usuario->name,
-            'username' => $usuario->username,
-            'perfil_publico' => '1',
-            'avatar' => UploadedFile::fake()->image('mia.jpg'),
-        ])->assertSessionHasNoErrors();
-
-        Queue::assertPushed(ShrinkStoredImage::class, 1);
-    }
-
     public function test_adding_a_gift_with_a_photo_queues_the_shrink(): void
     {
         Storage::fake('public');
@@ -183,12 +166,12 @@ class ShrinkStoredImageTest extends TestCase
             ->visibility(WishlistVisibility::PUBLIC)
             ->create(['user_id' => $duenio->id]);
 
-        $this->actingAs($duenio)->post(route('items.store', $lista), [
+        $this->actingAs($duenio, 'sanctum')->post(route('api.v1.items.store', $lista), [
             'name' => 'Una tetera',
             'category_id' => Category::factory()->create()->id,
             'priority' => ItemPriority::MEDIUM->label(),
             'image' => UploadedFile::fake()->image('tetera.jpg'),
-        ])->assertSessionHasNoErrors();
+        ])->assertCreated();
 
         Queue::assertPushed(ShrinkStoredImage::class, 1);
     }
@@ -201,13 +184,9 @@ class ShrinkStoredImageTest extends TestCase
     {
         Queue::fake();
 
-        $usuario = User::factory()->create();
-
-        $this->actingAs($usuario)->patch(route('profile.update'), [
-            'name' => 'Otro Nombre',
-            'username' => $usuario->username,
-            'perfil_publico' => '1',
-        ])->assertSessionHasNoErrors();
+        $this->actingAs(User::factory()->create(), 'sanctum')
+            ->patchJson(route('api.v1.me.update'), ['name' => 'Otro Nombre'])
+            ->assertOk();
 
         Queue::assertNothingPushed();
     }

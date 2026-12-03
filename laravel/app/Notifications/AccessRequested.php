@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\WishlistAccess;
+use App\Support\AppPath;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -55,7 +56,7 @@ class AccessRequested extends Notification implements ShouldQueue
             // que un name suelto quedaría escrito para siempre.
             'titulo' => $quienPide->publicName().' quiere ver tu lista',
             'detalle' => $this->acceso->wishlist->name,
-            'url' => route('access.index'),
+            'url' => AppPath::requests(),
             'icono' => '🔑',
         ];
     }

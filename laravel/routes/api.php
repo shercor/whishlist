@@ -27,9 +27,6 @@ use Illuminate\Support\Facades\Route;
 | forma de una respuesta rompe las versiones viejas que la gente no actualiza.
 | Con el prefijo puesto, v2 puede convivir con v1 en vez de sustituirla.
 |
-| Los nombres de ruta llevan `api.v1.` para no chocar con los de la web, que
-| usan los mismos sustantivos.
-|
 | Códigos: 201 al crear, 204 cuando no hay cuerpo que devolver, 409 cuando el
 | recurso cambió de estado mientras hablábamos (perder la carrera por una
 | reserva), 422 en validación, 403 sin permiso y 401 sin token.

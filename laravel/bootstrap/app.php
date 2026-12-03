@@ -3,32 +3,28 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
-        web: __DIR__.'/../routes/web.php',
-        // La API vive aparte y versionada: sus rutas ya nacen bajo /api, y el
-        // prefijo de versión lo pone routes/api.php.
+        // Laravel es solo la API: sus rutas ya nacen bajo /api, y el prefijo de
+        // versión lo pone routes/api.php. Las pantallas son la app Angular.
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // A propósito **sin** `statefulApi()`. Ese middleware habilita sesión
-        // por cookies para las peticiones que parecen venir del propio
-        // frontend, que es lo que necesita una SPA servida desde el mismo
-        // dominio. Acá no hay SPA: la API existe para una app móvil, que lleva
-        // su token en cada petición.
-        //
-        // Se deja fuera para que haya **un solo** camino de autenticación. Con
-        // los dos, una misma petición puede entrar por token o por cookie, y
-        // razonar sobre quién tiene acceso —y sobre CSRF— cuesta el doble sin
-        // que nadie lo aproveche. Si algún día hay SPA propia, este es el
-        // interruptor que hay que encender.
+        // por cookies para el propio frontend, y acá la app lleva su token en
+        // cada petición. Con los dos, una misma petición podría entrar por token
+        // o por cookie, y razonar sobre quién tiene acceso —y sobre CSRF—
+        // costaría el doble sin que nadie lo aproveche.
+
+        // Sin sesión no hay página de entrada adonde mandar a nadie: se responde
+        // 401. Sin esto Laravel busca una ruta `login` que no existe y responde
+        // 500 a quien pide sin `Accept: application/json`.
+        $middleware->redirectGuestsTo(fn () => null);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
-        );
+        // Todo lo que responde Laravel es json, también los errores.
+        $exceptions->shouldRenderJsonWhen(fn () => true);
     })->create();

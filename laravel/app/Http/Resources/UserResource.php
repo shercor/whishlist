@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  *
  * El correo no sale nunca hacia terceros, y el nombre solo si su dueño lo dejó
  * a la vista: `publicName()` es el único sitio del que debe salir un nombre, y
- * eso vale igual en json que en una vista.
+ * eso vale para todo lo que sale en json.
  */
 class UserResource extends JsonResource
 {

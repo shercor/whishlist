@@ -153,8 +153,10 @@ class ApiAuthorizationTest extends TestCase
     }
 
     /**
-     * Buscar personas por su nombre real no encuentra a nadie, igual que en la
-     * web. Un endpoint json es donde más tienta añadir «búsqueda mejorada».
+     * Buscar personas por su nombre real o su correo no encuentra a nadie, ni
+     * siquiera a quien muestra su nombre: eso decide qué se lee, no cómo te
+     * encuentran. Con el correo bastaría probar direcciones para saber quién
+     * está registrado.
      */
     public function test_the_people_search_never_matches_a_real_name_or_email(): void
     {
@@ -170,8 +172,25 @@ class ApiAuthorizationTest extends TestCase
         $this->getJson(route('api.v1.users.index', ['q' => 'Ana Rojas']))->assertJsonCount(0, 'data');
         $this->getJson(route('api.v1.users.index', ['q' => 'contacto']))->assertJsonCount(0, 'data');
         $this->getJson(route('api.v1.users.index', ['q' => 'pelusa']))->assertJsonCount(1, 'data');
+        // El arroba se puede escribir y no cuenta como letra.
+        $this->getJson(route('api.v1.users.index', ['q' => '@pelusa']))->assertJsonCount(1, 'data');
         // Con menos de tres letras no se lista a media plataforma.
-        $this->getJson(route('api.v1.users.index', ['q' => 'pe']))->assertJsonCount(0, 'data');
+        $this->getJson(route('api.v1.users.index', ['q' => '@pe']))->assertJsonCount(0, 'data');
+        $this->getJson(route('api.v1.users.index', ['q' => '']))->assertJsonCount(0, 'data');
+    }
+
+    public function test_the_people_search_never_returns_yourself_nor_a_hidden_name(): void
+    {
+        $yo = User::factory()->create(['username' => 'pelusa77']);
+        User::factory()->create(['username' => 'pelusa88', 'name' => 'Ana Rojas', 'show_name' => false]);
+        User::factory()->create(['username' => 'pelusa99', 'name' => 'Bruno Díaz', 'show_name' => true]);
+
+        Sanctum::actingAs($yo);
+
+        $respuesta = $this->getJson(route('api.v1.users.index', ['q' => 'pelusa']))
+            ->assertJsonPath('data.*.display_name', ['@pelusa88', 'Bruno Díaz']);
+
+        $this->assertStringNotContainsString('Ana Rojas', $respuesta->content());
     }
 
     public function test_a_private_product_is_not_readable_by_others(): void

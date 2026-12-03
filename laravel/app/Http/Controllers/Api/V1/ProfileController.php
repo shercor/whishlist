@@ -12,10 +12,6 @@ use Illuminate\Support\Str;
 /**
  * El perfil propio.
  *
- * No reutiliza el `ProfileRequest` de la web a propósito: ese invierte una
- * casilla llamada «perfil_publico» para obtener `is_private`, que es lenguaje
- * de formulario. Un cliente de API manda el campo que existe.
- *
  * La foto de perfil no se cambia por acá, sino en `PUT me/avatar`: es lo único
  * que viaja como multipart, y quitarla necesita un verbo propio porque en un
  * PATCH «no mando el campo» y «bórralo» se confunden. El porqué completo está
@@ -48,8 +44,8 @@ class ProfileController extends Controller
     {
         $usuario = $request->user();
 
-        // El arroba y las mayúsculas se perdonan igual que en el formulario:
-        // un cliente que manda «@Ana» quiere decir «ana», y rechazarlo sería
+        // El arroba y las mayúsculas se perdonan, como al registrarse: un
+        // cliente que manda «@Ana» quiere decir «ana», y rechazarlo sería
         // pedante sin ganar nada.
         if ($request->has('username')) {
             $request->merge([

@@ -1,8 +1,7 @@
 # whishlist
 
-API / aplicación Laravel 13 dockerizada desde el primer commit, con una app
-Angular + Ionic en `app/` que va reemplazando las vistas Blade pantalla por
-pantalla.
+Listas de deseos: una app Angular + Ionic (`app/`) sobre una API Laravel 13
+(`laravel/`), dockerizada desde el primer commit.
 
 > ¿Retomando el proyecto en otra máquina o después de un tiempo?
 > Parte por **[HANDOFF.md](HANDOFF.md)**: estado actual, decisiones de diseño
@@ -16,7 +15,7 @@ pantalla.
 │   ├── php/             Dockerfile + php.ini + config de Xdebug
 │   ├── nginx/           default.conf
 │   └── mysql/           my.cnf
-├── laravel/             el proyecto Laravel (los fuentes)
+├── laravel/             la API: Laravel, sin vistas ni sesiones
 ├── app/                 la app Angular 22 + Ionic 9 + Tailwind 4 (habla solo con la API)
 ├── .githooks/           post-merge: dependencias al día tras cada git pull
 ├── docker-compose.yml
@@ -56,7 +55,7 @@ permiso, 401 sin token.
 
 ### Documentación
 
-Las 41 operaciones están descritas en [`docs/openapi.yaml`](docs/openapi.yaml)
+Todas las operaciones están descritas en [`docs/openapi.yaml`](docs/openapi.yaml)
 (OpenAPI 3.1). Para leerlas con una interfaz encima:
 
 ```bash
@@ -113,7 +112,7 @@ make setup
 También activa los hooks de git: después de cada `git pull` se corre
 `composer install` si cambió `composer.lock`, y se avisa si hay migraciones
 nuevas (`make migrate`). En un clon anterior, actívalos con `make hooks`.
-Si los puertos por defecto (8080, 3309, 6380, 5174) chocan con otro proyecto,
+Si los puertos por defecto (8080, 4202, 3309, 6380) chocan con otro proyecto,
 haz `cp .env.example .env`, edítalos, y recién entonces `make setup`.
 
 ### El mismo proceso a mano
@@ -153,7 +152,7 @@ docker compose exec app php artisan migrate
 docker compose exec app php artisan db:seed
 ```
 
-Y listo: <http://localhost:8080> (o el `HTTP_PORT` que hayas puesto).
+Y listo: <http://localhost:4202> (o el `WEB_PORT` que hayas puesto).
 
 **Resumen del orden que preguntabas:** las credenciales se ajustan **dos
 veces, en dos archivos distintos** — nunca la misma dos veces. El `.env` de
@@ -258,7 +257,6 @@ quede: `make artisan "make:model Wish -m"`. O usa `make sh` y trabaja dentro.
 | Servicio    | Puerto | Alcance                              |
 |-------------|--------|--------------------------------------|
 | `webserver` | 8080   | toda la red (para probar desde el celular) |
-| `app` vite  | 5174   | toda la red                          |
 | `web`       | 4202   | **solo esta máquina**                |
 | `db`        | 3309   | **solo esta máquina**                |
 | `redis`     | 6380   | **solo esta máquina**                |
@@ -300,8 +298,8 @@ Se apaga al reconstruir la imagen. En VS Code, `.vscode/launch.json`:
 
 ## Problemas comunes
 
-**Puerto ocupado** — cambia `HTTP_PORT` / `DB_PORT` / `REDIS_PORT` /
-`VITE_PORT` en `.env` y `make up`.
+**Puerto ocupado** — cambia `HTTP_PORT` / `WEB_PORT` / `DB_PORT` /
+`REDIS_PORT` en `.env` y `make up`.
 
 **Permisos en `storage/`** — no debería pasar, porque la imagen se construye
 con tu UID/GID. Si pasa (por ejemplo cambiaste de usuario):

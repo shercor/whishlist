@@ -8,21 +8,13 @@ enum FollowStatus
     case ACCEPTED;
 
     /**
-     * Valor que se guarda en la base. Para mostrar en pantalla, title().
+     * Valor que se guarda en la base y que sale en la API.
      */
     public function label(): string
     {
         return match ($this) {
             self::PENDING => 'pendiente',
             self::ACCEPTED => 'aceptado',
-        };
-    }
-
-    public function title(): string
-    {
-        return match ($this) {
-            self::PENDING => 'Pendiente',
-            self::ACCEPTED => 'Te sigue',
         };
     }
 

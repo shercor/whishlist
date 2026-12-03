@@ -42,18 +42,18 @@ class AuditFlowTest extends TestCase
         $tokenViejo = $lista->share_token;
         $this->assertNotNull($tokenViejo);
 
-        $this->actingAs($duenio)->put(route('wishlists.update', $lista), [
+        $this->actingAs($duenio, 'sanctum')->putJson(route('api.v1.wishlists.update', $lista), [
             'name' => $lista->name,
             'visibility' => WishlistVisibility::PUBLIC->label(),
-        ])->assertSessionHasNoErrors();
+        ])->assertSuccessful();
 
         $this->assertNull($lista->fresh()->share_token);
 
         // Y de vuelta a privada: token nuevo, no el de antes.
-        $this->actingAs($duenio)->put(route('wishlists.update', $lista), [
+        $this->actingAs($duenio, 'sanctum')->putJson(route('api.v1.wishlists.update', $lista), [
             'name' => $lista->name,
             'visibility' => WishlistVisibility::PRIVATE->label(),
-        ])->assertSessionHasNoErrors();
+        ])->assertSuccessful();
 
         $tokenNuevo = $lista->fresh()->share_token;
 
@@ -62,8 +62,8 @@ class AuditFlowTest extends TestCase
 
         // El enlace viejo ya no abre nada.
         $extranio = User::factory()->create();
-        $this->actingAs($extranio)
-            ->get(route('shared.open', ['token' => $tokenViejo]))
+        $this->actingAs($extranio, 'sanctum')
+            ->postJson(route('api.v1.shared.open', ['token' => $tokenViejo]))
             ->assertNotFound();
     }
 
@@ -94,16 +94,16 @@ class AuditFlowTest extends TestCase
 
         $this->assertTrue($invitado->can('view', $lista));
 
-        $this->actingAs($duenio)
-            ->delete(route('access.revoke', [$lista, $acceso]))
-            ->assertSessionHasNoErrors();
+        $this->actingAs($duenio, 'sanctum')
+            ->deleteJson(route('api.v1.access.revoke', [$lista, $acceso]))
+            ->assertSuccessful();
 
         $this->assertFalse($invitado->fresh()->can('view', $lista->fresh()));
     }
 
     /**
-     * Marcar «ya me llegó» es un interruptor y tiene que volver atrás: si solo
-     * fuera de ida, un clic por error dejaría el regalo fuera de la lista para
+     * Marcar «Ya me llegó» tiene que poder deshacerse: si solo fuera de ida, un
+     * toque por error dejaría el regalo fuera de la lista para
      * siempre.
      */
     public function test_marking_received_can_be_undone(): void
@@ -113,10 +113,10 @@ class AuditFlowTest extends TestCase
             Wishlist::factory()->create(['user_id' => $duenio->id])
         )->create();
 
-        $this->actingAs($duenio)->post(route('items.received', $item));
+        $this->actingAs($duenio, 'sanctum')->putJson(route('api.v1.items.receipt.store', $item));
         $this->assertNotNull($item->fresh()->received_at);
 
-        $this->actingAs($duenio)->post(route('items.received', $item));
+        $this->deleteJson(route('api.v1.items.receipt.destroy', $item));
         $this->assertNull($item->fresh()->received_at);
     }
 
@@ -134,10 +134,10 @@ class AuditFlowTest extends TestCase
 
         Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
 
-        $this->actingAs($duenio)->delete(route('wishlists.destroy', $lista));
+        $this->actingAs($duenio, 'sanctum')->deleteJson(route('api.v1.wishlists.destroy', $lista));
 
-        $this->actingAs($regalador)
-            ->get(route('reservations.index'))
+        $this->actingAs($regalador, 'sanctum')
+            ->getJson(route('api.v1.reservations.index'))
             ->assertOk();
 
         // La reserva se suelta, no se borra: el historial de un regalo se
@@ -159,9 +159,9 @@ class AuditFlowTest extends TestCase
 
         Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
 
-        $this->actingAs($duenio)->delete(route('items.destroy', $item));
+        $this->actingAs($duenio, 'sanctum')->deleteJson(route('api.v1.items.destroy', $item));
 
-        $this->actingAs($regalador)->get(route('reservations.index'))->assertOk();
+        $this->actingAs($regalador, 'sanctum')->getJson(route('api.v1.reservations.index'))->assertOk();
     }
 
     /**
@@ -179,7 +179,7 @@ class AuditFlowTest extends TestCase
 
         $reserva = Reservation::factory()->for($item, 'wishlistItem')->for($regalador)->create();
 
-        $this->actingAs($duenio)->post(route('items.received', $item));
+        $this->actingAs($duenio, 'sanctum')->putJson(route('api.v1.items.receipt.store', $item));
 
         $this->assertFalse(
             $reserva->fresh()->isActive(),
@@ -195,8 +195,8 @@ class AuditFlowTest extends TestCase
         $yo = User::factory()->create();
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PRIVATE)->create(['user_id' => $yo->id]);
 
-        $this->actingAs($yo)->post(route('follows.store', $yo))->assertForbidden();
-        $this->actingAs($yo)->post(route('access.store', $lista))->assertForbidden();
+        $this->actingAs($yo, 'sanctum')->postJson(route('api.v1.follows.store', $yo))->assertForbidden();
+        $this->actingAs($yo, 'sanctum')->postJson(route('api.v1.access.store', $lista))->assertForbidden();
     }
 
     /**
@@ -206,13 +206,14 @@ class AuditFlowTest extends TestCase
     public function test_reserved_usernames_cannot_be_registered(): void
     {
         foreach (['admin', 'login', 'wishlists'] as $reservado) {
-            $this->post(route('register'), [
+            $this->postJson(route('api.v1.users.store'), [
                 'name' => 'Quien Sea',
                 'username' => $reservado,
                 'email' => "{$reservado}@ejemplo.cl",
                 'password' => 'secreta123',
                 'password_confirmation' => 'secreta123',
-            ])->assertSessionHasErrors('username');
+                'device_name' => 'prueba',
+            ])->assertJsonValidationErrors('username');
         }
 
         $this->assertSame(0, User::whereIn('username', ['admin', 'login', 'wishlists'])->count());
@@ -228,19 +229,19 @@ class AuditFlowTest extends TestCase
         $curioso = User::factory()->create();
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PRIVATE)->create(['user_id' => $duenio->id]);
 
-        $this->actingAs($curioso)->post(route('follows.store', $duenio));
-        $this->actingAs($curioso)->post(route('access.store', $lista));
+        $this->actingAs($curioso, 'sanctum')->postJson(route('api.v1.follows.store', $duenio));
+        $this->actingAs($curioso, 'sanctum')->postJson(route('api.v1.access.store', $lista));
 
         $acceso = $lista->accesses()->firstOrFail();
 
-        $this->actingAs($duenio)->patch(route('access.update', $acceso), [
+        $this->actingAs($duenio, 'sanctum')->patchJson(route('api.v1.access.update', $acceso), [
             'status' => AccessRequestStatus::REJECTED->label(),
         ]);
 
         $this->assertFalse($curioso->fresh()->can('view', $lista->fresh()));
 
         // Vuelve a pedir: no debe ser un 500 por la restricción única.
-        $respuesta = $this->actingAs($curioso)->post(route('access.store', $lista));
+        $respuesta = $this->actingAs($curioso, 'sanctum')->postJson(route('api.v1.access.store', $lista));
 
         $this->assertLessThan(500, $respuesta->status());
         $this->assertSame(1, $lista->accesses()->count());

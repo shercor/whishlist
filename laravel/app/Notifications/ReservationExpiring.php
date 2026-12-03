@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Reservation;
+use App\Support\AppPath;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -62,7 +63,7 @@ class ReservationExpiring extends Notification implements ShouldQueue
             // displayName() respeta el alias que le puso el dueño, que es como
             // el regalo se llama en la lista donde lo viste.
             'detalle' => $item->displayName().' · para '.$item->wishlist->user->publicName(),
-            'url' => route('reservations.index'),
+            'url' => AppPath::reservations(),
             'icono' => '⏳',
         ];
     }

@@ -62,7 +62,7 @@ class Product extends Model
     }
 
     /**
-     * Si a este usuario ya le gustaba, para pintar el botón marcado.
+     * Si a este usuario ya le gustaba, para mostrar el botón marcado.
      */
     public function isLikedBy(?User $user): bool
     {

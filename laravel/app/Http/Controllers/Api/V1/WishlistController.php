@@ -18,8 +18,7 @@ use Illuminate\Support\Str;
  *
  * Un solo `show` sirve al dueño y a quien va a regalar. Los regalos no vienen
  * dentro: se piden paginados a `GET /wishlists/{id}/items`, donde el
- * `WishlistItemResource` decide qué campos ve cada uno. En la web son dos
- * controladores distintos porque son dos pantallas; acá partirlo en dos
+ * `WishlistItemResource` decide qué campos ve cada uno. Partirlo en dos
  * endpoints obligaría al cliente a saber de antemano si la lista es suya, y
  * dejaría la regla de la sorpresa escrita en dos sitios.
  */
@@ -42,9 +41,8 @@ class WishlistController extends Controller
     /**
      * Listas públicas de otra gente, para quien busca a quién regalarle.
      *
-     * Mismo filtro que la web: las de un perfil privado no salen, porque solo
-     * sus seguidores deben verlas y esta es la pantalla de quien no sigue a nadie.
-     * Tampoco las vacías.
+     * Las de un perfil privado no salen, porque solo sus seguidores deben verlas,
+     * y tampoco las vacías.
      *
      * Con `q`, solo las que tienen esas letras en su nombre o en el usuario de
      * su dueño. El orden pone primero lo que más sirve: las de gente que sigo,
@@ -124,8 +122,8 @@ class WishlistController extends Controller
     {
         $yo = $request->user();
 
-        // Igual que la pantalla de la web: de quién es y si se le puede pedir,
-        // pero nunca su nombre, o probando ids se sabría qué listas tiene.
+        // De quién es y si se le puede pedir, pero nunca su nombre, o probando
+        // ids se sabría qué listas tiene.
         if ($yo->cannot('view', $wishlist)) {
             return response()->json([
                 'message' => 'Esta lista es privada.',
@@ -165,7 +163,7 @@ class WishlistController extends Controller
 
         $wishlist->update([
             ...$request->safe()->only(['name', 'description', 'visibility', 'event_date']),
-            // Igual que en la web: al pasar a privada hace falta token, y al
+            // Al pasar a privada hace falta token, y al
             // volverla pública el token viejo tiene que morir o el enlace
             // seguiría abriendo la lista.
             'share_token' => $visibility->needsShareToken()

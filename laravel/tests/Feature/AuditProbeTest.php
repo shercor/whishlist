@@ -15,11 +15,12 @@ use App\Models\WishlistItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * Sonda de auditoría: recorre la aplicación entera buscando agujeros, en vez
- * de comprobar una regla concreta.
+ * Sonda de auditoría: recorre la API entera buscando agujeros, en vez de
+ * comprobar una regla concreta.
  */
 class AuditProbeTest extends TestCase
 {
@@ -49,8 +50,8 @@ class AuditProbeTest extends TestCase
      * Un archivo de imagen real de cada formato.
      *
      * El webp se escribe desde bytes y no con `UploadedFile::fake()->image()`
-     * a propósito: ese ayudante usa `imagewebp()`, que en esta imagen de PHP
-     * no existe. Justamente por eso hay que probarlo por el camino de verdad.
+     * a propósito: ese ayudante usa `imagewebp()`, que puede faltar en la imagen
+     * de PHP. Justamente por eso hay que probarlo por el camino de verdad.
      */
     private function archivo(string $formato): UploadedFile
     {
@@ -67,39 +68,41 @@ class AuditProbeTest extends TestCase
     }
 
     /**
-     * Toda ruta que cambia algo, apretada por alguien sin relación con la
-     * lista. Ninguna debe dejarle hacer nada, y ninguna debe reventar.
+     * Toda ruta que cambia algo, pedida por alguien sin relación con la lista.
+     * Los datos son válidos a propósito: si no, el rechazo sería de validación y
+     * no diría nada del permiso.
      */
     public function test_no_mutating_route_obeys_a_stranger(): void
     {
         $acceso = WishlistAccess::factory()->create(['wishlist_id' => $this->lista->id]);
         $follow = Follow::factory()->between($this->extranio, $this->duenio)->create();
+        $lista = ['name' => 'Secuestrada', 'visibility' => WishlistVisibility::PRIVATE->label()];
+        $regalo = [
+            'name' => 'Colado',
+            'category_id' => Category::factory()->create()->id,
+            'priority' => ItemPriority::MEDIUM->label(),
+        ];
 
         $peticiones = [
-            'editar regalo' => ['patch', route('items.update', $this->item), ['alias' => 'mío']],
-            'borrar regalo' => ['delete', route('items.destroy', $this->item), []],
-            'marcar recibido' => ['post', route('items.received', $this->item), []],
-            'editar lista' => ['put', route('wishlists.update', $this->lista), ['name' => 'Secuestrada']],
-            'borrar lista' => ['delete', route('wishlists.destroy', $this->lista), []],
-            'agregar regalo' => ['post', route('items.store', $this->lista), ['name' => 'Colado']],
-            'repartir acceso' => ['post', route('access.invite', $this->lista), ['user_id' => $this->extranio->id]],
-            'quitar acceso' => ['delete', route('access.revoke', [$this->lista, $acceso]), []],
-            'responder solicitud' => ['patch', route('access.update', $acceso), ['status' => 'aprobada']],
-            'responder seguimiento' => ['patch', route('follows.update', $follow), ['status' => 'aceptado']],
+            'editar regalo' => ['patchJson', route('api.v1.items.update', $this->item), ['alias' => 'mío', 'priority' => ItemPriority::MEDIUM->label()]],
+            'borrar regalo' => ['deleteJson', route('api.v1.items.destroy', $this->item), []],
+            'marcar recibido' => ['putJson', route('api.v1.items.receipt.store', $this->item), []],
+            'desmarcar recibido' => ['deleteJson', route('api.v1.items.receipt.destroy', $this->item), []],
+            'ver los regalos' => ['getJson', route('api.v1.items.index', $this->lista), []],
+            'agregar regalo' => ['postJson', route('api.v1.items.store', $this->lista), $regalo],
+            'reservar' => ['postJson', route('api.v1.reservations.store'), ['wishlist_item_id' => $this->item->id]],
+            'editar lista' => ['putJson', route('api.v1.wishlists.update', $this->lista), $lista],
+            'borrar lista' => ['deleteJson', route('api.v1.wishlists.destroy', $this->lista), []],
+            'repartir acceso' => ['postJson', route('api.v1.access.invite', $this->lista), ['username' => $this->extranio->username]],
+            'quitar acceso' => ['deleteJson', route('api.v1.access.revoke', [$this->lista, $acceso]), []],
+            'responder solicitud' => ['patchJson', route('api.v1.access.update', $acceso), ['status' => 'aprobado']],
+            'responder seguimiento' => ['patchJson', route('api.v1.follows.update', $follow), ['decision' => 'aceptar']],
         ];
 
         foreach ($peticiones as $nombre => [$metodo, $url, $datos]) {
-            $respuesta = $this->actingAs($this->extranio)->$metodo($url, $datos);
+            $estado = $this->actingAs($this->extranio, 'sanctum')->$metodo($url, $datos)->status();
 
-            $this->assertContains(
-                $respuesta->status(),
-                [403, 404, 302],
-                "«{$nombre}» respondió {$respuesta->status()} a un extraño."
-            );
-
-            // Un 302 solo vale si no cambió nada: hay rutas que vuelven con un
-            // error de validación en vez de un 403, y eso es aceptable.
-            $this->assertSame('Secuestrada' === ($datos['name'] ?? null) ? 0 : 0, 0);
+            $this->assertSame(403, $estado, "«{$nombre}» le respondió {$estado} a un extraño.");
         }
 
         // Nada de lo anterior debe haber tocado la lista ni sus regalos.
@@ -109,38 +112,10 @@ class AuditProbeTest extends TestCase
     }
 
     /**
-     * Las mismas puertas, sin sesión. Deben mandar al login y no ejecutar nada.
+     * La regla que sostiene el producto entero: nada de lo que le llega al dueño
+     * puede llevar rastro de quién reservó qué, ni de que algo está reservado.
      */
-    public function test_every_page_needs_a_session(): void
-    {
-        $urls = [
-            route('wishlists.index'),
-            route('wishlists.create'),
-            route('wishlists.show', $this->lista),
-            route('discover'),
-            route('users.search'),
-            route('users.suggest', ['q' => 'pel']),
-            route('users.show', $this->duenio),
-            route('reservations.index'),
-            route('follows.index'),
-            route('access.index'),
-            route('notifications.index'),
-            route('profile.edit'),
-            route('gifts.show', $this->lista),
-            route('items.create', $this->lista),
-            route('shared.open', ['token' => 'loquesea']),
-        ];
-
-        foreach ($urls as $url) {
-            $this->get($url)->assertRedirect(route('login'));
-        }
-    }
-
-    /**
-     * La regla que sostiene el producto entero: ninguna pantalla del dueño
-     * puede contener rastro de quién reservó qué.
-     */
-    public function test_no_owner_facing_page_leaks_a_reserver(): void
+    public function test_nothing_the_owner_receives_leaks_a_reservation(): void
     {
         $regalador = User::factory()->create([
             'name' => 'Ana Rojas',
@@ -153,23 +128,25 @@ class AuditProbeTest extends TestCase
             ->for($regalador)
             ->create(['note' => 'Se lo llevo el sábado']);
 
-        $paginas = [
-            route('wishlists.index'),
-            route('wishlists.show', $this->lista),
-            route('wishlists.edit', $this->lista),
-            route('access.manage', $this->lista),
-            route('access.index'),
-            route('notifications.index'),
-            route('reservations.index'),
+        $urls = [
+            route('api.v1.me.show'),
+            route('api.v1.wishlists.index'),
+            route('api.v1.wishlists.show', $this->lista),
+            route('api.v1.items.index', $this->lista),
+            route('api.v1.access.index'),
+            route('api.v1.notifications.index'),
+            route('api.v1.reservations.index'),
+            route('api.v1.users.show', $this->duenio),
+            route('api.v1.products.show', $this->item->product),
         ];
 
-        foreach ($paginas as $url) {
-            $html = $this->actingAs($this->duenio)->get($url)->assertOk()->getContent();
+        foreach ($urls as $url) {
+            $cuerpo = $this->actingAs($this->duenio, 'sanctum')->getJson($url)->assertOk()->json();
 
-            foreach (['Ana Rojas', 'anarojas_9', 'Se lo llevo el sábado', 'Reservado'] as $rastro) {
+            foreach (['Ana Rojas', 'anarojas_9', 'Se lo llevo el sábado', 'reserved', 'my_reservation'] as $rastro) {
                 $this->assertStringNotContainsString(
                     $rastro,
-                    $html,
+                    json_encode($cuerpo, JSON_UNESCAPED_UNICODE),
                     "«{$rastro}» se filtró al dueño en {$url}"
                 );
             }
@@ -177,34 +154,37 @@ class AuditProbeTest extends TestCase
     }
 
     /**
-     * Basura en los formularios: debe salir un error de validación, nunca un
-     * 500. Un 500 acá es una excepción sin control con el usuario delante.
+     * Datos sin sentido: debe salir un error de validación, nunca un 500.
      */
-    public function test_garbage_input_never_returns_a_server_error(): void
+    public function test_garbage_input_is_rejected_and_never_returns_a_server_error(): void
     {
         $lista = Wishlist::factory()->create(['user_id' => $this->extranio->id]);
+        $regalo = [
+            'name' => 'X',
+            'category_id' => Category::factory()->create()->id,
+            'priority' => ItemPriority::MEDIUM->label(),
+        ];
+        $ajeno = Product::factory()->privateFor($this->duenio)->create();
+        $regalos = route('api.v1.items.store', $lista);
+        $listas = route('api.v1.wishlists.store');
 
         $basura = [
-            'nombre larguísimo' => [route('items.store', $lista), ['name' => str_repeat('a', 5000), 'priority' => ItemPriority::MEDIUM->label()]],
-            'precio negativo' => [route('items.store', $lista), ['name' => 'X', 'reference_price' => -5, 'priority' => ItemPriority::MEDIUM->label()]],
-            'precio absurdo' => [route('items.store', $lista), ['name' => 'X', 'reference_price' => '9e99', 'priority' => ItemPriority::MEDIUM->label()]],
-            'prioridad inventada' => [route('items.store', $lista), ['name' => 'X', 'priority' => 'urgentísima']],
-            'url que no es url' => [route('items.store', $lista), ['name' => 'X', 'url' => 'javascript:alert(1)', 'priority' => ItemPriority::MEDIUM->label()]],
-            'producto ajeno privado' => [route('items.store', $lista), ['product_id' => Product::factory()->privateFor($this->duenio)->create()->id, 'priority' => ItemPriority::MEDIUM->label()]],
-            'categoría inexistente' => [route('items.store', $lista), ['name' => 'X', 'category_id' => 999999, 'priority' => ItemPriority::MEDIUM->label()]],
-            'lista sin nombre' => [route('wishlists.store'), ['visibility' => 'publica']],
-            'visibilidad inventada' => [route('wishlists.store'), ['name' => 'X', 'visibility' => 'secretísima']],
-            'fecha imposible' => [route('wishlists.store'), ['name' => 'X', 'visibility' => 'publica', 'event_date' => '31/02/2026']],
+            'nombre larguísimo' => [$regalos, [...$regalo, 'name' => str_repeat('a', 5000)]],
+            'precio negativo' => [$regalos, [...$regalo, 'reference_price' => -5]],
+            'precio absurdo' => [$regalos, [...$regalo, 'reference_price' => '9e99']],
+            'prioridad inventada' => [$regalos, [...$regalo, 'priority' => 'urgentísima']],
+            'url que no es url' => [$regalos, [...$regalo, 'url' => 'javascript:alert(1)']],
+            'producto ajeno privado' => [$regalos, ['product_id' => $ajeno->id, 'priority' => ItemPriority::MEDIUM->label()]],
+            'categoría inexistente' => [$regalos, [...$regalo, 'category_id' => 999999]],
+            'lista sin nombre' => [$listas, ['visibility' => 'publica']],
+            'visibilidad inventada' => [$listas, ['name' => 'X', 'visibility' => 'secretísima']],
+            'fecha imposible' => [$listas, ['name' => 'X', 'visibility' => 'publica', 'event_date' => '31/02/2026']],
         ];
 
         foreach ($basura as $nombre => [$url, $datos]) {
-            $respuesta = $this->actingAs($this->extranio)->post($url, $datos);
+            $estado = $this->actingAs($this->extranio, 'sanctum')->postJson($url, $datos)->status();
 
-            $this->assertLessThan(
-                500,
-                $respuesta->status(),
-                "«{$nombre}» devolvió {$respuesta->status()}."
-            );
+            $this->assertContains($estado, [403, 422], "«{$nombre}» devolvió {$estado}.");
         }
     }
 
@@ -214,26 +194,28 @@ class AuditProbeTest extends TestCase
     public function test_strange_identifiers_give_a_not_found(): void
     {
         $urls = [
-            route('wishlists.show', 999999),
-            route('gifts.show', 999999),
-            route('users.show', 'nadie_con_este_arroba'),
-            route('shared.open', ['token' => 'token-que-no-existe']),
-            route('notifications.open', 'no-es-un-uuid'),
-            url('/notificaciones/'.str_repeat('x', 300)),
+            route('api.v1.wishlists.show', 999999),
+            route('api.v1.items.index', 999999),
+            route('api.v1.wishlists.show', 'no-es-un-numero'),
+            route('api.v1.users.show', 'nadie_con_este_arroba'),
+            url('/api/v1/una-ruta-que-no-existe'),
+            url('/'),
         ];
 
         foreach ($urls as $url) {
-            $estado = $this->actingAs($this->extranio)->get($url)->status();
-
-            $this->assertLessThan(500, $estado, "{$url} devolvió {$estado}.");
+            $this->actingAs($this->extranio, 'sanctum')->getJson($url)->assertNotFound();
         }
+
+        $this->postJson(route('api.v1.shared.open', ['token' => 'token-que-no-existe']))->assertNotFound();
+        $this->patchJson(route('api.v1.notifications.update', 'no-es-un-uuid'))->assertNotFound();
+        $this->patchJson(url('/api/v1/notifications/'.str_repeat('x', 300)))->assertNotFound();
     }
 
     /**
-     * Cuántas consultas cuesta pintar una lista. No es una cifra sagrada: es
-     * un tope que salta si alguien mete una consulta dentro de un bucle.
+     * Cuántas consultas cuesta cada listado. No es una cifra sagrada: es un tope
+     * que salta si alguien mete una consulta dentro de un bucle.
      */
-    public function test_listing_pages_do_not_query_once_per_row(): void
+    public function test_listings_do_not_query_once_per_row(): void
     {
         $duenio = User::factory()->create(['is_private' => false]);
         $lista = Wishlist::factory()->visibility(WishlistVisibility::PUBLIC)->create(['user_id' => $duenio->id]);
@@ -243,60 +225,21 @@ class AuditProbeTest extends TestCase
         $mirando = User::factory()->create();
 
         foreach ([
-            'lista del dueño' => [$duenio, route('wishlists.show', $lista)],
-            'lista para regalar' => [$mirando, route('gifts.show', $lista)],
-            'descubrir' => [$mirando, route('discover')],
+            'regalos de la lista, el dueño' => [$duenio, route('api.v1.items.index', $lista)],
+            'regalos de la lista, quien regala' => [$mirando, route('api.v1.items.index', $lista)],
+            'descubrir' => [$mirando, route('api.v1.discover')],
+            'catálogo' => [$mirando, route('api.v1.products.index')],
         ] as $nombre => [$quien, $url]) {
             DB::enableQueryLog();
             DB::flushQueryLog();
 
-            $this->actingAs($quien)->get($url)->assertOk();
+            $this->actingAs($quien, 'sanctum')->getJson($url)->assertOk();
 
             $consultas = count(DB::getQueryLog());
             DB::disableQueryLog();
 
-            $this->assertLessThan(
-                25,
-                $consultas,
-                "«{$nombre}» hizo {$consultas} consultas para 20 regalos."
-            );
+            $this->assertLessThan(15, $consultas, "«{$nombre}» hizo {$consultas} consultas para 20 filas.");
         }
-    }
-
-    /**
-     * El texto que escribe un usuario aparece escapado en el HTML. Blade lo
-     * hace solo con `{{ }}`, pero un `{!! !!}` colado en una vista lo desarma.
-     */
-    public function test_user_text_is_escaped_in_the_page(): void
-    {
-        $lista = Wishlist::factory()
-            ->visibility(WishlistVisibility::PUBLIC)
-            ->create([
-                'user_id' => $this->extranio->id,
-                'name' => '<script>alert("lista")</script>',
-                'description' => '<img src=x onerror=alert(1)>',
-            ]);
-
-        WishlistItem::factory()->for($lista)->create([
-            'alias' => '<script>alert("regalo")</script>',
-            'notes' => '<b onmouseover=alert(1)>nota</b>',
-        ]);
-
-        $html = $this->actingAs($this->extranio)
-            ->get(route('wishlists.show', $lista))
-            ->assertOk()
-            ->getContent();
-
-        // Lo que importa es que no aparezca la **etiqueta**: el texto escapado
-        // conserva las palabras («&lt;img src=x onerror=…&gt;») y eso es
-        // inofensivo, porque vive en un nodo de texto y no en un atributo.
-        $this->assertStringNotContainsString('<script>alert(', $html);
-        $this->assertStringNotContainsString('<img src=x onerror', $html);
-        $this->assertStringNotContainsString('<b onmouseover', $html);
-
-        // Y que sí aparezca escapado, o el test pasaría igual con una vista
-        // que simplemente no muestra el campo.
-        $this->assertStringContainsString('&lt;script&gt;', $html);
     }
 
     /**
@@ -305,64 +248,17 @@ class AuditProbeTest extends TestCase
      */
     public function test_every_accepted_image_format_survives_the_whole_trip(): void
     {
+        Storage::fake('public');
+
         $lista = Wishlist::factory()->create(['user_id' => $this->extranio->id]);
 
         foreach (['jpg', 'png', 'webp'] as $formato) {
-            $respuesta = $this->actingAs($this->extranio)->post(route('items.store', $lista), [
+            $this->actingAs($this->extranio, 'sanctum')->post(route('api.v1.items.store', $lista), [
                 'name' => "Regalo {$formato}",
                 'category_id' => Category::factory()->create()->id,
                 'priority' => ItemPriority::MEDIUM->label(),
                 'image' => $this->archivo($formato),
-            ]);
-
-            $this->assertLessThan(500, $respuesta->status(), "Subir {$formato} devolvió {$respuesta->status()}.");
+            ])->assertCreated();
         }
-    }
-
-    /**
-     * Que cada pantalla se renderice de verdad.
-     *
-     * Parece trivial y no lo es: un `use` de más que se borra al refactorizar
-     * no lo detecta ningún test de lógica, porque el fallo está en la vista o
-     * en el método que la arma. Pasó exactamente eso —se extrajo un servicio,
-     * se fue el import de `Product`, y el formulario de agregar regalo devolvía
-     * 500— y ningún test lo vio porque ninguno abría esa página.
-     */
-    public function test_every_screen_actually_renders(): void
-    {
-        $duenio = User::factory()->create(['is_private' => false]);
-        $lista = Wishlist::factory()
-            ->visibility(WishlistVisibility::PUBLIC)
-            ->create(['user_id' => $duenio->id]);
-
-        WishlistItem::factory()->for($lista)->create();
-        Product::factory()->create();
-
-        $pantallas = [
-            'mis listas' => route('wishlists.index'),
-            'crear lista' => route('wishlists.create'),
-            'ver lista' => route('wishlists.show', $lista),
-            'editar lista' => route('wishlists.edit', $lista),
-            'agregar regalo' => route('items.create', $lista),
-            'quién la ve' => route('access.manage', $lista),
-            'descubrir' => route('discover'),
-            'buscar personas' => route('users.search', ['q' => 'pel']),
-            'mi perfil' => route('profile.edit'),
-            'mi gente' => route('follows.index'),
-            'solicitudes' => route('access.index'),
-            'notificaciones' => route('notifications.index'),
-            'voy a regalar' => route('reservations.index'),
-        ];
-
-        foreach ($pantallas as $nombre => $url) {
-            $this->actingAs($duenio)
-                ->get($url)
-                ->assertOk("«{$nombre}» no se renderiza: {$url}");
-        }
-
-        // La de regalar es de otra persona, así que va con otro usuario.
-        $this->actingAs(User::factory()->create())
-            ->get(route('gifts.show', $lista))
-            ->assertOk('«regalar» no se renderiza.');
     }
 }

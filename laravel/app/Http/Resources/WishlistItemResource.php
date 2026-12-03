@@ -8,10 +8,9 @@ use Illuminate\Http\Resources\Json\JsonResource;
 /**
  * Un regalo, servido en json.
  *
- * **Acá vive la regla que sostiene el producto entero, y en la API es más
- * fácil de romper que en las vistas.** En Blade la protección de la sorpresa
- * la daba no consultar las reservas; en json basta un campo de más para
- * publicarlo todo, y no se nota mirando la pantalla.
+ * **Acá vive la regla que sostiene el producto entero, y es fácil de romper:**
+ * basta un campo de más para publicarlo todo, y no se nota mirando la
+ * pantalla.
  *
  * Lo que sale depende de quién pregunta:
  *

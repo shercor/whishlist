@@ -19,8 +19,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
  *
  * Colgar `store` de la lista y dejar `update`/`destroy` en plano no es un
  * descuido: crear un regalo necesita saber en qué lista va, y para editar uno
- * su id ya lo identifica sin ambigüedad. Es la misma forma que usan las rutas
- * de la web.
+ * su id ya lo identifica sin ambigüedad.
  */
 class WishlistItemController extends Controller
 {
@@ -127,7 +126,7 @@ class WishlistItemController extends Controller
 
         $item->update(['received_at' => now()]);
 
-        // El regalo llegó: la reserva cumplió y se cierra, igual que en la web.
+        // El regalo llegó: la reserva cumplió y se cierra.
         $item->releaseActiveReservation(ReservationStatus::FULFILLED);
 
         return response()->json([

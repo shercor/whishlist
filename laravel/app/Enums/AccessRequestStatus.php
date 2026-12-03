@@ -10,7 +10,7 @@ enum AccessRequestStatus
     case REVOKED;
 
     /**
-     * Valor que se guarda en la base. Para mostrar en pantalla, title().
+     * Valor que se guarda en la base y que sale en la API.
      */
     public function label(): string
     {
@@ -19,20 +19,6 @@ enum AccessRequestStatus
             self::APPROVED => 'aprobado',
             self::REJECTED => 'rechazado',
             self::REVOKED => 'revocado',
-        };
-    }
-
-    /**
-     * Cómo se escribe de cara al usuario. En femenino: concuerda con
-     * «solicitud», que es lo que se está describiendo.
-     */
-    public function title(): string
-    {
-        return match ($this) {
-            self::PENDING => 'Pendiente',
-            self::APPROVED => 'Aprobada',
-            self::REJECTED => 'Rechazada',
-            self::REVOKED => 'Revocada',
         };
     }
 
@@ -51,16 +37,6 @@ enum AccessRequestStatus
     public function isAwaitingResponse(): bool
     {
         return $this === self::PENDING;
-    }
-
-    public function colors(): string
-    {
-        return match ($this) {
-            self::PENDING => '#ffc107',
-            self::APPROVED => '#198754',
-            self::REJECTED => '#dc3545',
-            self::REVOKED => '#6c757d',
-        };
     }
 
     public static function labels(): array
