@@ -268,9 +268,14 @@ Y para las de entrada: `POST /users` crea la cuenta y responde como
 `POST /shared/{token}` abre una lista con su enlace secreto. Pruebas en
 `ApiRegistrationTest` y `ApiSharedLinkTest`.
 
-**La app corre en <http://localhost:4202>** (contenedor `web`). La API se le
-indica en `app/src/environments/environment.development.ts`: si cambias
-`HTTP_PORT`, cámbiala también ahí.
+**La app corre en <http://localhost:4202>** (contenedor `web`). `ng serve`
+reenvía `/api` y `/storage` a Laravel (`app/proxy.conf.json`), así que basta con
+ese puerto.
+
+**Para abrirla en un teléfono:** en VS Code, panel «Puertos», reenviar el 4202,
+dejarlo público solo mientras se prueba y abrir en el teléfono la dirección
+`https://…devtunnels.ms`. Un equipo que ya tenía el proyecto necesita
+`PUBLIC_STORAGE_URL=/storage` en `laravel/.env` para que se vean las fotos.
 
 ### El catálogo se cura solo
 

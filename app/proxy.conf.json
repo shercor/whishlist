@@ -1,0 +1,4 @@
+{
+  "/api": { "target": "http://webserver:80", "secure": false },
+  "/storage": { "target": "http://webserver:80", "secure": false }
+}

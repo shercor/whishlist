@@ -261,8 +261,8 @@ quede: `make artisan "make:model Wish -m"`. O usa `make sh` y trabaja dentro.
 
 | Servicio    | Puerto | Alcance                              |
 |-------------|--------|--------------------------------------|
-| `webserver` | 8080   | toda la red (para probar desde el celular) |
-| `web`       | 4202   | **solo esta máquina**                |
+| `webserver` | 8080   | toda la red                          |
+| `web`       | 4202   | **solo esta máquina** (en el celular, con el reenvío de puertos de VS Code) |
 | `db`        | 3309   | **solo esta máquina**                |
 | `redis`     | 6380   | **solo esta máquina**                |
 

@@ -123,6 +123,8 @@
           },
           "defaultConfiguration": "development",
           "options": {
+            "proxyConfig": "proxy.conf.json",
+            "allowedHosts": [".devtunnels.ms"],
             "headers": {
               "Referrer-Policy": "no-referrer-when-downgrade"
             }
