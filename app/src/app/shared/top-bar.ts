@@ -3,7 +3,7 @@ import { IonButtons, IonHeader, IonIcon, IonToolbar, NavController } from '@ioni
 import { addIcons } from 'ionicons';
 import { arrowBackOutline } from 'ionicons/icons';
 import { CurrentSection } from './current-section';
-import { MY_LISTS_PATH, injectCurrentPath } from './navigation';
+import { MY_GROUPS_PATH, MY_LISTS_PATH, injectCurrentPath } from './navigation';
 import { UserMenu } from './user-menu';
 
 /**
@@ -60,18 +60,24 @@ export class TopBar {
 }
 
 /**
- * La pantalla que está por encima de una de más adentro: de editar una lista, la lista; de una lista
- * o un perfil, la sección encendida (de una lista mía, la pestaña Listas). Las secciones, Mi perfil y las de error no tienen.
+ * La pantalla que está por encima de una de más adentro: de editar una lista o un grupo, la lista o
+ * el grupo; de una lista, un perfil o un grupo, la sección encendida (de una lista mía, la pestaña
+ * Listas; de un grupo, la pestaña Grupos). Las secciones, Mi perfil y las de error no tienen.
  */
 function parentOf(path: string, section = '/regalos'): string | undefined {
-  const list = /^(\/listas\/[^/]+)\/(editar|acceso|regalos\/nuevo)$/.exec(path);
-  if (list) {
-    return list[1];
+  const inner =
+    /^(\/listas\/[^/]+)\/(editar|acceso|regalos\/nuevo)$/.exec(path) ??
+    /^(\/grupos\/[^/]+)\/(editar|invitar)$/.exec(path);
+  if (inner) {
+    return inner[1];
   }
   if (section === '/regalos' && /^\/listas\/[^/]+$/.test(path)) {
     return MY_LISTS_PATH;
   }
-  return /^\/(listas|regalar|u)\/[^/]+$/.test(path) || path === '/regalos/nuevo'
+  if (section === '/amigos' && /^\/grupos\/[^/]+$/.test(path)) {
+    return MY_GROUPS_PATH;
+  }
+  return /^\/(listas|regalar|u|grupos)\/[^/]+$/.test(path) || path === '/regalos/nuevo'
     ? section
     : undefined;
 }

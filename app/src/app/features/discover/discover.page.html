@@ -58,8 +58,8 @@
         </div>
         <h2 class="mt-2 mb-0 text-lg font-semibold">Nada calzó con «{{ query().trim() }}»</h2>
         <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
-          Prueba con otra parte del nombre. Las listas de perfiles privados no salen acá: para
-          verlas hay que seguir a esa persona.
+          Prueba con otra parte del nombre. Las listas de un perfil privado salen acá solo si sigues
+          a esa persona o comparten un grupo.
         </p>
       </div>
     } @else if (empty() && !error()) {
@@ -81,13 +81,13 @@
     } @else {
       <!--
         Una tarjeta por lista (wishlist-card.ts), la misma de Mis regalos, con la foto y el usuario de
-        la dueña: es lo primero que mira quien busca a quién regalarle. Las de quienes sigues van en
-        su propia sección, arriba y con el borde encendido: son a quienes de verdad vas a regalarles.
+        la dueña: es lo primero que mira quien busca a quién regalarle. Las de quienes sigues y
+        las de tus grupos van en su propia sección, arriba y con el borde encendido: son a quienes de verdad vas a regalarles.
       -->
       @if (followed().length > 0) {
         <section aria-labelledby="followed-title" class="mb-9">
           <h2 id="followed-title" class="enter-up mt-0 mb-3 text-xl font-semibold">
-            De quienes sigues
+            De tus amigos y grupos
           </h2>
           <div role="list" aria-labelledby="followed-title" class="wishlist-grid">
             @for (wishlist of visibleFollowed(); track wishlist.id) {

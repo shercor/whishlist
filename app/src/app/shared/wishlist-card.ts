@@ -21,7 +21,7 @@ import { visibilityOf } from './visibility';
  * Con `withOwner` (Descubrir) va la foto y el usuario de la dueña, que es lo primero que mira quien
  * regala; si no, el regalo de la marca. Con `withVisibility` (Mis regalos) siempre dice si es
  * privada o pública; sin él, solo marca las privadas, que en una lista ajena quiere decir que te
- * la dieron. Con `highlighted` (las de quienes sigues, en Descubrir) lleva el borde ámbar tenue.
+ * la dieron. Con `highlighted` (las de tu gente, en Descubrir) lleva el borde ámbar tenue.
  */
 @Component({
   selector: 'app-wishlist-card',

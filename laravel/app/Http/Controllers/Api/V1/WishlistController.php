@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\WishlistRequest;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\WishlistResource;
+use App\Models\Group;
 use App\Models\Wishlist;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,34 +51,53 @@ class WishlistController extends Controller
      * fecha y al final los eventos que ya pasaron (el más reciente primero).
      *
      * `people` separa las dos secciones de la pantalla: `following` trae solo las
-     * de gente que sigo y `others`, el resto. En `following` entra todo lo que
-     * puedo abrir de ellos, no solo lo público de perfiles abiertos: también lo de
-     * perfiles privados que me aceptaron y las listas privadas que me dieron.
+     * de mi gente y `others`, el resto. Mi gente es a quien sigo, con todo lo que
+     * puedo abrir (también lo de perfiles privados que me aceptaron y las listas
+     * privadas que me dieron), y quien comparte un grupo conmigo, solo con sus
+     * listas públicas.
+     *
+     * `group` trae solo las públicas de los integrantes de un grupo mío.
      */
     public function discover(Request $request): AnonymousResourceCollection
     {
         $yo = $request->user();
         $hoy = now()->toDateString();
         $termino = trim($request->string('q')->toString());
-        $gente = $request->validate(['people' => ['sometimes', 'in:following,others']])['people'] ?? null;
+        $filtros = $request->validate([
+            'people' => ['sometimes', 'in:following,others'],
+            'group' => ['sometimes', 'integer'],
+        ]);
+        $gente = $filtros['people'] ?? null;
         $sigo = $yo->following()->select('users.id');
+        $deMisGrupos = $yo->groupmateLinks()->select('user_id');
+
+        $grupo = isset($filtros['group']) ? Group::findOrFail($filtros['group']) : null;
+        if ($grupo) {
+            $this->authorize('view', $grupo);
+        }
 
         return WishlistResource::collection(
             Wishlist::query()
                 ->whereNot('user_id', $yo->id)
-                ->when(
-                    $gente === 'following',
-                    // Lo mismo que deja abrir WishlistPolicy cuando ya se sigue al dueño.
-                    fn ($query) => $query
-                        ->whereIn('user_id', $sigo)
-                        ->where(fn ($query) => $query
-                            ->public()
-                            ->orWhereHas('accesses', fn ($query) => $query->approved()->where('user_id', $yo->id))),
-                    fn ($query) => $query
+                // Cada caso deja pasar lo mismo que abriría WishlistPolicy.
+                ->where(fn ($query) => match (true) {
+                    $grupo !== null => $query
                         ->public()
-                        ->whereHas('user', fn ($query) => $query->where('is_private', false))
-                )
-                ->when($gente === 'others', fn ($query) => $query->whereNotIn('user_id', $sigo))
+                        ->whereIn('user_id', $grupo->members()->accepted()->select('user_id')),
+                    $gente === 'following' => $query
+                        ->where(fn ($query) => $query
+                            ->whereIn('user_id', $sigo)
+                            ->where(fn ($query) => $query
+                                ->public()
+                                ->orWhereHas('accesses', fn ($query) => $query->approved()->where('user_id', $yo->id))))
+                        ->orWhere(fn ($query) => $query->public()->whereIn('user_id', $deMisGrupos)),
+                    default => $query
+                        ->public()
+                        ->whereHas('user', fn ($query) => $query->where('is_private', false)),
+                })
+                ->when($gente === 'others', fn ($query) => $query
+                    ->whereNotIn('user_id', $sigo)
+                    ->whereNotIn('user_id', $deMisGrupos))
                 // Una lista vacía no tiene nada que regalar todavía.
                 ->has('gifts')
                 ->when($termino !== '', function ($query) use ($termino) {

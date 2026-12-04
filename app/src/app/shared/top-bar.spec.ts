@@ -41,7 +41,7 @@ describe('TopBar', () => {
     return navigate.mock.calls[0]?.[0];
   }
 
-  it.each(['/regalos', '/avisos?ver=solicitudes', '/perfil', '/s/abc', '/no/existe'])(
+  it.each(['/regalos', '/avisos?ver=solicitudes', '/perfil', '/s/abc', '/g/abc', '/no/existe'])(
     'en %s no hay flecha',
     async (url) => {
       expect(await backFrom(url)).toBeNull();
@@ -54,6 +54,16 @@ describe('TopBar', () => {
       expect(await backFrom(url)).toBe('/listas/5');
     },
   );
+
+  it.each([
+    [['/amigos', '/grupos/4'], '/amigos?ver=grupos'],
+    [['/grupos/nuevo'], '/amigos?ver=grupos'],
+    [['/grupos/4/editar'], '/grupos/4'],
+    [['/grupos/4/invitar'], '/grupos/4'],
+    [['/avisos', '/grupos/4'], '/avisos'],
+  ])('pasando por %s vuelve a %s', async (urls, expected) => {
+    expect(await backFrom(...urls)).toBe(expected);
+  });
 
   it('de una lista o un perfil vuelve a la sección encendida', async () => {
     expect(await backFrom('/reservas', '/regalar/8')).toBe('/reservas');

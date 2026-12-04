@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Enums\AccessRequestStatus;
+use App\Enums\GroupMemberStatus;
 use App\Enums\ItemPriority;
 use App\Enums\ReservationStatus;
 use App\Enums\WishlistVisibility;
@@ -26,6 +27,7 @@ class EnumTest extends TestCase
             'visibilidad' => [WishlistVisibility::class],
             'reserva' => [ReservationStatus::class],
             'solicitud' => [AccessRequestStatus::class],
+            'integrante' => [GroupMemberStatus::class],
         ];
     }
 

@@ -3,14 +3,15 @@ import { RouterLink } from '@angular/router';
 import { IonButton, IonIcon, IonSkeletonText } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronForward, mailOpenOutline, personRemoveOutline } from 'ionicons/icons';
-import { AccessStatus, Follow, User, WishlistAccess } from '../../core/api/models';
+import { AccessStatus, Follow, GroupInvitation, WishlistAccess } from '../../core/api/models';
 import { AccessService } from '../../core/api/access.service';
 import { FollowsService } from '../../core/api/follows.service';
+import { GroupsService } from '../../core/api/groups.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
 import { ACCESS_STATUSES } from '../../shared/access-status';
 import { Notify } from '../../shared/notify';
-import { followRequestDetail, formatDay } from '../../shared/format';
+import { followRequestDetail, formatDay, groupInvitationDetail } from '../../shared/format';
 import { PersonRow } from '../../shared/person-row';
 import { RequestItem } from '../../shared/request-item';
 
@@ -26,10 +27,12 @@ import { RequestItem } from '../../shared/request-item';
 export class RequestsPanel {
   private readonly access = inject(AccessService);
   private readonly follows = inject(FollowsService);
+  private readonly groups = inject(GroupsService);
   private readonly auth = inject(AuthService);
   private readonly notify = inject(Notify);
 
   protected readonly followRequests = signal<Follow[]>([]);
+  protected readonly groupInvitations = signal<GroupInvitation[]>([]);
   protected readonly received = signal<WishlistAccess[]>([]);
   protected readonly sent = signal<WishlistAccess[]>([]);
   protected readonly loading = signal(true);
@@ -43,9 +46,9 @@ export class RequestsPanel {
   protected readonly answered = computed(() =>
     this.received().filter((request) => request.status !== 'pendiente'),
   );
-  /** Lo que espera respuesta: quien quiere seguirte y quien te pidió una lista. */
+  /** Lo que espera respuesta: quien quiere seguirte, te invitó a un grupo o te pidió una lista. */
   protected readonly toAnswer = computed(
-    () => this.followRequests().length + this.pending().length,
+    () => this.followRequests().length + this.groupInvitations().length + this.pending().length,
   );
   protected readonly isEmpty = computed(
     () => this.toAnswer() === 0 && this.answered().length === 0 && this.sent().length === 0,
@@ -54,6 +57,7 @@ export class RequestsPanel {
   protected readonly statuses = ACCESS_STATUSES;
   protected readonly formatDay = formatDay;
   protected readonly followDetail = followRequestDetail;
+  protected readonly invitationDetail = groupInvitationDetail;
 
   constructor() {
     addIcons({ chevronForward, mailOpenOutline, personRemoveOutline });
@@ -61,6 +65,17 @@ export class RequestsPanel {
 
   protected answerFollow(follow: Follow, decision: 'aceptar' | 'rechazar'): Promise<void> {
     return this.run(() => this.follows.answer(follow.id, decision));
+  }
+
+  protected joinGroup({ group }: GroupInvitation): Promise<void> {
+    return this.run(async () => {
+      await this.groups.accept(group.id);
+      await this.notify.toast(`Ya eres parte de «${group.name}».`);
+    });
+  }
+
+  protected declineGroup({ group }: GroupInvitation): Promise<void> {
+    return this.run(() => this.groups.leave(group.id));
   }
 
   protected async answerAccess(
@@ -95,7 +110,12 @@ export class RequestsPanel {
   async load(): Promise<void> {
     this.error.set(null);
     try {
-      const [follows, access] = await Promise.all([this.follows.lists(), this.access.lists()]);
+      const [follows, groups, access] = await Promise.all([
+        this.follows.lists(),
+        this.groups.lists(),
+        this.access.lists(),
+      ]);
+      this.groupInvitations.set(groups.invitations);
       this.followRequests.set(follows.pending_for_me);
       // Los que invitaste o entraron con el enlace no te pidieron nada: están en «Quién la ve».
       this.received.set(access.received.filter((request) => request.source === 'solicitud'));

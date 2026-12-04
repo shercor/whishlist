@@ -5,6 +5,10 @@ use App\Http\Controllers\Api\V1\AvatarController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\FollowController;
 use App\Http\Controllers\Api\V1\GiftController;
+use App\Http\Controllers\Api\V1\GroupController;
+use App\Http\Controllers\Api\V1\GroupLinkController;
+use App\Http\Controllers\Api\V1\GroupMemberController;
+use App\Http\Controllers\Api\V1\GroupMembershipController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductImageController;
@@ -119,6 +123,21 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::delete('users/{user:username}/follow', [FollowController::class, 'destroy'])->name('follows.destroy');
         Route::delete('users/{user:username}/follower', [FollowController::class, 'removeFollower'])->name('follows.remove');
         Route::patch('follows/{follow}', [FollowController::class, 'update'])->name('follows.update');
+
+        // --- Grupos -----------------------------------------------------------
+        // Quienes comparten un grupo ven sus listas públicas sin seguirse.
+        Route::apiResource('groups', GroupController::class)->names('groups');
+        Route::put('groups/{group}/link', [GroupController::class, 'renewLink'])->name('groups.link.renew');
+        // Lo mío en un grupo: aceptar la invitación, rechazarla o salir.
+        Route::put('groups/{group}/membership', [GroupMembershipController::class, 'update'])->name('groups.membership.accept');
+        Route::delete('groups/{group}/membership', [GroupMembershipController::class, 'destroy'])->name('groups.membership.destroy');
+        // Lo que un administrador hace con los demás.
+        Route::post('groups/{group}/members', [GroupMemberController::class, 'store'])->name('groups.members.store');
+        Route::patch('groups/{group}/members/{user:username}', [GroupMemberController::class, 'update'])->name('groups.members.update');
+        Route::delete('groups/{group}/members/{user:username}', [GroupMemberController::class, 'destroy'])->name('groups.members.destroy');
+        // El enlace para unirse: GET dice de qué grupo es y POST entra.
+        Route::get('group-links/{token}', [GroupLinkController::class, 'show'])->name('group-links.show');
+        Route::post('group-links/{token}', [GroupLinkController::class, 'store'])->name('group-links.join');
 
         // --- Acceso a listas privadas -----------------------------------------
         Route::get('access', [AccessRequestController::class, 'index'])->name('access.index');

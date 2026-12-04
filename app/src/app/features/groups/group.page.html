@@ -1,0 +1,219 @@
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content />
+  </ion-refresher>
+
+  <main class="mx-auto w-full max-w-5xl px-4 py-5 md:px-6 md:py-8">
+    @if (error(); as message) {
+      <div
+        role="alert"
+        animate.enter="enter-down"
+        class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"
+      >
+        {{ message }}
+      </div>
+    }
+
+    @if (loading()) {
+      <div role="status" aria-label="Cargando el grupo">
+        <ion-skeleton-text animated class="m-0 h-8 w-1/2" />
+        <ion-skeleton-text animated class="mt-2 mb-6 h-4 w-28" />
+        <div aria-hidden="true" class="wishlist-grid">
+          @for (width of skeletonRows; track $index) {
+            <div class="card flex flex-col gap-4 p-4">
+              <div class="flex items-center gap-3">
+                <ion-skeleton-text animated class="skeleton-round m-0 size-11 shrink-0" />
+                <ion-skeleton-text animated class="m-0 h-4" [style.width]="width" />
+              </div>
+              <ion-skeleton-text animated class="m-0 h-3 w-1/4" />
+            </div>
+          }
+        </div>
+      </div>
+    } @else if (group(); as group) {
+      <div class="enter-up mb-4 flex items-start justify-between gap-4">
+        <div class="min-w-0">
+          <h1 class="mt-0 mb-1 text-2xl font-semibold tracking-tight break-words md:text-3xl">
+            {{ group.name }}
+          </h1>
+          <p class="m-0 text-sm text-neutral-500 dark:text-neutral-400">
+            {{ memberCount(members().length) }}. Todos ven las listas públicas de todos.
+          </p>
+        </div>
+        @if (group.is_admin) {
+          <div class="flex shrink-0 gap-2">
+            <ion-button
+              fill="outline"
+              class="pressable compact-mobile m-0"
+              aria-label="Configurar el grupo"
+              [routerLink]="['/grupos', group.id, 'editar']"
+            >
+              <ion-icon slot="start" name="settings-outline" aria-hidden="true" />
+              <span class="button-label">Configurar</span>
+            </ion-button>
+            <!-- En el teléfono es el botón de abajo. -->
+            <ion-button
+              class="pressable m-0 max-md:hidden"
+              [routerLink]="['/grupos', group.id, 'invitar']"
+            >
+              <ion-icon slot="start" name="person-add-outline" aria-hidden="true" />
+              Invitar
+            </ion-button>
+          </div>
+        }
+      </div>
+
+      <app-segmented
+        class="enter-up mb-4"
+        style="--i: 1"
+        label="El grupo"
+        [options]="tabs()"
+        [(selected)]="tab"
+      />
+
+      <div [hidden]="tab() !== 'listas'">
+        @if (wishlists().length > 0) {
+          <!-- Las mismas tarjetas de Descubrir (wishlist-card.ts). -->
+          <div role="list" aria-label="Listas del grupo" class="wishlist-grid">
+            @for (wishlist of wishlists(); track wishlist.id) {
+              <app-wishlist-card
+                animate.enter="enter-up"
+                [style.--i]="staggerIndex($index)"
+                [wishlist]="wishlist"
+                [link]="['/regalar', wishlist.id]"
+                [withOwner]="true"
+              />
+            }
+          </div>
+        } @else {
+          <div class="card flex flex-col items-center gap-2 px-6 py-10 text-center">
+            <div
+              class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+            >
+              <ion-icon [name]="alone() ? 'people-outline' : 'gift-outline'" aria-hidden="true" />
+            </div>
+            @if (alone()) {
+              <h2 class="mt-2 mb-0 text-lg font-semibold">Por ahora estás solo tú</h2>
+              <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
+                Cuando alguien se una, sus listas públicas aparecen acá.
+              </p>
+            } @else {
+              <h2 class="mt-2 mb-0 text-lg font-semibold">Nadie tiene listas públicas todavía</h2>
+              <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
+                Aparecen acá cuando alguien del grupo publica una con regalos. Las privadas las da
+                cada uno a quien lo sigue.
+              </p>
+            }
+          </div>
+        }
+        <ion-infinite-scroll
+          [disabled]="!hasMore() || tab() !== 'listas'"
+          (ionInfinite)="loadMore($event)"
+        >
+          <ion-infinite-scroll-content />
+        </ion-infinite-scroll>
+      </div>
+
+      <div [hidden]="tab() !== 'integrantes'">
+        <div role="list" aria-label="Integrantes" class="card mb-6 overflow-hidden">
+          @for (member of members(); track member.user.username) {
+            <app-person-row
+              [user]="member.user"
+              [title]="isMe(member) ? member.user.display_name + ' (tú)' : null"
+            >
+              @if (member.is_admin) {
+                <span class="status-chip">Administra</span>
+              }
+              @if (group.is_admin && !isMe(member)) {
+                <ion-button
+                  fill="clear"
+                  color="medium"
+                  class="row-icon-action"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Sacar a ' + member.user.handle + ' del grupo'"
+                  [title]="'Sacar a ' + member.user.handle"
+                  (click)="remove(member)"
+                >
+                  <ion-icon slot="icon-only" name="person-remove-outline" aria-hidden="true" />
+                </ion-button>
+              }
+            </app-person-row>
+          }
+        </div>
+
+        @if (invited().length > 0) {
+          <h2 class="section-title">Esperando respuesta · {{ invited().length }}</h2>
+          <div role="list" aria-label="Esperando respuesta" class="card mb-6 overflow-hidden">
+            @for (member of invited(); track member.user.username) {
+              <app-person-row [user]="member.user" subtitle="Todavía no acepta la invitación.">
+                <button
+                  type="button"
+                  class="link-button text-sm"
+                  [disabled]="busy()"
+                  (click)="cancelInvitation(member)"
+                >
+                  Cancelar
+                </button>
+              </app-person-row>
+            }
+          </div>
+        }
+
+        <h2 class="section-title mt-8">Salir</h2>
+        <div class="card flex flex-wrap items-center justify-between gap-4 p-4 md:p-5">
+          @if (mustNameAdmin()) {
+            <p class="hint m-0 min-w-0 flex-1 basis-48">
+              Solo tú administras el grupo. Para salir, nombra antes a otra persona.
+            </p>
+            <ion-button
+              fill="outline"
+              class="pressable m-0 shrink-0"
+              [routerLink]="['/grupos', group.id, 'editar']"
+            >
+              Nombrar a alguien
+            </ion-button>
+          } @else {
+            <p class="hint m-0 min-w-0 flex-1 basis-48">
+              {{
+                alone()
+                  ? 'Eres la única persona: al salir, el grupo se elimina.'
+                  : 'Dejas de ver sus listas públicas, y ellos las tuyas.'
+              }}
+            </p>
+            <ion-button
+              fill="outline"
+              color="danger"
+              class="pressable m-0 shrink-0"
+              [disabled]="busy()"
+              (click)="leave()"
+            >
+              <ion-icon slot="start" name="exit-outline" aria-hidden="true" />
+              Salir del grupo
+            </ion-button>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="card enter-up flex flex-col items-center gap-2 px-6 py-10 text-center">
+        <div
+          class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
+        >
+          <ion-icon name="people-outline" aria-hidden="true" />
+        </div>
+        <h1 class="mt-2 mb-0 text-lg font-semibold">No se pudo abrir el grupo</h1>
+        <ion-button class="pressable mt-3" routerLink="/amigos" [queryParams]="{ ver: 'grupos' }">
+          Ver mis grupos
+        </ion-button>
+      </div>
+    }
+  </main>
+
+  @if (group()?.is_admin) {
+    <div slot="fixed" class="floating-slot">
+      <a class="floating-button has-text pressable" [routerLink]="['/grupos', id(), 'invitar']">
+        <ion-icon name="person-add-outline" aria-hidden="true" />
+        Invitar
+      </a>
+    </div>
+  }
+</ion-content>

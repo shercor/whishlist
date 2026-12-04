@@ -146,6 +146,17 @@
       </section>
 
       @if (person.wishlists.length > 0) {
+        @if (
+          person.is_private && person.profile_open && !isMe() && person.follow_status !== 'aceptado'
+        ) {
+          <!-- Abierto sin seguirlo: solo puede ser por un grupo en común. -->
+          <p
+            class="enter-up mt-0 mb-3 flex items-start gap-1.5 text-sm text-neutral-500 dark:text-neutral-400"
+          >
+            <ion-icon name="people-outline" aria-hidden="true" class="mt-0.5 shrink-0" />
+            <span>Ves sus listas públicas porque comparten un grupo.</span>
+          </p>
+        }
         @if (!person.profile_open) {
           <!-- Cerrado, pero con listas que sí puede abrir: lo aclara una línea, no una franja. -->
           <p

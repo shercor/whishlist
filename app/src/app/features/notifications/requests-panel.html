@@ -34,7 +34,8 @@
     </div>
     <h2 class="mt-2 mb-0 text-lg font-semibold">Nada por responder</h2>
     <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
-      Cuando alguien quiera seguirte o ver una lista privada tuya, aparece acá.
+      Cuando alguien quiera seguirte, invitarte a un grupo o ver una lista privada tuya, aparece
+      acá.
     </p>
   </div>
 } @else {
@@ -62,6 +63,20 @@
             (accept)="answerFollow(follow, 'aceptar')"
             (reject)="answerFollow(follow, 'rechazar')"
             >quiere seguirte</app-request-item
+          >
+        }
+      }
+      @for (invitation of groupInvitations(); track invitation.group.id) {
+        @if (invitation.invited_by; as person) {
+          <app-request-item
+            [user]="person"
+            [detail]="invitationDetail(invitation.group)"
+            acceptLabel="Unirme"
+            [busy]="busy()"
+            (accept)="joinGroup(invitation)"
+            (reject)="declineGroup(invitation)"
+            >te invitó a
+            <span class="font-semibold">«{{ invitation.group.name }}»</span></app-request-item
           >
         }
       }

@@ -22,35 +22,49 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
+  addOutline,
   compassOutline,
   peopleOutline,
   personRemoveOutline,
   searchOutline,
   shareSocialOutline,
 } from 'ionicons/icons';
-import { Follow, FollowLists, FollowStatus, User } from '../../core/api/models';
+import {
+  Follow,
+  FollowLists,
+  FollowStatus,
+  GroupInvitation,
+  GroupLists,
+  User,
+} from '../../core/api/models';
 import { FollowsService } from '../../core/api/follows.service';
+import { GroupsService } from '../../core/api/groups.service';
 import { PeopleService } from '../../core/api/people.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
+import { AddButton } from '../../shared/add-button';
 import { followRequestDetail } from '../../shared/format';
 import { Notify } from '../../shared/notify';
 import { PersonRow } from '../../shared/person-row';
 import { RequestItem } from '../../shared/request-item';
 import { Segmented, SegmentedOption } from '../../shared/segmented';
+import { ShareLink } from '../../shared/share-link';
+import { GroupsPanel } from '../groups/groups-panel';
 import { PeopleSearch } from '../people/people-search';
 
-type Tab = 'sigues' | 'te-siguen';
+type Tab = 'sigues' | 'te-siguen' | 'grupos';
 
 /**
- * Amigos (antes Gente): a quién sigo y quién me sigue, en dos pestañas. Solo un seguidor puede recibir
- * una lista privada mía. Buscar a alguien era una sección aparte (Personas); es un botón de esta
+ * Amigos (antes Gente), en tres pestañas: a quién sigo, quién me sigue y mis grupos. Solo un seguidor
+ * puede recibir una lista privada mía; un grupo abre las públicas de todos sus integrantes. Buscar a alguien era una sección aparte (Personas); es un botón de esta
  * pantalla, para que las secciones quepan en la barra inferior del teléfono.
  */
 @Component({
   selector: 'app-follows',
   imports: [
     RouterLink,
+    AddButton,
+    GroupsPanel,
     PeopleSearch,
     PersonRow,
     RequestItem,
@@ -66,39 +80,55 @@ type Tab = 'sigues' | 'te-siguen';
 })
 export class FollowsPage implements ViewWillEnter, ViewDidEnter {
   private readonly follows = inject(FollowsService);
+  private readonly groups = inject(GroupsService);
   private readonly people = inject(PeopleService);
+  private readonly shareLink = inject(ShareLink);
   protected readonly auth = inject(AuthService);
   private readonly notify = inject(Notify);
   private readonly changes = inject(ChangeDetectorRef);
 
   protected readonly lists = signal<FollowLists | null>(null);
+  protected readonly groupLists = signal<GroupLists>({ groups: [], invitations: [] });
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
   /**
-   * ?ver=te-siguen abre esa pestaña (el aviso de un seguidor nuevo) y ?ver=buscar, la búsqueda (el
-   * vacío de Descubrir); si no, «Sigues a».
+   * ?ver=te-siguen abre esa pestaña (el aviso de un seguidor nuevo), ?ver=grupos, la de grupos, y
+   * ?ver=buscar, la búsqueda (el vacío de Descubrir); si no, «Sigues a».
    */
   readonly ver = input<string>();
   /** Buscando a alguien: la búsqueda toma el lugar de tus amigos. */
   protected readonly searching = linkedSignal(() => this.ver() === 'buscar');
   private readonly search = viewChild(PeopleSearch);
-  protected readonly tab = linkedSignal<Tab>(() =>
-    this.ver() === 'te-siguen' ? 'te-siguen' : 'sigues',
-  );
+  protected readonly tab = linkedSignal<Tab>(() => {
+    const ver = this.ver();
+    return ver === 'te-siguen' || ver === 'grupos' ? ver : 'sigues';
+  });
   protected readonly tabs = computed<SegmentedOption<Tab>[]>(() => [
     { id: 'sigues', title: `Sigues a · ${this.lists()?.following.length ?? 0}` },
     { id: 'te-siguen', title: `Te siguen · ${this.lists()?.followers.length ?? 0}` },
+    {
+      id: 'grupos',
+      title: `Grupos · ${this.groupLists().groups.length}`,
+      count: this.groupLists().invitations.length,
+    },
   ]);
 
   /** «Buscar amigos», abajo o junto al título. Sin seguir a nadie, está en el medio de la pantalla. */
   protected readonly canSearch = computed(() => {
     const lists = this.lists();
     return (
-      !this.searching() && !!lists && (this.tab() === 'te-siguen' || lists.following.length > 0)
+      !this.searching() &&
+      !!lists &&
+      (this.tab() === 'te-siguen' || (this.tab() === 'sigues' && lists.following.length > 0))
     );
   });
+
+  /** En Grupos, lo que se agrega es un grupo. Sin ninguno, está en el medio de la pantalla. */
+  protected readonly canCreateGroup = computed(
+    () => !this.searching() && this.tab() === 'grupos' && this.groupLists().groups.length > 0,
+  );
 
   /** Cómo sigo a cada persona, para que el buscador muestre «Lo sigues» en vez de «Seguir». */
   protected readonly statuses = computed(() => {
@@ -121,6 +151,7 @@ export class FollowsPage implements ViewWillEnter, ViewDidEnter {
 
   constructor() {
     addIcons({
+      addOutline,
       compassOutline,
       peopleOutline,
       personRemoveOutline,
@@ -153,32 +184,15 @@ export class FollowsPage implements ViewWillEnter, ViewDidEnter {
     await event.target.complete();
   }
 
-  /**
-   * El enlace a mi perfil, para pasárselo a alguien. En el teléfono abre el menú de compartir del
-   * sistema (WhatsApp, correo...); donde no lo hay, como en el computador, lo copia.
-   */
+  /** El enlace a mi perfil, para pasárselo a alguien. */
   protected async shareProfile(): Promise<void> {
     const user = this.auth.user();
-    if (!user) {
-      return;
-    }
-    const url = new URL(`/u/${user.username}`, location.origin).href;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: `${user.display_name} en wishlist`, url });
-        return;
-      } catch (error) {
-        // Cerrar el menú sin elegir nada no es un error; cualquier otra cosa, se copia.
-        if (error instanceof DOMException && error.name === 'AbortError') {
-          return;
-        }
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      await this.notify.toast('Enlace a tu perfil copiado.');
-    } catch {
-      await this.notify.toast('No se pudo copiar el enlace.');
+    if (user) {
+      await this.shareLink.share(
+        `${user.display_name} en wishlist`,
+        new URL(`/u/${user.username}`, location.origin).href,
+        'Enlace a tu perfil copiado.',
+      );
     }
   }
 
@@ -202,6 +216,17 @@ export class FollowsPage implements ViewWillEnter, ViewDidEnter {
     }
   }
 
+  protected join({ group }: GroupInvitation): Promise<void> {
+    return this.run(async () => {
+      await this.groups.accept(group.id);
+      await this.notify.toast(`Ya eres parte de «${group.name}».`);
+    });
+  }
+
+  protected declineGroup({ group }: GroupInvitation): Promise<void> {
+    return this.run(() => this.groups.leave(group.id));
+  }
+
   protected cancel(followed: User): Promise<void> {
     return this.run(() => this.people.unfollow(followed.username));
   }
@@ -221,7 +246,9 @@ export class FollowsPage implements ViewWillEnter, ViewDidEnter {
   protected async load(): Promise<void> {
     this.error.set(null);
     try {
-      this.lists.set(await this.follows.lists());
+      const [lists, groups] = await Promise.all([this.follows.lists(), this.groups.lists()]);
+      this.lists.set(lists);
+      this.groupLists.set(groups);
     } catch (error) {
       this.error.set(errorMessage(error, 'No se pudieron cargar tus amigos.'));
     } finally {

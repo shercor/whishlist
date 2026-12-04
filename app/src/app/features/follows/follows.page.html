@@ -37,6 +37,12 @@
               Buscar amigos
             </ion-button>
           }
+          @if (canCreateGroup()) {
+            <ion-button class="pressable m-0 max-md:hidden" routerLink="/grupos/nuevo">
+              <ion-icon slot="start" name="add-outline" aria-hidden="true" />
+              Crear grupo
+            </ion-button>
+          }
         </div>
       </div>
 
@@ -53,9 +59,9 @@
       @if (loading()) {
         <div role="status" aria-label="Cargando tus amigos">
           <div aria-hidden="true" class="segmented mb-3">
-            @for (tab of [1, 2]; track tab) {
+            @for (tab of [1, 2, 3]; track tab) {
               <div class="flex min-h-11 items-center justify-center">
-                <ion-skeleton-text animated class="m-0 h-4 w-24" />
+                <ion-skeleton-text animated class="m-0 h-4 w-20" />
               </div>
             }
           </div>
@@ -96,8 +102,8 @@
         }
 
         <!--
-        Dos pestañas en vez de dos listas una debajo de la otra: con muchos amigos, la segunda
-        quedaba al fondo. La de entrada se puede elegir con ?ver=te-siguen (el aviso de un seguidor nuevo).
+        Pestañas en vez de listas una debajo de la otra: con muchos amigos, lo demás quedaba al fondo.
+        La de entrada se puede elegir con ?ver= (el aviso de un seguidor nuevo, volver de un grupo).
       -->
         <app-segmented
           class="enter-up mb-3"
@@ -167,7 +173,7 @@
               }
             </div>
           }
-        } @else {
+        } @else if (tab() === 'te-siguen') {
           <p class="hint mt-0 mb-3">Pueden recibir tus listas privadas.</p>
           @if (lists.followers.length > 0) {
             <div role="list" aria-label="Te siguen" class="card overflow-hidden">
@@ -211,6 +217,13 @@
               </ion-button>
             </div>
           }
+        } @else {
+          <app-groups-panel
+            [lists]="groupLists()"
+            [busy]="busy()"
+            (accept)="join($event)"
+            (reject)="declineGroup($event)"
+          />
         }
       }
     }
@@ -224,5 +237,8 @@
         Buscar amigos
       </button>
     </div>
+  }
+  @if (canCreateGroup()) {
+    <app-add-button slot="fixed" label="Crear grupo" link="/grupos/nuevo" />
   }
 </ion-content>

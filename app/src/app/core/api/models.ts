@@ -16,7 +16,7 @@ export interface User {
   is_private?: boolean;
 }
 
-/** Lo que el menú cuenta: avisos sin leer y solicitudes por responder. */
+/** Lo que el menú cuenta: avisos sin leer y solicitudes o invitaciones por responder. */
 export interface Counts {
   unread_notifications: number;
   pending_requests: number;
@@ -51,6 +51,46 @@ export interface FollowLists {
   followers: Follow[];
   following: Follow[];
   my_pending: Follow[];
+}
+
+export type GroupMemberStatus = 'pendiente' | 'aceptado';
+
+export interface GroupMember {
+  /** `pendiente`: lo invitaron y no ha respondido. Solo le llega a quien administra. */
+  status: GroupMemberStatus;
+  is_admin: boolean;
+  user: User;
+}
+
+/** Un grupo mío. Sus integrantes ven las listas públicas de los demás sin seguirse. */
+export interface Group {
+  id: number;
+  name: string;
+  /** Si lo administro yo. */
+  is_admin: boolean;
+  /** Sin contar a los invitados que no han respondido. */
+  members_count: number;
+  /** Solo en el detalle. */
+  members?: GroupMember[];
+  /** El del enlace para unirse. Solo para quien administra. */
+  invite_token?: string;
+}
+
+/** Un grupo al que todavía no entro. */
+export type GroupSummary = Pick<Group, 'id' | 'name' | 'members_count'>;
+
+export interface GroupInvitation {
+  group: GroupSummary;
+  invited_by: User | null;
+}
+
+export interface GroupLists {
+  groups: Group[];
+  invitations: GroupInvitation[];
+}
+
+export interface GroupLinkPreview extends GroupSummary {
+  is_member: boolean;
 }
 
 export type AccessStatus = 'pendiente' | 'aprobado' | 'rechazado' | 'revocado';

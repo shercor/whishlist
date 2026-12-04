@@ -92,6 +92,35 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/follows/follows.page').then((m) => m.FollowsPage),
   },
+  // Mis grupos es una pestaña de Amigos.
+  { path: 'grupos', pathMatch: 'full', redirectTo: '/amigos?ver=grupos' },
+  {
+    path: 'grupos/nuevo',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/groups/group-form.page').then((m) => m.GroupFormPage),
+  },
+  {
+    path: 'grupos/:id',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/groups/group.page').then((m) => m.GroupPage),
+  },
+  {
+    path: 'grupos/:id/editar',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/groups/group-form.page').then((m) => m.GroupFormPage),
+  },
+  {
+    path: 'grupos/:id/invitar',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/groups/group-invite.page').then((m) => m.GroupInvitePage),
+  },
+  {
+    // El enlace para unirse a un grupo. Sin sesión, el guard lo recuerda para después de entrar.
+    path: 'g/:token',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/groups/group-link.page').then((m) => m.GroupLinkPage),
+  },
   // Solicitudes es una pestaña de Notificaciones; antes era una pantalla con esta dirección.
   { path: 'solicitudes', redirectTo: '/avisos?ver=solicitudes' },
   {

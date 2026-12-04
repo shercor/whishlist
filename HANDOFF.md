@@ -1,6 +1,6 @@
 # Continuar en otro equipo
 
-Estado del proyecto al **3 de diciembre de 2026** y qué hacer para retomarlo en
+Estado del proyecto al **4 de diciembre de 2026** y qué hacer para retomarlo en
 otra máquina o en una sesión nueva.
 
 `whishlist` es una app Angular + Ionic (`app/`) sobre una API Laravel 13
@@ -160,6 +160,7 @@ Lo que trae la capa de aplicación:
 |--------------------------------|----------------------------------------------------|
 | `WishlistPolicy`               | los caminos para abrir una lista (ver «Quién ve la lista de quién») |
 | `Follow` + `FollowController`  | seguir gente; el perfil privado aprueba, el público acepta solo |
+| `Group` + `GroupService`       | grupos: quienes comparten uno ven sus listas públicas; invitar, entrar, salir y administrar |
 | `AccessSource`                 | por dónde entró cada quien, que es lo que decide cuánto dura su acceso |
 | `ReservationPolicy`            | la regla que la base no puede: el dueño jamás reserva en su propia lista |
 | `GiftPolicy`                   | solo el dueño edita, elimina o marca recibido su regalo |
@@ -203,15 +204,19 @@ pestaña más para sumar los que ya tienes). Tocar un regalo propio abre una hoj
 para elegir sus listas, cambiarle el alias, las notas y la prioridad, marcarlo
 recibido, sacarlo de la lista que se mira o eliminarlo. Y las de quien regala: «Descubrir»
 (`/descubrir`: arriba las listas de quienes sigues, todas las que puedes abrir, y
-debajo las públicas del resto), buscar personas (`/personas`), el perfil de alguien con
+las públicas de quienes están en tus grupos; debajo, las públicas del resto), buscar personas (`/personas`), el perfil de alguien con
 seguir, pedir seguirlo o dejar de seguir (`/u/:username`), la lista de otra
 persona para reservar o soltar un regalo (`/regalar/:id`, la misma pantalla
 que `/listas/:id` con otra ruta para que el menú no marque «Mis regalos») y
 «Voy a regalar» (`/reservas`). Y las de la gente y los accesos: «Amigos»
 (`/amigos`, antes «Mi gente» en `/mi-gente`: a quién sigues y quién te sigue, y
-el botón «Buscar amigos», que se abre también con `/amigos?ver=buscar`), «Notificaciones» (`/avisos`, una sola pantalla con dos pestañas:
-Avisos, lo que pasó, y Solicitudes, quién quiere seguirte, quién te pidió una lista
-y lo que pediste tú; `/solicitudes` lleva a esa pestaña), «Quién
+el botón «Buscar amigos», que se abre también con `/amigos?ver=buscar`), los
+grupos (la pestaña Grupos de Amigos, `/amigos?ver=grupos`; crear uno en
+`/grupos/nuevo`; sus listas y su gente en `/grupos/:id`; y, para quien
+administra, `/grupos/:id/invitar` y `/grupos/:id/editar`), el enlace para unirse
+a uno (`/g/:token`), «Notificaciones» (`/avisos`, una sola pantalla con dos pestañas:
+Avisos, lo que pasó, y Solicitudes, quién quiere seguirte, quién te pidió una lista,
+quién te invitó a un grupo y lo que pediste tú; `/solicitudes` lleva a esa pestaña), «Quién
 la ve» de una lista privada (`/listas/:id/acceso`: aprobar, quitar y dársela a
 un seguidor), la lista privada ajena que no puedes ver, con «Pedir acceso», y
 «Mi perfil» (`/perfil`: foto, usuario, nombre, mostrar el nombre y perfil
@@ -344,7 +349,7 @@ comportamiento porque alguien edite el modelo después.
 
 ### Quién ve la lista de quién
 
-Es la regla central del proyecto y tiene tres piezas que se combinan.
+Es la regla central del proyecto y tiene cuatro piezas que se combinan.
 
 **0. La lista es pública o privada, y no hay tercer caso.** Existió un nivel
 intermedio `por_enlace` y se eliminó: desde que la privada también lleva
@@ -357,9 +362,9 @@ porque `openByLink` busca por token sin mirar la visibilidad.
 
 **1. El perfil** es privado o público, y nace privado. Uno privado se encuentra
 por su arroba y hasta ahí: no muestra **ninguna** lista, ni siquiera las
-marcadas como públicas, hasta que su dueño acepte que lo sigan. Si mostrara las
-públicas igual, «perfil privado» no querría decir nada. Sus listas tampoco
-salen en Descubrir.
+marcadas como públicas, hasta que su dueño acepte que lo sigan o compartan un
+grupo. Si mostrara las públicas a todos, «perfil privado» no querría decir nada.
+Sus listas tampoco le salen en Descubrir a nadie más.
 
 **2. Los seguidores.** Un perfil público acepta al instante; uno privado deja
 la solicitud pendiente. Seguir existe para acotar a quién se le puede dar una
@@ -369,6 +374,24 @@ de la plataforma.
 **3. El acceso a cada lista privada, una por una.** Los permisos son por lista,
 no por persona: que alguien te siga no le abre tus tres listas privadas.
 
+**4. Los grupos.** Quienes comparten un grupo ven sus **listas públicas** sin
+seguirse, también las de un perfil privado, y les salen arriba en Descubrir. Las
+privadas no cambian: siguen pidiendo seguir al dueño y que él las dé. Por eso
+nadie entra a un grupo sin aceptarlo: una invitación pendiente no abre nada, en
+ninguna dirección.
+
+- **Lo manejan sus administradores**, y todos pueden lo mismo: invitar, sacar
+  gente, nombrar a otros, cambiar el nombre y eliminarlo. Quien lo creó parte
+  como el único y no tiene más permisos que los que nombró.
+- **Un grupo con gente nunca queda sin administrador**: `GroupService` bloquea la
+  fila del grupo antes de quitar uno. Si sale la última persona, el grupo se borra.
+- **Se entra por invitación** (por usuario, siga o no a quien invita) **o con el
+  enlace** `/g/{token}`, que solo ven los administradores. Sacar a un integrante
+  cambia el enlace, para que no vuelva a entrar con el que conocía.
+
+La regla está en un solo lugar, `User::profileIsVisibleTo()`, y la usa
+`WishlistPolicy`.
+
 Los cuatro caminos para abrir una lista, y ninguno más:
 
 | Camino | Requisito | Cuánto dura |
@@ -376,7 +399,7 @@ Los cuatro caminos para abrir una lista, y ninguno más:
 | Ser el dueño | — | siempre |
 | El enlace secreto | conocer el enlace | hasta que el dueño lo quite a mano |
 | Invitación o solicitud aprobada | seguir al dueño **ahora** | se cae al dejar de seguir |
-| Lista pública | perfil del dueño alcanzable | mientras siga siéndolo |
+| Lista pública | perfil público, seguir al dueño o compartir un grupo | mientras siga siendo así |
 
 **Lo que hay que entender del tercero:** el acceso no se guarda como «tiene
 permiso para siempre». La policy vuelve a preguntar por el seguimiento cada vez
@@ -416,6 +439,7 @@ Los tests que importan y qué vigilan:
 | `WishlistVisibilityTest`           | las dos visibilidades, token de enlace, acceso aprobado |
 | `EnumTest`                         | ida y vuelta de `label()` ↔ caso del enum          |
 | `FollowAccessTest`                 | **quién ve la lista de quién**: perfil privado, seguidores, invitación, enlace, que dejar de seguir corte el acceso, y que el perfil liste exactamente lo que se puede abrir |
+| `Api/ApiGroupsTest`                | **los grupos**: que la invitación no abra nada hasta aceptarla, que lo privado siga pidiendo seguir, que salir corte el acceso, quién administra y el enlace |
 | `ReservationFlowTest`              | que el dueño no reserve en su lista, y que perder la carrera sea un 409 y no un 500 |
 | `ProductLikeTest`                  | que lo privado no se vote, y que el doble clic no sea un 500 |
 | `ShrinkStoredImageTest`            | que la foto subida se achique, conserve formato y ruta, y que subirla lo encole |
@@ -570,13 +594,20 @@ catálogo, admin) corren en cualquier entorno; los de demo solo en `local` y
 
 ## 5. Lo que sigue
 
-### Para retomar (3 de diciembre de 2026)
+### Para retomar (4 de diciembre de 2026)
+
+Lo último fueron los **grupos** (ver «Quién ve la lista de quién»). Traen una
+migración que solo agrega dos tablas (`groups` y `group_members`) y un aviso
+nuevo: en un equipo que ya tenía el proyecto, después del `git pull`, `make
+migrate` y `make queue-restart`.
+
+Antes de eso, el 3 de diciembre:
 
 Se terminó el cambio a regalos que son de la persona y pueden estar en varias
 listas: se retiró la web Blade (`fa30ae0`), cambiaron los datos y la API
 (`e218969`) y las pantallas («Mis regalos», `c38fb44`).
 
-**Al traerlo a un equipo que ya tenía el proyecto**, hay dos migraciones que
+**Al traer ese cambio a un equipo que no lo tenía**, hay dos migraciones que
 cambian los datos; sin ellas la API falla. Con un respaldo antes, si esa base
 importa:
 
@@ -613,7 +644,7 @@ La aplicación funciona. Lo que sigue:
    —ahorraría otro tanto, pero cambia la extensión y con ella la ruta ya
    guardada— ni guardar varios tamaños.
 3. **Notificaciones: hechas, dentro de la app.** Tabla
-   `notifications` y **siete** avisos, todos encolados y procesados por el worker:
+   `notifications` y **ocho** avisos, todos encolados y procesados por el worker:
 
    | Aviso | A quién | Cuándo |
    |-------|---------|--------|
@@ -622,11 +653,12 @@ La aplicación funciona. Lo que sigue:
    | `WishlistShared` | al invitado | el dueño le da una lista sin pedirla |
    | `FollowReceived` | al seguido | alguien lo sigue o quiere seguirlo |
    | `FollowAccepted` | al seguidor | le aceptaron la solicitud |
+   | `GroupInvited` | al invitado | un administrador lo invita a su grupo |
    | `ReservationExpiring` | a quien reservó | le quedan 3 días |
    | `ReservationReleased` | a quien reservó | perdió el acceso y su reserva se soltó |
 
-   **Lo que no se avisa, a propósito:** revocar un acceso y rechazar un
-   seguimiento. Anunciar que le quitaste algo no arregla nada y sí incomoda. El
+   **Lo que no se avisa, a propósito:** revocar un acceso, rechazar un
+   seguimiento y sacar a alguien de un grupo. Anunciar que le quitaste algo no arregla nada y sí incomoda. El
    aviso de un rechazo de lista tampoco nombra la lista: decirlo sería contar
    algo de una lista que la persona sigue sin poder ver.
 
@@ -711,7 +743,7 @@ como siempre.
 
 **Por qué barre en vez de engancharse a cada acción.** El acceso se pierde por
 varios caminos —dejar de seguir, que te echen, rechazar un seguimiento, revocar
-un acceso— y por dos más que **no tocan ninguna fila**
+un acceso, salir de un grupo— y por dos más que **no tocan ninguna fila**
 de seguimiento ni de acceso: que el dueño vuelva privada una lista pública, o
 que cierre su perfil. Enganchar cada sitio es cómo se olvida el siguiente. El
 barrido le pregunta a la misma policy que decide si la lista se abre, así que la

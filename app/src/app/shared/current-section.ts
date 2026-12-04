@@ -64,6 +64,7 @@ function homeOf(path: string): Section | undefined {
     '/listas/': '/regalos',
     '/regalar/': '/descubrir',
     '/u/': '/amigos',
+    '/grupos/': '/amigos',
   };
   const prefix = Object.keys(homes).find((start) => path.startsWith(start));
   return prefix ? sectionFor(homes[prefix]) : undefined;

@@ -190,9 +190,11 @@ Son tres recursos que se repiten y amarran la identidad:
   le gustó así):
   - **Agregar algo es un «+» redondo** (`<app-add-button slot="fixed">`,
     `shared/add-button.ts`): en Mis regalos (agrega un regalo, o una lista en
-    la pestaña Listas) y en una lista propia.
+    la pestaña Listas), en una lista propia y en la pestaña Grupos de Amigos
+    (crea un grupo).
   - **Lo demás lleva ícono y texto** (`.floating-slot` con
-    `.floating-button.has-text`): "Buscar amigos", en Amigos. Solo el «+» se
+    `.floating-button.has-text`): "Buscar amigos", en Amigos, e "Invitar", en
+    un grupo que administras. Solo el «+» se
     entiende sin palabras; una lupa sola se lee como filtrar la lista.
   - Desde `md` la misma acción es un `ion-button` con texto junto al título
     (`max-md:hidden`). Una por pantalla, y ninguna si está vacía: ahí el botón
@@ -241,11 +243,12 @@ Son tres recursos que se repiten y amarran la identidad:
   foto y el usuario de la dueña) y el nombre; debajo la descripción en 2
   líneas; al pie, cuántos regalos tiene y sus chips. Una columna en el
   teléfono y tantas de 16rem como quepan; una sola lista no se estira.
-- **Descubrir** va en dos secciones con `h2`: "De quienes sigues" arriba, con
+- **Descubrir** va en dos secciones con `h2`: "De tus amigos y grupos" arriba, con
   el borde ámbar tenue (`[highlighted]`), y "Más listas" debajo. La primera
   muestra 6 y un botón "Ver las N", para no mandar el resto muy abajo, y trae
-  todo lo que puedes abrir de esas personas, también lo privado que te dieron.
-  Si no sigues a nadie con listas, no hay secciones ni títulos. El borde
+  todo lo que puedes abrir de quienes sigues, también lo privado que te dieron,
+  y lo público de quienes están en tus grupos. Si no hay nada de ellos, no hay
+  secciones ni títulos. El borde
   encendido sin tocar es solo para esto: si se usa en más tarjetas, deja de
   destacar.
 - **Chips de estado:** `.status-chip` (neutro: Privada, Pública) y la fecha
@@ -322,11 +325,11 @@ Son tres recursos que se repiten y amarran la identidad:
   deshace volviendo a agregarlo, y el aviso dice dónde quedó. "Eliminar regalo"
   va en rojo, pregunta y dice de cuántas listas se quita.
 - **Lo que espera respuesta** (Solicitudes, "Por responder"; Amigos, "Quieren
-  seguirte"): cada pedido entero, sin cortar, con `app-request-item`
+  seguirte" y "Te invitaron"): cada pedido entero, sin cortar, con `app-request-item`
   (`shared/request-item.ts`): foto, "Camila quiere ver «Lista»", una línea
   gris con qué pasa si aceptas, su mensaje como burbuja
   (`rounded-2xl rounded-ss-sm` gris) y debajo Rechazar (con contorno) y
-  Aceptar o Aprobar (sólido), a medias en el teléfono. Lo ya respondido va
+  Aceptar, Aprobar o Unirme (sólido), a medias en el teléfono. Lo ya respondido va
   aparte, en filas con su chip de estado.
 - **Buscar gente** (Amigos): arriba van tus amigos, y buscar es el botón
   "Buscar amigos". Al tocarlo, la búsqueda toma el lugar de la pantalla, con su
@@ -337,6 +340,16 @@ Son tres recursos que se repiten y amarran la identidad:
   seguirla ahí mismo, sin abrir su perfil: "Seguir" con contorno, o el chip
   "Solicitud enviada" (ámbar) o "Lo sigues" (esmeralda). Al tocar Seguir, el
   chip cambia en la fila y un aviso corto dice qué pasa ahora.
+- **Grupos** (Amigos, tercera pestaña): cada grupo es una fila con el ícono de
+  personas en un recuadro ámbar (como el regalo de una lista, para no
+  confundirlo con alguien), cuántos son y si lo administras. Adentro
+  (`/grupos/:id`) hay dos pestañas: Listas, con las tarjetas de Descubrir, e
+  Integrantes. Lo que solo puede quien administra (Invitar, Configurar, sacar a
+  alguien) no se le muestra al resto. Quién administra se elige en Configurar con un
+  `ion-toggle` por persona.
+- **Entrar por un enlace** (`/g/:token`, `group-link.page.ts`): una tarjeta
+  `.profile-hero` con el nombre del grupo y qué pasa al unirse. No une a nadie
+  hasta tocar Unirme.
 - **Compartir tu perfil** (Amigos): con el menú de compartir del teléfono
   (`navigator.share`) si existe, y si no, se copia el enlace con un aviso.
   Va arriba, junto al título, y también como acción del vacío de "Te siguen":
@@ -373,10 +386,11 @@ Son tres recursos que se repiten y amarran la identidad:
   inferior, abajo en vez de arriba). Sin cajas se leen como pestañas y no
   como botones sueltos. La barrita la pone el CSS solo, según cuál esté
   elegida: no hace falta marcarla en el HTML.
-  - Las usan Mis regalos, Amigos, Notificaciones y Agregar regalo. Siempre ese
+  - Las usan Mis regalos, Amigos, un grupo, Notificaciones y Agregar regalo. Siempre ese
     componente: no escribir `.segmented` a mano en una pantalla.
   - Con tres pestañas, los textos son cortos y sin ícono ("Mis regalos",
-    "Catálogo", "Escribirlo"), para que quepan en el teléfono.
+    "Catálogo", "Escribirlo"), para que quepan en el teléfono. Las tres de
+    Amigos caben justo, con su número y el globito, en 360 px.
   - **Cambiar de pestaña es inmediato**: no navega, no carga y no muestra
     esqueleto. Las dos son parte de la misma pantalla, que carga todo al
     entrar. Si cada una es grande, va en su propio componente y se esconde con
@@ -385,7 +399,7 @@ Son tres recursos que se repiten y amarran la identidad:
   - Nada salta al cambiar: si un botón del título es de una sola pestaña, la
     fila guarda su alto.
   - Para abrir una desde afuera (un aviso), la pantalla la recibe por la
-    dirección: `/amigos?ver=te-siguen`, `/avisos?ver=solicitudes`,
+    dirección: `/amigos?ver=te-siguen`, `/amigos?ver=grupos`, `/avisos?ver=solicitudes`,
     `/regalos?ver=listas`.
   - Nunca `.control` en una pestaña (le vuelve a poner caja) ni
     `ion-segment`: sus mayúsculas y su raya son de Android.

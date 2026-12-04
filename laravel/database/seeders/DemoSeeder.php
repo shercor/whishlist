@@ -8,11 +8,13 @@ use App\Enums\ReservationStatus;
 use App\Enums\WishlistVisibility;
 use App\Models\Category;
 use App\Models\Gift;
+use App\Models\Group;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\WishlistAccess;
+use App\Services\GroupService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -23,8 +25,8 @@ class DemoSeeder extends Seeder
      * Datos de ejemplo para desarrollo. Arma un escenario que cubre los casos
      * que hacen interesante el dominio: las dos visibilidades, una
      * solicitud de acceso en cada estado, un producto privado, un regalo ya
-     * recibido, uno en dos listas, uno sin lista y uno que se reservó, se soltó
-     * y se volvió a reservar.
+     * recibido, uno en dos listas, uno sin lista, uno que se reservó, se soltó
+     * y se volvió a reservar, y un grupo con alguien que no ha respondido.
      */
     public function run(): void
     {
@@ -135,6 +137,17 @@ class DemoSeeder extends Seeder
         $this->reservation($pikachu, $camila, ReservationStatus::ACTIVE, [
             'expires_at' => now()->subDays(2),
         ]);
+
+        // --- Grupo ----------------------------------------------------------
+
+        // Ana lo administra, Bruno y Camila ya están, y Diego no ha respondido.
+        if (! Group::where('name', 'Familia Rojas')->exists()) {
+            $grupos = app(GroupService::class);
+            $familia = $grupos->create($ana, 'Familia Rojas');
+            $grupos->join($familia, $bruno);
+            $grupos->join($familia, $camila);
+            $grupos->invite($familia, $diego, $ana);
+        }
 
         $this->report();
     }

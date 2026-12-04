@@ -1,4 +1,4 @@
-import { User } from '../core/api/models';
+import { GroupSummary, User } from '../core/api/models';
 
 const eventDate = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric',
@@ -157,4 +157,14 @@ export function dayGroup(iso: string, now = new Date()): DayGroup {
 export function followRequestDetail(person: User): string {
   const consequence = 'Si aceptas, ve tus listas públicas.';
   return person.display_name === person.handle ? consequence : `${person.handle} · ${consequence}`;
+}
+
+/** «1 integrante», «5 integrantes». */
+export function memberCount(count: number): string {
+  return count === 1 ? '1 integrante' : `${count} integrantes`;
+}
+
+/** La línea bajo «Ana te invitó a «Familia»»: cuántos son y qué pasa si aceptas. */
+export function groupInvitationDetail(group: GroupSummary): string {
+  return `${memberCount(group.members_count)} · Si te unes, ven tus listas públicas y tú las de ellos.`;
 }

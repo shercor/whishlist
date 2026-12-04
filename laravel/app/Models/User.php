@@ -144,12 +144,16 @@ class User extends Authenticatable
      *
      * Es distinto de tener acceso a alguna de sus listas: se puede tener el
      * enlace de una lista sin que el perfil se abra.
+     *
+     * `WishlistPolicy` pregunta acá para abrir una lista pública, así que esta es
+     * la única copia de la regla.
      */
     public function profileIsVisibleTo(User $viewer): bool
     {
         return $viewer->id === $this->id
             || ! $this->is_private
-            || $this->isFollowedBy($viewer);
+            || $this->isFollowedBy($viewer)
+            || $this->sharesGroupWith($viewer);
     }
 
     // --- Seguidores -------------------------------------------------------
@@ -216,6 +220,33 @@ class User extends Authenticatable
         return $this->followingLinks()->where('followed_id', $otro->id)->first();
     }
 
+    // --- Grupos -----------------------------------------------------------
+
+    /**
+     * Sus grupos y las invitaciones que no ha respondido.
+     */
+    public function groupMemberships(): HasMany
+    {
+        return $this->hasMany(GroupMember::class);
+    }
+
+    /**
+     * Las filas de quienes comparten algún grupo con esta persona, sin ella. Una
+     * invitación sin responder no cuenta, de ninguno de los dos lados.
+     */
+    public function groupmateLinks(): Builder
+    {
+        return GroupMember::query()
+            ->accepted()
+            ->whereIn('group_id', $this->groupMemberships()->accepted()->select('group_id'))
+            ->whereNot('user_id', $this->id);
+    }
+
+    public function sharesGroupWith(User $otro): bool
+    {
+        return $this->groupmateLinks()->where('user_id', $otro->id)->exists();
+    }
+
     /**
      * Un perfil público acepta al instante; uno privado deja pendiente.
      */
@@ -225,7 +256,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Cuántas cosas esperan mi respuesta: seguimientos y accesos a listas.
+     * Cuántas cosas esperan mi respuesta: seguimientos, accesos a listas e
+     * invitaciones a grupos.
      *
      * La app lo muestra en todas las pantallas. Sin este número, una solicitud
      * pendiente solo se descubre entrando a la pantalla a propósito, que es
@@ -237,7 +269,8 @@ class User extends Authenticatable
             + WishlistAccess::query()
                 ->whereIn('wishlist_id', $this->wishlists()->select('id'))
                 ->pending()
-                ->count();
+                ->count()
+            + $this->groupMemberships()->pending()->count();
     }
 
     /**

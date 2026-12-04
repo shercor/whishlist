@@ -4,7 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
 import { environment } from '../../../environments/environment';
-import { Follow, FollowLists, User } from '../../core/api/models';
+import { Follow, FollowLists, GroupLists, User } from '../../core/api/models';
 import { FollowsPage } from './follows.page';
 
 function person(username: string): User {
@@ -25,7 +25,11 @@ describe('FollowsPage', () => {
   let fixture: ComponentFixture<FollowsPage>;
   let backend: HttpTestingController;
 
-  async function render(ver?: string, lists: Partial<FollowLists> = {}): Promise<HTMLElement> {
+  async function render(
+    ver?: string,
+    lists: Partial<FollowLists> = {},
+    groups: Partial<GroupLists> = {},
+  ): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [FollowsPage],
       providers: [
@@ -50,6 +54,9 @@ describe('FollowsPage', () => {
         my_pending: [follow(3, { status: 'pendiente', followed: person('diego') })],
         ...lists,
       },
+    });
+    backend.expectOne(`${environment.apiUrl}/groups`).flush({
+      data: { groups: [], invitations: [], ...groups },
     });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -129,5 +136,41 @@ describe('FollowsPage', () => {
     page.querySelectorAll<HTMLElement>('.segmented-item')[1].click();
     fixture.detectChanges();
     expect(floating(page)?.textContent?.trim()).toBe('Buscar amigos');
+  });
+
+  const familia = { id: 4, name: 'Familia', members_count: 3, is_admin: true };
+
+  it('con ?ver=grupos abre en mis grupos, y el botón de abajo crea uno en vez de buscar', async () => {
+    const page = await render('grupos', {}, { groups: [familia] });
+
+    expect(pressed(page)).toBe('Grupos · 1');
+    expect(page.querySelector('a[href="/grupos/4"]')?.textContent).toContain('3 integrantes');
+    expect(page.querySelectorAll('.floating-button').length).toBe(1);
+    expect(floating(page)?.getAttribute('href')).toBe('/grupos/nuevo');
+  });
+
+  it('una invitación se marca en la pestaña y se acepta ahí mismo', async () => {
+    const page = await render(
+      undefined,
+      {},
+      {
+        invitations: [{ group: familia, invited_by: person('ana') }],
+      },
+    );
+    const tab = page.querySelectorAll<HTMLElement>('.segmented-item')[2];
+    expect(tab.querySelector('.segmented-count')?.textContent).toBe('1');
+
+    tab.click();
+    fixture.detectChanges();
+    // Sin ningún grupo, crear va en el medio y no también abajo.
+    expect(floating(page)).toBeNull();
+    const item = page.querySelector('app-request-item')!;
+    expect(item.textContent?.replace(/\s+/g, ' ')).toContain('@ana te invitó a «Familia»');
+
+    const join = [...item.querySelectorAll('ion-button')].at(-1)!;
+    expect(join.textContent?.trim()).toBe('Unirme');
+    join.click();
+    const request = backend.expectOne(`${environment.apiUrl}/groups/4/membership`);
+    expect(request.request.method).toBe('PUT');
   });
 });

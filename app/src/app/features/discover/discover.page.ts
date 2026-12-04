@@ -20,12 +20,12 @@ import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { WishlistCard } from '../../shared/wishlist-card';
 
-/** Cuántas listas de quienes sigo se ven antes de «Ver todas», para no mandar el resto muy abajo. */
+/** Cuántas listas de mi gente se ven antes de «Ver todas», para no mandar el resto muy abajo. */
 const FOLLOWED_AT_FIRST = 6;
 
 /**
- * Listas de otra gente, para encontrar a quién regalarle: arriba las de quienes sigo, todas las que
- * puedo abrir, y debajo las públicas del resto.
+ * Listas de otra gente, para encontrar a quién regalarle: arriba las de mi gente (todas las que puedo
+ * abrir de quienes sigo y las públicas de mis grupos) y debajo las públicas del resto.
  */
 @Component({
   selector: 'app-discover',
@@ -46,7 +46,7 @@ const FOLLOWED_AT_FIRST = 6;
 export class DiscoverPage implements ViewWillEnter {
   private readonly api = inject(WishlistsService);
 
-  /** Las de quienes sigo. */
+  /** Las de quienes sigo y las de mis grupos. */
   protected readonly followed = signal<Wishlist[]>([]);
   protected readonly followedTotal = signal(0);
   private readonly followedPage = signal(0);

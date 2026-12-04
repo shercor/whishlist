@@ -69,7 +69,7 @@ describe('DiscoverPage', () => {
 
   it('separa las de quienes sigues, destacadas, de las demás', async () => {
     const view = await render(page(lists(1, 2)), page(lists(100, 3)));
-    expect(view.titles()).toEqual(['De quienes sigues', 'Más listas']);
+    expect(view.titles()).toEqual(['De tus amigos y grupos', 'Más listas']);
     expect(view.highlighted()).toBe(2);
     expect(view.cards()).toBe(5);
     expect(view.more()).toBeNull();

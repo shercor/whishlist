@@ -51,6 +51,9 @@ describe('CurrentSection', () => {
     expect(await go('/u/camila?x=1')).toBe('/amigos');
     sessionStorage.clear();
     start();
+    expect(await go('/grupos/4/invitar')).toBe('/amigos');
+    sessionStorage.clear();
+    start();
     expect(await go('/perfil')).toBeUndefined();
   });
 

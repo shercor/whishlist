@@ -490,7 +490,13 @@ ion-modal.auto-height .modal-body {
 /* Gris 600 y no 500 en modo claro: con 12 px, el 500 sobre el fondo casi blanco queda en 4,3:1 y no
    llega al 4,5:1 que pide el texto chico. En oscuro el 400 ya da 7,6:1. */
 .section-title {
-  @apply mt-0 mb-3 text-xs font-medium tracking-wide text-neutral-600 uppercase dark:text-neutral-400;
+  @apply mb-3 text-xs font-medium tracking-wide text-neutral-600 uppercase dark:text-neutral-400;
+}
+
+/* El margen de arriba va aparte y con menos peso que una utilidad: así el mt-8 que separa un título de
+   la tarjeta anterior (Eliminar, Sesión, Quiénes administran) sí se aplica. */
+:is(h2, h3):where(.section-title) {
+  margin-top: 0;
 }
 
 /* Esqueleto de carga redondo (la inicial de una fila). */

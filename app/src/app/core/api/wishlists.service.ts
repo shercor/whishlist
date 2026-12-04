@@ -25,8 +25,8 @@ export class WishlistsService {
   }
 
   /**
-   * Listas de otra gente («Descubrir»): `following`, todas las que puedo abrir de quienes sigo;
-   * `others`, las públicas del resto. `query` busca en el nombre de la lista y en el usuario de su
+   * Listas de otra gente («Descubrir»): `following`, todas las que puedo abrir de quienes sigo y
+   * las públicas de quienes comparten un grupo conmigo; `others`, las públicas del resto. `query` busca en el nombre de la lista y en el usuario de su
    * dueño.
    */
   discover(people: 'following' | 'others', page = 1, query = ''): Promise<Page<Wishlist>> {
@@ -34,6 +34,14 @@ export class WishlistsService {
     if (query.trim()) {
       params = params.set('q', query.trim());
     }
+    return firstValueFrom(
+      this.http.get<Page<Wishlist>>(`${environment.apiUrl}/discover`, { params }),
+    );
+  }
+
+  /** Las públicas de los demás integrantes de un grupo mío. */
+  ofGroup(groupId: number, page = 1): Promise<Page<Wishlist>> {
+    const params = new HttpParams().set('group', groupId).set('page', page);
     return firstValueFrom(
       this.http.get<Page<Wishlist>>(`${environment.apiUrl}/discover`, { params }),
     );

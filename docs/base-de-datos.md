@@ -1,6 +1,6 @@
 # Diagrama de la base de datos
 
-Las 12 tablas propias de la app, sacadas de la base el 4 de diciembre de 2026. Al agregar una
+Las 14 tablas propias de la app, sacadas de la base el 4 de diciembre de 2026. Al agregar una
 migración que las cambie, hay que actualizar este archivo.
 
 No aparecen las tablas internas de Laravel (`jobs`, `cache`, `sessions`, `notifications`,
@@ -23,6 +23,9 @@ erDiagram
     users ||--o{ wishlist_accesses : "pide o recibe"
     users ||--o{ follows : "sigue"
     users ||--o{ follows : "es seguido"
+    groups ||--o{ group_members : "reúne"
+    users ||--o{ group_members : "integra"
+    users |o--o{ group_members : "invita"
     categories ||--o{ products : "agrupa"
     users |o--o{ products : "escribe la ficha"
     products ||--o{ product_likes : "recibe"
@@ -45,6 +48,20 @@ erDiagram
         bigint follower_id FK
         bigint followed_id FK
         varchar status
+        timestamp responded_at
+    }
+    groups {
+        bigint id PK
+        varchar name
+        varchar invite_token UK
+    }
+    group_members {
+        bigint id PK
+        bigint group_id FK
+        bigint user_id FK
+        bigint invited_by_id FK
+        varchar status
+        boolean is_admin
         timestamp responded_at
     }
     wishlists {
@@ -140,6 +157,7 @@ Combinaciones que la base no deja repetir:
 |-------|----------|---------------|
 | `reservations` | `gift_id`, `active_flag` | una sola reserva activa por regalo; las terminadas quedan como historial |
 | `follows` | `follower_id`, `followed_id` | se sigue a alguien una sola vez |
+| `group_members` | `group_id`, `user_id` | se está en un grupo una sola vez |
 | `wishlist_accesses` | `wishlist_id`, `user_id` | un solo acceso por persona y lista |
 | `product_likes` | `product_id`, `user_id` | un «me gusta» por persona y producto |
 

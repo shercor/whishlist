@@ -1,7 +1,6 @@
 import {
   Component,
   ElementRef,
-  computed,
   inject,
   input,
   linkedSignal,
@@ -16,10 +15,8 @@ import { FollowStatus, User } from '../../core/api/models';
 import { PeopleService } from '../../core/api/people.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Notify } from '../../shared/notify';
+import { PeopleFinder } from '../../shared/people-finder';
 import { PersonRow } from '../../shared/person-row';
-
-/** Con menos letras la API no devuelve a nadie: el directorio no se puede recorrer entero. */
-const MIN_LETTERS = 3;
 
 /**
  * Buscar a alguien por su usuario (los nombres no se buscan). Toma el lugar de la pantalla de Amigos
@@ -64,15 +61,15 @@ const MIN_LETTERS = 3;
         autocomplete="off"
         spellcheck="false"
         enterkeyhint="search"
-        [value]="query()"
-        (input)="typed(valueOf($event))"
+        [value]="finder.query()"
+        (input)="finder.typed(valueOf($event))"
       />
-      @if (tooShort()) {
+      @if (finder.tooShort()) {
         <p class="hint mt-1.5 mb-0">Escribe al menos tres letras de su usuario.</p>
       }
     </div>
 
-    @if (error(); as message) {
+    @if (finder.error(); as message) {
       <div
         role="alert"
         animate.enter="enter-down"
@@ -82,9 +79,9 @@ const MIN_LETTERS = 3;
       </div>
     }
 
-    @if (!tooShort()) {
+    @if (!finder.tooShort()) {
       <h2 class="section-title">Resultados</h2>
-      @if (searching() && results().length === 0) {
+      @if (finder.searching() && finder.results().length === 0) {
         <div role="status" aria-label="Buscando" class="card mb-6 overflow-hidden">
           @for (width of skeletonRows; track $index) {
             <div
@@ -99,16 +96,16 @@ const MIN_LETTERS = 3;
             </div>
           }
         </div>
-      } @else if (results().length > 0) {
+      } @else if (finder.results().length > 0) {
         <!-- La misma fila de persona que el resto de Amigos: tocarla abre su perfil. -->
         <div
           role="list"
           aria-label="Personas encontradas"
           class="card mb-6 overflow-hidden transition-opacity"
-          [class.opacity-60]="searching()"
-          [attr.aria-busy]="searching()"
+          [class.opacity-60]="finder.searching()"
+          [attr.aria-busy]="finder.searching()"
         >
-          @for (person of results(); track person.username) {
+          @for (person of finder.results(); track person.username) {
             <app-person-row
               animate.enter="enter-up"
               [user]="person"
@@ -152,14 +149,14 @@ const MIN_LETTERS = 3;
             </app-person-row>
           }
         </div>
-      } @else if (searched() && !error()) {
+      } @else if (finder.searched() && !finder.error()) {
         <div class="card enter-up mb-6 flex flex-col items-center gap-2 px-6 py-10 text-center">
           <div
             class="icon-float flex size-12 items-center justify-center rounded-full bg-amber-50 text-2xl text-amber-700 dark:bg-amber-500/15 dark:text-amber-300"
           >
             <ion-icon name="search-outline" aria-hidden="true" />
           </div>
-          <h2 class="mt-2 mb-0 text-lg font-semibold">Nadie usa «{{ searched() }}»</h2>
+          <h2 class="mt-2 mb-0 text-lg font-semibold">Nadie usa «{{ finder.searched() }}»</h2>
           <p class="m-0 max-w-sm text-sm text-neutral-500 dark:text-neutral-400">
             Revisa cómo se escribe: se busca por el usuario, no por el nombre.
           </p>
@@ -188,19 +185,10 @@ export class PeopleSearch {
   /** A quién se está siguiendo en este momento, para su ruedita y para no tocar dos a la vez. */
   protected readonly followingName = signal<string | null>(null);
 
-  protected readonly query = signal('');
-  protected readonly results = signal<User[]>([]);
-  protected readonly searching = signal(false);
-  /** El término de los resultados que se ven: el «nadie» habla de lo que se buscó, no de lo que se escribe. */
-  protected readonly searched = signal('');
-  protected readonly error = signal<string | null>(null);
-  protected readonly tooShort = computed(() => this.letters(this.query()) < MIN_LETTERS);
+  protected readonly finder = new PeopleFinder();
   protected readonly skeletonRows = ['35%', '50%', '28%'];
 
   private readonly field = viewChild.required<ElementRef<HTMLInputElement>>('field');
-  private searchTimer?: ReturnType<typeof setTimeout>;
-  /** Solo cuenta la respuesta de la última búsqueda: una lenta no pisa a una más nueva. */
-  private request = 0;
 
   constructor() {
     addIcons({ checkmarkCircleOutline, closeOutline, searchOutline, timeOutline });
@@ -208,31 +196,16 @@ export class PeopleSearch {
 
   /** Deja el campo listo para escribir, si todavía no se busca nada. */
   focus(): void {
-    if (!this.query()) {
+    if (!this.finder.query()) {
       this.field().nativeElement.focus({ preventScroll: true });
     }
   }
 
   /** Escape borra lo escrito (lo hace el navegador) y, sin nada escrito, cierra. */
   protected escape(): void {
-    if (!this.query()) {
+    if (!this.finder.query()) {
       this.closed.emit();
     }
-  }
-
-  protected typed(value: string): void {
-    this.query.set(value);
-    clearTimeout(this.searchTimer);
-    if (this.tooShort()) {
-      this.request++;
-      this.results.set([]);
-      this.searched.set('');
-      this.searching.set(false);
-      this.error.set(null);
-      return;
-    }
-    this.searching.set(true);
-    this.searchTimer = setTimeout(() => void this.search(), 300);
   }
 
   /** Seguir sin salir de la búsqueda. Si su perfil es privado, queda como solicitud. */
@@ -256,30 +229,5 @@ export class PeopleSearch {
 
   protected valueOf(event: Event): string {
     return (event.target as HTMLInputElement).value;
-  }
-
-  private async search(): Promise<void> {
-    const term = this.query().trim();
-    const request = ++this.request;
-    this.error.set(null);
-    try {
-      const people = await this.api.search(term);
-      if (request === this.request) {
-        this.results.set(people);
-        this.searched.set(term);
-      }
-    } catch (error) {
-      if (request === this.request) {
-        this.error.set(errorMessage(error, 'No se pudo buscar. Intenta de nuevo.'));
-      }
-    } finally {
-      if (request === this.request) {
-        this.searching.set(false);
-      }
-    }
-  }
-
-  private letters(term: string): number {
-    return term.trim().replace(/^@/, '').length;
   }
 }

@@ -20,8 +20,10 @@ class WishlistPolicy
      * 3. Que la lista sea pública *y* el perfil del dueño sea alcanzable.
      *
      * El tercero no alcanza solo con que la lista sea pública: la de un perfil
-     * privado la ven sus seguidores y nadie más. Si no fuera así, marcar el
-     * perfil como privado no serviría de nada.
+     * privado la ven sus seguidores, quienes comparten un grupo con él y nadie
+     * más. Si no fuera así, marcar el perfil como privado no serviría de nada.
+     * Compartir un grupo no cuenta para el segundo: una lista privada sigue
+     * pidiendo seguir al dueño.
      *
      * Todo sale de la base y nada de la petición, así que se puede preguntar en
      * nombre de otra persona, como hace el barrido de reservas.
@@ -37,7 +39,7 @@ class WishlistPolicy
         }
 
         return $wishlist->visibilityEnum() === WishlistVisibility::PUBLIC
-            && $this->canReachProfile($user, $wishlist->user);
+            && $wishlist->user->profileIsVisibleTo($user);
     }
 
     /**
@@ -61,14 +63,6 @@ class WishlistPolicy
         }
 
         return $wishlist->user->isFollowedBy($user);
-    }
-
-    /**
-     * Si el perfil del dueño se deja mirar por esta persona.
-     */
-    private function canReachProfile(User $user, User $owner): bool
-    {
-        return ! $owner->is_private || $owner->isFollowedBy($user);
     }
 
     public function update(User $user, Wishlist $wishlist): bool

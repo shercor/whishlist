@@ -19,6 +19,7 @@ import {
   giftOutline,
   globeOutline,
   lockClosedOutline,
+  peopleOutline,
   personAddOutline,
   timeOutline,
 } from 'ionicons/icons';
@@ -70,6 +71,7 @@ export class ProfilePage implements ViewWillEnter {
       giftOutline,
       globeOutline,
       lockClosedOutline,
+      peopleOutline,
       personAddOutline,
       timeOutline,
     });

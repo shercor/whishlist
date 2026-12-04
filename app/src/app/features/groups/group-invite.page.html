@@ -1,0 +1,146 @@
+<ion-content>
+  <main class="mx-auto w-full max-w-2xl px-4 py-5 md:px-6 md:py-8">
+    <h1
+      class="enter-up mt-0 mb-4 text-2xl font-semibold tracking-tight break-words md:mb-6 md:text-3xl"
+    >
+      Invitar a {{ group() ? '«' + group()?.name + '»' : 'un grupo' }}
+    </h1>
+
+    @if (error(); as message) {
+      <div
+        role="alert"
+        animate.enter="enter-down"
+        class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"
+      >
+        {{ message }}
+      </div>
+    }
+
+    @if (loading()) {
+      <div role="status" aria-label="Cargando el grupo" class="card flex flex-col gap-3 p-4 md:p-5">
+        <ion-skeleton-text animated class="m-0 h-10 w-full" />
+        <ion-skeleton-text animated class="m-0 h-3 w-2/3" />
+      </div>
+    } @else if (group()) {
+      <h2 class="section-title enter-up">Con el enlace</h2>
+      <div class="card enter-up mb-8 p-4 md:p-5">
+        <div class="flex gap-2">
+          <input
+            type="text"
+            class="control min-w-0 flex-1"
+            readonly
+            aria-label="Enlace para unirse al grupo"
+            [value]="link()"
+            (focus)="$any($event.target).select()"
+          />
+          <ion-button class="pressable m-0 shrink-0" (click)="share()">
+            <ion-icon slot="start" name="share-social-outline" aria-hidden="true" />
+            Compartir
+          </ion-button>
+        </div>
+        <p class="hint mt-2 mb-0">
+          Quien lo abra puede unirse sin que lo apruebes, y si no tiene cuenta, la crea ahí mismo.
+          <button
+            type="button"
+            class="link-button text-sm"
+            [disabled]="busy()"
+            (click)="renewLink()"
+          >
+            Cambiar el enlace
+          </button>
+        </p>
+      </div>
+
+      <h2 id="invite-title" class="section-title enter-up" style="--i: 1">
+        A alguien en particular
+      </h2>
+      <!-- El margen va en un contenedor: .control lo pone en 0. -->
+      <div class="enter-up mb-4" style="--i: 1">
+        <input
+          type="search"
+          aria-labelledby="invite-title"
+          class="control w-full"
+          placeholder="Su usuario, como @ana_perez"
+          autocapitalize="none"
+          autocomplete="off"
+          spellcheck="false"
+          enterkeyhint="search"
+          [value]="finder.query()"
+          (input)="finder.typed(valueOf($event))"
+        />
+      </div>
+
+      @if (finder.error(); as message) {
+        <div
+          role="alert"
+          animate.enter="enter-down"
+          class="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"
+        >
+          {{ message }}
+        </div>
+      }
+
+      @if (people().length > 0) {
+        <h3 class="section-title">{{ finder.tooShort() ? 'Tus amigos' : 'Resultados' }}</h3>
+        <div
+          role="list"
+          [attr.aria-label]="finder.tooShort() ? 'Tus amigos' : 'Personas encontradas'"
+          class="card overflow-hidden transition-opacity"
+          [class.opacity-60]="finder.searching()"
+          [attr.aria-busy]="finder.searching()"
+        >
+          @for (person of people(); track person.username) {
+            <app-person-row
+              [user]="person"
+              [title]="person.handle"
+              [subtitle]="person.display_name !== person.handle ? person.display_name : null"
+            >
+              @switch (statuses()[person.username]) {
+                @case ('aceptado') {
+                  <span
+                    class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+                  >
+                    <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
+                    Ya está
+                  </span>
+                }
+                @case ('pendiente') {
+                  <span
+                    class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium whitespace-nowrap text-amber-800 dark:bg-amber-500/15 dark:text-amber-200"
+                  >
+                    <ion-icon name="time-outline" aria-hidden="true" />
+                    Invitación enviada
+                  </span>
+                }
+                @default {
+                  <ion-button
+                    fill="outline"
+                    class="pressable m-0"
+                    [disabled]="invitingName() !== null"
+                    [attr.aria-label]="'Invitar a ' + person.handle"
+                    (click)="invite(person)"
+                  >
+                    @if (invitingName() === person.username) {
+                      <ion-spinner name="crescent" aria-label="Enviando" />
+                    } @else {
+                      Invitar
+                    }
+                  </ion-button>
+                }
+              }
+            </app-person-row>
+          }
+        </div>
+      } @else if (finder.tooShort()) {
+        <p class="hint m-0">Escribe al menos tres letras de su usuario.</p>
+      } @else if (finder.searching()) {
+        <p role="status" class="hint m-0">Buscando…</p>
+      } @else if (finder.searched() && !finder.error()) {
+        <p class="hint m-0">
+          Nadie usa «{{ finder.searched() }}». Se busca por el usuario, no por el nombre. Si no
+          tiene cuenta, pásale el enlace.
+        </p>
+      }
+    }
+  </main>
+</ion-content>

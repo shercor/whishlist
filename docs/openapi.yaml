@@ -86,6 +86,11 @@ tags:
     description: Productos compartidos y votos.
   - name: Seguidores
     description: Seguir gente y aprobar solicitudes.
+  - name: Grupos
+    description: |
+      Quienes comparten un grupo ven sus listas públicas sin seguirse, también
+      las de un perfil privado. Las listas privadas no cambian: se dan aparte, a
+      quien te sigue.
   - name: Acceso a listas
     description: Pedir, conceder y revocar el acceso a una lista privada.
   - name: Notificaciones
@@ -147,6 +152,20 @@ components:
       required: true
       description: El arroba de la persona, **sin** el `@`.
       schema: { type: string, examples: ["ana"] }
+
+    groupId:
+      name: group
+      in: path
+      required: true
+      description: Id del grupo.
+      schema: { type: integer }
+
+    groupToken:
+      name: token
+      in: path
+      required: true
+      description: El `invite_token` del grupo, que va en el enlace para unirse.
+      schema: { type: string }
 
   # ---------------------------------------------------------------------------
   # Respuestas de error reutilizadas
@@ -357,7 +376,9 @@ components:
                 tu propio perfil, siempre `null`.
             profile_open:
               type: boolean
-              description: Si puedes ver su actividad o su perfil está cerrado para ti.
+              description: |
+                Si puedes ver sus listas públicas: su perfil es público, te aceptó
+                como seguidor o comparten un grupo.
             wishlists:
               type: array
               description: |
@@ -625,12 +646,56 @@ components:
         user:         { $ref: '#/components/schemas/User' }
         wishlist:     { $ref: '#/components/schemas/Wishlist' }
 
+    # --- grupos --------------------------------------------------------------
+
+    GroupMemberStatus:
+      type: string
+      description: |
+        Una invitación `pendiente` todavía no abre nada, en ninguna dirección.
+      enum: [pendiente, aceptado]
+
+    GroupSummary:
+      type: object
+      properties:
+        id:            { type: integer }
+        name:          { type: string, examples: ["Familia Rojas"] }
+        members_count: { type: integer, description: "Sin contar a los invitados que no han respondido." }
+
+    GroupMember:
+      type: object
+      properties:
+        status:   { $ref: '#/components/schemas/GroupMemberStatus' }
+        is_admin: { type: boolean }
+        user:     { $ref: '#/components/schemas/User' }
+
+    Group:
+      description: Un grupo, visto por un integrante.
+      allOf:
+        - $ref: '#/components/schemas/GroupSummary'
+        - type: object
+          properties:
+            is_admin:
+              type: boolean
+              description: Si tú lo administras.
+            invite_token:
+              type: string
+              description: |
+                Para armar el enlace con que alguien se une. **Solo le llega a
+                quien administra**: conocerlo es poder entrar.
+            members:
+              type: array
+              description: |
+                Los administradores primero. Los invitados que no han respondido
+                (`pendiente`) le llegan solo a quien administra. En `GET /groups`
+                esta clave no viene.
+              items: { $ref: '#/components/schemas/GroupMember' }
+
     # --- notificaciones ------------------------------------------------------
 
     Notification:
       type: object
       description: |
-        Un aviso dentro de la aplicación. Hay siete tipos, y ninguno de ellos
+        Un aviso dentro de la aplicación. Hay ocho tipos, y ninguno de ellos
         avisa al dueño de una reserva.
       properties:
         id:         { type: string, format: uuid }
@@ -735,7 +800,8 @@ paths:
           description: |
             El perfil propio, con correo y ajustes de privacidad. En `meta`, lo
             que un menú cuenta: avisos sin leer y solicitudes por responder
-            (seguimientos pendientes más accesos pedidos a tus listas).
+            (seguimientos pendientes, accesos pedidos a tus listas e invitaciones
+            a grupos).
           content:
             application/json:
               schema:
@@ -991,10 +1057,17 @@ paths:
         de gente que sigues, después los eventos más próximos, las sin fecha y
         al final los eventos que ya pasaron.
 
-        Con `people` se piden por separado. `following` trae solo las de gente
-        que sigues, y ahí entran **todas las que puedes abrir**: también las
-        públicas de un perfil privado y las privadas que te dieron. `others`
-        trae el resto.
+        Con `people` se piden por separado. `following` trae las de tu gente:
+
+        - de quien sigues, **todas las que puedes abrir**: también las públicas
+          de un perfil privado y las privadas que te dieron;
+        - de quien comparte un grupo contigo, las públicas, aunque su perfil sea
+          privado.
+
+        `others` trae las públicas del resto.
+
+        Con `group` salen solo las públicas de los demás integrantes de ese
+        grupo, y `people` no se toma en cuenta.
       parameters:
         - $ref: '#/components/parameters/page'
         - name: q
@@ -1003,8 +1076,12 @@ paths:
           schema: { type: string }
         - name: people
           in: query
-          description: Solo las de gente que sigues, o solo las del resto.
+          description: Solo las de tu gente (la que sigues y la de tus grupos), o solo las del resto.
           schema: { type: string, enum: [following, others] }
+        - name: group
+          in: query
+          description: Id de un grupo en que estás.
+          schema: { type: integer }
       responses:
         '200':
           description: Las listas, con su dueño y el número de regalos.
@@ -1019,6 +1096,8 @@ paths:
                   links: { $ref: '#/components/schemas/PaginationLinks' }
                   meta:  { $ref: '#/components/schemas/PaginationMeta' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: "Ese grupo existe y no estás en él." }
+        '404': { description: "No hay un grupo con ese id." }
         '422': { $ref: '#/components/responses/ValidationError' }
 
   /wishlists:
@@ -1944,6 +2023,336 @@ paths:
         '422': { $ref: '#/components/responses/ValidationError' }
 
   # ===========================================================================
+  # Grupos
+  # ===========================================================================
+  /groups:
+    get:
+      tags: [Grupos]
+      summary: Mis grupos y las invitaciones que esperan mi respuesta
+      responses:
+        '200':
+          description: |
+            Sin paginar. Los grupos vienen sin `members`. De uno al que todavía no
+            entras solo se dice cómo se llama, cuántos son y quién te invitó.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      groups:
+                        type: array
+                        items: { $ref: '#/components/schemas/Group' }
+                      invitations:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            group: { $ref: '#/components/schemas/GroupSummary' }
+                            invited_by:
+                              description: Quien te invitó, o `null` si ya no tiene cuenta.
+                              oneOf:
+                                - $ref: '#/components/schemas/User'
+                                - type: "null"
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+    post:
+      tags: [Grupos]
+      summary: Crear un grupo
+      description: Quien lo crea queda adentro y como su único administrador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 60, examples: ["Familia Rojas"] }
+      responses:
+        '201':
+          description: Creado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Group' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /groups/{group}:
+    parameters:
+      - $ref: '#/components/parameters/groupId'
+    get:
+      tags: [Grupos]
+      summary: Un grupo y su gente
+      description: |
+        Solo para integrantes: con la invitación sin aceptar da 403. Las listas
+        del grupo se piden a `GET /discover?group=`.
+      responses:
+        '200':
+          description: El grupo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Group' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    patch:
+      tags: [Grupos]
+      summary: Cambiarle el nombre
+      description: Solo administradores.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 60 }
+      responses:
+        '200':
+          description: El grupo con su nombre nuevo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Group' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+    put:
+      tags: [Grupos]
+      summary: Cambiarle el nombre
+      description: Solo administradores. Hace lo mismo que `PATCH`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 60 }
+      responses:
+        '200':
+          description: El grupo con su nombre nuevo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Group' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+    delete:
+      tags: [Grupos]
+      summary: Eliminar el grupo
+      description: |
+        Solo administradores. Se elimina para todos y no se puede deshacer. Las
+        listas de cada uno no se tocan.
+      responses:
+        '204': { description: "Eliminado." }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /groups/{group}/link:
+    put:
+      tags: [Grupos]
+      summary: Cambiar el enlace para unirse
+      description: |
+        Solo administradores. El enlace anterior deja de servir; quien ya entró
+        con él se queda.
+      parameters:
+        - $ref: '#/components/parameters/groupId'
+      responses:
+        '200':
+          description: El grupo, con su `invite_token` nuevo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Group' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /groups/{group}/membership:
+    parameters:
+      - $ref: '#/components/parameters/groupId'
+    put:
+      tags: [Grupos]
+      summary: Aceptar mi invitación
+      description: Si ya estabas adentro, no cambia nada.
+      responses:
+        '204': { description: "Estás en el grupo." }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: "No te invitaron a ese grupo, o la invitación se retiró." }
+
+    delete:
+      tags: [Grupos]
+      summary: Rechazar mi invitación, o salir del grupo
+      description: |
+        Si eras la última persona, el grupo se elimina. Si eres su único
+        administrador y queda más gente, da 422: hay que nombrar a otro antes.
+
+        Lo que tenías reservado y ya no puedas ver se suelta en el barrido de
+        cada hora, como al dejar de seguir a alguien.
+      responses:
+        '204': { description: "Ya no estás, o la invitación se borró." }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: "No estabas en ese grupo." }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /groups/{group}/members:
+    post:
+      tags: [Grupos]
+      summary: Invitar a alguien
+      description: |
+        Solo administradores. Se puede invitar a cualquiera por su usuario, lo
+        sigas o no: queda `pendiente` hasta que acepte, y se le avisa. Invitar a
+        quien ya está, o ya fue invitado, devuelve lo que había sin avisar otra vez.
+      parameters:
+        - $ref: '#/components/parameters/groupId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username]
+              properties:
+                username: { type: string, description: "Sin el `@`.", examples: ["bruno"] }
+      responses:
+        '201':
+          description: La invitación, o lo que ya había.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/GroupMember' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: Nadie usa ese usuario.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+
+  /groups/{group}/members/{user}:
+    parameters:
+      - $ref: '#/components/parameters/groupId'
+      - $ref: '#/components/parameters/username'
+    patch:
+      tags: [Grupos]
+      summary: Nombrar administrador a alguien, o quitárselo
+      description: |
+        Solo administradores, y todos pueden lo mismo: quien creó el grupo no
+        tiene más permisos que los demás. Da 422 si la persona todavía no acepta
+        la invitación, o si el grupo quedaría sin administrador.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_admin]
+              properties:
+                is_admin: { type: boolean }
+      responses:
+        '200':
+          description: Cómo quedó.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/GroupMember' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+    delete:
+      tags: [Grupos]
+      summary: Sacar a alguien, o retirar su invitación
+      description: |
+        Solo administradores. Al sacar a un integrante **cambia además el
+        enlace**: si no, volvería a entrar con el que ya conoce. No se le avisa.
+      responses:
+        '204': { description: "Ya no está." }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /group-links/{token}:
+    parameters:
+      - $ref: '#/components/parameters/groupToken'
+    get:
+      tags: [Grupos]
+      summary: De qué grupo es un enlace
+      description: |
+        Mirarlo no une a nadie: al entrar, el grupo pasa a ver tus listas
+        públicas, y eso se decide sabiendo de qué grupo se trata.
+      responses:
+        '200':
+          description: El grupo, sin su gente.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                      - $ref: '#/components/schemas/GroupSummary'
+                      - type: object
+                        properties:
+                          is_member: { type: boolean, description: "Si ya estás adentro." }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: "El enlace no existe o lo cambiaron." }
+
+    post:
+      tags: [Grupos]
+      summary: Unirse con el enlace
+      description: |
+        Entras sin que nadie lo apruebe. Si ya estabas no cambia nada, y si
+        tenías una invitación sin responder queda aceptada.
+      responses:
+        '200':
+          description: El grupo al que entraste.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:   { type: integer }
+                      name: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { description: "El enlace no existe o lo cambiaron." }
+
+  # ===========================================================================
   # Acceso a listas privadas
   # ===========================================================================
   /access:
@@ -2125,9 +2534,9 @@ paths:
       tags: [Notificaciones]
       summary: Mis avisos
       description: |
-        Los siete tipos de aviso, del más nuevo al más viejo, de 30 en 30.
+        Los ocho tipos de aviso, del más nuevo al más viejo, de 30 en 30.
 
-        **Ninguno de los siete avisa al dueño de una reserva**, y eso es
+        **Ninguno de los ocho avisa al dueño de una reserva**, y eso es
         deliberado. Tampoco se avisa de una revocación de acceso ni de un
         rechazo de seguimiento.
 

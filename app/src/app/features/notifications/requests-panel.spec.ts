@@ -47,6 +47,14 @@ describe('RequestsPanel', () => {
     backend.expectOne(`${environment.apiUrl}/follows`).flush({
       data: { pending_for_me: [], followers: [], following: [], my_pending: [] },
     });
+    backend.expectOne(`${environment.apiUrl}/groups`).flush({
+      data: {
+        groups: [],
+        invitations: [
+          { group: { id: 4, name: 'Familia', members_count: 3 }, invited_by: person('elena') },
+        ],
+      },
+    });
     backend.expectOne(`${environment.apiUrl}/access`).flush({
       data: {
         received: [
@@ -64,6 +72,8 @@ describe('RequestsPanel', () => {
     expect(text).toContain('@camila');
     expect(text).not.toContain('@bruno');
     expect(text).not.toContain('@sofi');
+    expect(text).toContain('Por responder · 1');
+    expect(text).toContain('«Familia»');
     backend.verify();
   });
 });
