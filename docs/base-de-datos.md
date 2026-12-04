@@ -1,0 +1,147 @@
+# Diagrama de la base de datos
+
+Las 12 tablas propias de la app, sacadas de la base el 4 de diciembre de 2026. Al agregar una
+migración que las cambie, hay que actualizar este archivo.
+
+No aparecen las tablas internas de Laravel (`jobs`, `cache`, `sessions`, `notifications`,
+`personal_access_tokens`…) ni las columnas `created_at`, `updated_at` y `remember_token`.
+
+Cómo leerlo: `||` es exactamente uno, `|o` es uno o ninguno y `o{` es cero o muchos. PK es la clave
+primaria, FK apunta a otra tabla y UK no se puede repetir.
+
+```mermaid
+erDiagram
+    users ||--o{ wishlists : "crea"
+    users ||--o{ gifts : "quiere"
+    products ||--o{ gifts : "es el producto de"
+    gifts ||--o{ gift_wishlist : "está en"
+    wishlists ||--o{ gift_wishlist : "contiene"
+    gifts ||--o{ reservations : "se reserva en"
+    users ||--o{ reservations : "reserva"
+    wishlists |o--o{ reservations : "desde donde se reservó"
+    wishlists ||--o{ wishlist_accesses : "se comparte por"
+    users ||--o{ wishlist_accesses : "pide o recibe"
+    users ||--o{ follows : "sigue"
+    users ||--o{ follows : "es seguido"
+    categories ||--o{ products : "agrupa"
+    users |o--o{ products : "escribe la ficha"
+    products ||--o{ product_likes : "recibe"
+    users ||--o{ product_likes : "da me gusta"
+    products ||--o{ product_tag : "lleva"
+    tags ||--o{ product_tag : "etiqueta"
+    users {
+        bigint id PK
+        varchar name
+        varchar username UK
+        boolean show_name
+        varchar avatar_path
+        boolean is_private
+        varchar email UK
+        timestamp email_verified_at
+        varchar password
+    }
+    follows {
+        bigint id PK
+        bigint follower_id FK
+        bigint followed_id FK
+        varchar status
+        timestamp responded_at
+    }
+    wishlists {
+        bigint id PK
+        bigint user_id FK
+        varchar name
+        varchar description
+        varchar visibility
+        varchar share_token UK
+        date event_date
+        timestamp deleted_at
+    }
+    wishlist_accesses {
+        bigint id PK
+        bigint wishlist_id FK
+        bigint user_id FK
+        varchar status
+        varchar source
+        varchar message
+        timestamp responded_at
+    }
+    gifts {
+        bigint id PK
+        bigint user_id FK
+        bigint product_id FK
+        varchar alias
+        varchar notes
+        varchar priority
+        timestamp received_at
+        timestamp deleted_at
+    }
+    gift_wishlist {
+        bigint wishlist_id PK, FK
+        bigint gift_id PK, FK
+        int position
+    }
+    reservations {
+        bigint id PK
+        bigint gift_id FK
+        bigint wishlist_id FK
+        bigint user_id FK
+        varchar status
+        timestamp expires_at
+        timestamp expiry_warned_at
+        timestamp released_at
+        varchar note
+        tinyint active_flag
+    }
+    products {
+        bigint id PK
+        bigint category_id FK
+        bigint created_by_user_id FK
+        varchar name
+        text description
+        varchar url
+        varchar image_url
+        varchar image_path
+        decimal reference_price
+        varchar currency
+        boolean is_public
+        timestamp deleted_at
+    }
+    product_likes {
+        bigint id PK
+        bigint product_id FK
+        bigint user_id FK
+    }
+    categories {
+        bigint id PK
+        varchar name UK
+        varchar slug UK
+        varchar description
+        varchar icon
+        boolean active
+    }
+    tags {
+        bigint id PK
+        varchar name UK
+        varchar slug UK
+        int products_count
+    }
+    product_tag {
+        bigint product_id PK, FK
+        bigint tag_id PK, FK
+    }
+```
+
+## Lo que el diagrama no muestra
+
+Combinaciones que la base no deja repetir:
+
+| Tabla | Columnas | Qué garantiza |
+|-------|----------|---------------|
+| `reservations` | `gift_id`, `active_flag` | una sola reserva activa por regalo; las terminadas quedan como historial |
+| `follows` | `follower_id`, `followed_id` | se sigue a alguien una sola vez |
+| `wishlist_accesses` | `wishlist_id`, `user_id` | un solo acceso por persona y lista |
+| `product_likes` | `product_id`, `user_id` | un «me gusta» por persona y producto |
+
+`gifts`, `wishlists` y `products` tienen `deleted_at`: al eliminarlos desde la app, la fila queda
+marcada y no se borra.
