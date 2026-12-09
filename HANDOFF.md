@@ -635,7 +635,8 @@ La aplicación funciona. Lo que sigue:
 
 1. **Decidir cómo se sirve la app en producción.** La web Blade ya se retiró;
    falta el servidor que entregue la app y mande todas sus rutas a su
-   `index.html`.
+   `index.html`. Todo lo que hay que configurar o revisar antes de publicar, y
+   la máquina que necesita, está en [docs/produccion.md](docs/produccion.md).
 2. **Achicar las fotos al subirlas: hecho.** `ShrinkStoredImage` reescribe la
    imagen sobre su propio archivo —avatares a 320 px de lado, fotos de regalo
    a 800— desde la cola, y el servicio `queue` del compose es el worker que la
