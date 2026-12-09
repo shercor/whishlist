@@ -329,8 +329,9 @@ Son tres recursos que se repiten y amarran la identidad:
   (`shared/request-item.ts`): foto, "Camila quiere ver «Lista»", una línea
   gris con qué pasa si aceptas, su mensaje como burbuja
   (`rounded-2xl rounded-ss-sm` gris) y debajo Rechazar (con contorno) y
-  Aceptar, Aprobar o Unirme (sólido), a medias en el teléfono. Lo ya respondido va
-  aparte, en filas con su chip de estado.
+  Aceptar, Aprobar o Unirme (sólido), a medias en el teléfono. La invitación a un
+  amigo secreto usa el mismo, con "No participo" y "Participar" (`rejectLabel`,
+  `acceptLabel`). Lo ya respondido va aparte, en filas con su chip de estado.
 - **Buscar gente** (Amigos): arriba van tus amigos, y buscar es el botón
   "Buscar amigos". Al tocarlo, la búsqueda toma el lugar de la pantalla, con su
   título, el campo ya enfocado y una ✕ para volver. No es una hoja: al abrir un
@@ -343,10 +344,24 @@ Son tres recursos que se repiten y amarran la identidad:
 - **Grupos** (Amigos, tercera pestaña): cada grupo es una fila con el ícono de
   personas en un recuadro ámbar (como el regalo de una lista, para no
   confundirlo con alguien), cuántos son y si lo administras. Adentro
-  (`/grupos/:id`) hay dos pestañas: Listas, con las tarjetas de Descubrir, e
-  Integrantes. Lo que solo puede quien administra (Invitar, Configurar, sacar a
-  alguien) no se le muestra al resto. Quién administra se elige en Configurar con un
-  `ion-toggle` por persona.
+  (`/grupos/:id`) hay tres pestañas: Listas, con las tarjetas de Descubrir,
+  Integrantes y Amigo secreto. Lo que solo puede quien administra (Invitar,
+  Configurar, sacar a alguien, organizar un amigo secreto) no se le muestra al
+  resto. Quién administra se elige en Configurar con un `ion-toggle` por persona.
+- **Amigo secreto** (pestaña del grupo, `secret-santas-panel.ts`): una fila por
+  cada uno, con el regalo en su recuadro ámbar y una línea de en qué estás. Lo
+  que espera tu respuesta ("Responde si participas") va en `--accent-text`, y la
+  pestaña lo cuenta en su globito. El detalle
+  (`/grupos/:id/amigo-secreto/:santa`) abre, después del sorteo, con una
+  tarjeta `.profile-hero` "Le regalas a": su foto grande, su nombre, "Ver su
+  lista" (sólido) y una línea con el ojo tachado que dice que es secreto. Antes
+  del sorteo, una tarjeta "¿Participas?" con las dos respuestas, o una línea con
+  el visto esmeralda si ya participas. Debajo, la lista que eliges para quien te
+  saque (un select `.control`, que se guarda al elegir), el sorteo para quien
+  administra (deshabilitado con menos de tres) y quiénes participan, sin decir
+  nunca a quién le tocó a cada uno. En Voy a regalar, arriba de las reservas,
+  una tarjeta "Amigo secreto" con una fila por persona que te tocó y la cuenta
+  regresiva, mientras no pase la fecha.
 - **Entrar por un enlace** (`/g/:token`, `group-link.page.ts`): una tarjeta
   `.profile-hero` con el nombre del grupo y qué pasa al unirse. No une a nadie
   hasta tocar Unirme.
@@ -400,7 +415,7 @@ Son tres recursos que se repiten y amarran la identidad:
     fila guarda su alto.
   - Para abrir una desde afuera (un aviso), la pantalla la recibe por la
     dirección: `/amigos?ver=te-siguen`, `/amigos?ver=grupos`, `/avisos?ver=solicitudes`,
-    `/regalos?ver=listas`.
+    `/regalos?ver=listas`, `/grupos/:id?ver=amigo-secreto`.
   - Nunca `.control` en una pestaña (le vuelve a poner caja) ni
     `ion-segment`: sus mayúsculas y su raya son de Android.
 - **Flecha de volver:** la muestra la barra superior en las pantallas de más

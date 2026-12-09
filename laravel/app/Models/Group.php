@@ -39,6 +39,11 @@ class Group extends Model
         return $this->belongsToMany(User::class, 'group_members');
     }
 
+    public function secretSantas(): HasMany
+    {
+        return $this->hasMany(SecretSanta::class);
+    }
+
     public function hasMember(User $user): bool
     {
         return $this->members()->accepted()->where('user_id', $user->id)->exists();

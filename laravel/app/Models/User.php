@@ -248,6 +248,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Sus amigos secretos y las invitaciones a participar que no ha respondido.
+     */
+    public function secretSantaParticipations(): HasMany
+    {
+        return $this->hasMany(SecretSantaParticipant::class);
+    }
+
+    /**
      * Un perfil público acepta al instante; uno privado deja pendiente.
      */
     public function followsAreAutoAccepted(): bool
@@ -256,8 +264,8 @@ class User extends Authenticatable
     }
 
     /**
-     * Cuántas cosas esperan mi respuesta: seguimientos, accesos a listas e
-     * invitaciones a grupos.
+     * Cuántas cosas esperan mi respuesta: seguimientos, accesos a listas,
+     * invitaciones a grupos y amigos secretos en que no he dicho si participo.
      *
      * La app lo muestra en todas las pantallas. Sin este número, una solicitud
      * pendiente solo se descubre entrando a la pantalla a propósito, que es
@@ -270,7 +278,8 @@ class User extends Authenticatable
                 ->whereIn('wishlist_id', $this->wishlists()->select('id'))
                 ->pending()
                 ->count()
-            + $this->groupMemberships()->pending()->count();
+            + $this->groupMemberships()->pending()->count()
+            + $this->secretSantaParticipations()->pending()->count();
     }
 
     /**

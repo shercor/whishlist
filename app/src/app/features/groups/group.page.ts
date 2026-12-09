@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import {
@@ -24,8 +24,9 @@ import {
   personRemoveOutline,
   settingsOutline,
 } from 'ionicons/icons';
-import { Group, GroupMember, Page, Wishlist } from '../../core/api/models';
+import { Group, GroupMember, Page, SecretSanta, Wishlist } from '../../core/api/models';
 import { GroupsService } from '../../core/api/groups.service';
+import { SecretSantasService } from '../../core/api/secret-santas.service';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
@@ -35,18 +36,21 @@ import { Notify } from '../../shared/notify';
 import { PersonRow } from '../../shared/person-row';
 import { Segmented, SegmentedOption } from '../../shared/segmented';
 import { WishlistCard } from '../../shared/wishlist-card';
+import { SecretSantasPanel } from '../secret-santa/secret-santas-panel';
 
-type Tab = 'listas' | 'integrantes';
+type Tab = 'listas' | 'integrantes' | 'amigo-secreto';
 
 /**
- * Un grupo, en dos pestañas: las listas públicas de los demás, que es a lo que se entra, y quiénes
- * son. Quien administra además invita, saca gente y llega a la configuración.
+ * Un grupo, en tres pestañas: las listas públicas de los demás, que es a lo que se entra, quiénes
+ * son y sus amigos secretos. Quien administra además invita, saca gente, organiza amigos secretos
+ * y llega a la configuración.
  */
 @Component({
   selector: 'app-group',
   imports: [
     RouterLink,
     PersonRow,
+    SecretSantasPanel,
     Segmented,
     WishlistCard,
     IonButton,
@@ -63,15 +67,19 @@ type Tab = 'listas' | 'integrantes';
 export class GroupPage implements ViewWillEnter {
   private readonly api = inject(GroupsService);
   private readonly wishlistsApi = inject(WishlistsService);
+  private readonly santasApi = inject(SecretSantasService);
   private readonly auth = inject(AuthService);
   private readonly nav = inject(NavController);
   private readonly notify = inject(Notify);
 
   /** El :id de la ruta. */
   readonly id = input.required<string>();
+  /** ?ver=amigo-secreto abre esa pestaña (al volver de un amigo secreto); si no, Listas. */
+  readonly ver = input<string>();
 
   protected readonly group = signal<Group | null>(null);
   protected readonly wishlists = signal<Wishlist[]>([]);
+  protected readonly santas = signal<SecretSanta[]>([]);
   private readonly wishlistsTotal = signal(0);
   private readonly page = signal(0);
   private readonly lastPage = signal(1);
@@ -89,10 +97,19 @@ export class GroupPage implements ViewWillEnter {
       this.members().filter((member) => member.is_admin).length === 1,
   );
 
-  protected readonly tab = signal<Tab>('listas');
+  protected readonly tab = linkedSignal<Tab>(() =>
+    this.ver() === 'amigo-secreto' ? 'amigo-secreto' : 'listas',
+  );
   protected readonly tabs = computed<SegmentedOption<Tab>[]>(() => [
     { id: 'listas', title: `Listas · ${this.wishlistsTotal()}` },
     { id: 'integrantes', title: `Integrantes · ${this.members().length}` },
+    {
+      id: 'amigo-secreto',
+      title: 'Amigo secreto',
+      // Los que esperan que diga si participo.
+      count: this.santas().filter((s) => s.status === 'abierto' && s.me?.status === 'pendiente')
+        .length,
+    },
   ]);
 
   protected readonly loading = signal(true);
@@ -199,11 +216,13 @@ export class GroupPage implements ViewWillEnter {
     this.error.set(null);
     const id = Number(this.id());
     try {
-      const [group, wishlists] = await Promise.all([
+      const [group, wishlists, santas] = await Promise.all([
         this.api.show(id),
         this.wishlistsApi.ofGroup(id),
+        this.santasApi.ofGroup(id),
       ]);
       this.group.set(group);
+      this.santas.set(santas);
       this.setPage(wishlists);
     } catch (error) {
       const gone = error instanceof HttpErrorResponse && [403, 404].includes(error.status);

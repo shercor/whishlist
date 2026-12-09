@@ -114,6 +114,14 @@
         </ion-infinite-scroll>
       </div>
 
+      <div [hidden]="tab() !== 'amigo-secreto'">
+        <app-secret-santas-panel
+          [santas]="santas()"
+          [groupId]="group.id"
+          [isAdmin]="group.is_admin"
+        />
+      </div>
+
       <div [hidden]="tab() !== 'integrantes'">
         <div role="list" aria-label="Integrantes" class="card mb-6 overflow-hidden">
           @for (member of members(); track member.user.username) {

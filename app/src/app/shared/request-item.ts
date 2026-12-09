@@ -54,7 +54,7 @@ import { Avatar } from './avatar';
         [disabled]="busy()"
         (click)="reject.emit()"
       >
-        Rechazar
+        {{ rejectLabel() }}
       </ion-button>
       <ion-button
         class="pressable m-0 flex-1 md:flex-none"
@@ -79,6 +79,7 @@ export class RequestItem {
   /** Lo que escribió al pedir, si escribió algo. */
   readonly message = input<string | null>(null);
   readonly acceptLabel = input('Aceptar');
+  readonly rejectLabel = input('Rechazar');
   readonly busy = input(false);
 
   readonly accept = output<void>();

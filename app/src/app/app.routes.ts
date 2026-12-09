@@ -116,6 +116,24 @@ export const routes: Routes = [
       import('./features/groups/group-invite.page').then((m) => m.GroupInvitePage),
   },
   {
+    path: 'grupos/:id/amigo-secreto/nuevo',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/secret-santa/secret-santa-form.page').then((m) => m.SecretSantaFormPage),
+  },
+  {
+    path: 'grupos/:id/amigo-secreto/:santa',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/secret-santa/secret-santa.page').then((m) => m.SecretSantaPage),
+  },
+  {
+    path: 'grupos/:id/amigo-secreto/:santa/editar',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/secret-santa/secret-santa-form.page').then((m) => m.SecretSantaFormPage),
+  },
+  {
     // El enlace para unirse a un grupo. Sin sesión, el guard lo recuerda para después de entrar.
     path: 'g/:token',
     canActivate: [authGuard],

@@ -20,3 +20,6 @@ Schedule::command('reservations:release-unreachable')->hourly();
 // llegar a las 3 de la madrugada solo conseguiría que se leyera más tarde.
 // Va antes que la liberación del día para no avisar de algo ya soltado.
 Schedule::command('reservations:warn-expiring')->dailyAt('10:00');
+
+// A la misma hora que el aviso de reservas por vencer, y por la misma razón.
+Schedule::command('secret-santas:remind')->dailyAt('10:00');

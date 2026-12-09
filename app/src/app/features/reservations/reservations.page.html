@@ -21,6 +21,47 @@
       </div>
     }
 
+    <!--
+      A quién te tocó en un amigo secreto, arriba: no es una reserva, pero también es alguien a
+      quien le vas a regalar, y tiene fecha. Cada fila abre el amigo secreto, con su lista.
+
+        (foto) Le regalas a Bruno                ›
+               Navidad en familia · Faltan 15 días
+    -->
+    @if (!loading() && santas().length > 0) {
+      <section class="enter-up mb-9" aria-labelledby="amigo-secreto">
+        <h2 class="section-title" id="amigo-secreto">Amigo secreto</h2>
+        <nav aria-label="Amigos secretos" class="card overflow-hidden md:max-w-lg">
+          @for (santa of santas(); track santa.id) {
+            @if (santa.me?.gives_to; as givesTo) {
+              <a
+                class="tappable-row flex items-center gap-3 border-b border-neutral-100 px-4 py-3 text-inherit no-underline last:border-b-0 md:px-5 dark:border-white/5"
+                [routerLink]="['/grupos', santa.group.id, 'amigo-secreto', santa.id]"
+              >
+                <app-avatar [user]="givesTo.user" class="size-10 shrink-0 text-sm" />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate font-medium"
+                    >Le regalas a {{ givesTo.user.display_name }}</span
+                  >
+                  <span class="block truncate text-sm text-neutral-500 dark:text-neutral-400">
+                    {{ santa.name }}
+                    @if (santa.exchange_date; as date) {
+                      · {{ eventCountdown(date).text }}
+                    }
+                  </span>
+                </span>
+                <ion-icon
+                  name="chevron-forward"
+                  aria-hidden="true"
+                  class="shrink-0 text-neutral-400"
+                />
+              </a>
+            }
+          }
+        </nav>
+      </section>
+    }
+
     @if (loading()) {
       <!-- La forma de lo que viene: el resumen, una persona y sus regalos. -->
       <div role="status" aria-label="Cargando tus reservas">

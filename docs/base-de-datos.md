@@ -1,6 +1,7 @@
 # Diagrama de la base de datos
 
-Las 14 tablas propias de la app, sacadas de la base el 4 de diciembre de 2026. Al agregar una
+Las 16 tablas propias de la app, sacadas de la base el 4 de diciembre de 2026 y, las dos del amigo
+secreto, de su migración el 9 de diciembre. Al agregar una
 migración que las cambie, hay que actualizar este archivo.
 
 No aparecen las tablas internas de Laravel (`jobs`, `cache`, `sessions`, `notifications`,
@@ -26,6 +27,12 @@ erDiagram
     groups ||--o{ group_members : "reúne"
     users ||--o{ group_members : "integra"
     users |o--o{ group_members : "invita"
+    groups ||--o{ secret_santas : "organiza"
+    users |o--o{ secret_santas : "lo crea"
+    secret_santas ||--o{ secret_santa_participants : "sortea entre"
+    users ||--o{ secret_santa_participants : "participa"
+    wishlists |o--o{ secret_santa_participants : "se elige para"
+    secret_santa_participants |o--o| secret_santa_participants : "le regala a"
     categories ||--o{ products : "agrupa"
     users |o--o{ products : "escribe la ficha"
     products ||--o{ product_likes : "recibe"
@@ -62,6 +69,25 @@ erDiagram
         bigint invited_by_id FK
         varchar status
         boolean is_admin
+        timestamp responded_at
+    }
+    secret_santas {
+        bigint id PK
+        bigint group_id FK
+        bigint created_by_id FK
+        varchar name
+        int budget
+        date exchange_date
+        timestamp drawn_at
+        timestamp reminded_at
+    }
+    secret_santa_participants {
+        bigint id PK
+        bigint secret_santa_id FK
+        bigint user_id FK
+        varchar status
+        bigint wishlist_id FK
+        bigint gives_to_id FK, UK
         timestamp responded_at
     }
     wishlists {
@@ -158,6 +184,8 @@ Combinaciones que la base no deja repetir:
 | `reservations` | `gift_id`, `active_flag` | una sola reserva activa por regalo; las terminadas quedan como historial |
 | `follows` | `follower_id`, `followed_id` | se sigue a alguien una sola vez |
 | `group_members` | `group_id`, `user_id` | se está en un grupo una sola vez |
+| `secret_santa_participants` | `secret_santa_id`, `user_id` | se participa una sola vez en cada amigo secreto |
+| `secret_santa_participants` | `gives_to_id` | a cada participante le regala una sola persona |
 | `wishlist_accesses` | `wishlist_id`, `user_id` | un solo acceso por persona y lista |
 | `product_likes` | `product_id`, `user_id` | un «me gusta» por persona y producto |
 

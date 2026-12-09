@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\SecretSanta;
 use App\Models\User;
 use App\Models\Wishlist;
 
@@ -37,6 +38,12 @@ class AppPath
     public static function followers(): string
     {
         return '/amigos?ver=te-siguen';
+    }
+
+    /** Un amigo secreto, dentro de su grupo. */
+    public static function secretSanta(SecretSanta $santa): string
+    {
+        return "/grupos/{$santa->group_id}/amigo-secreto/{$santa->id}";
     }
 
     /** El perfil de alguien. */

@@ -21,6 +21,8 @@ use Illuminate\Validation\ValidationException;
  */
 class GroupService
 {
+    public function __construct(private readonly SecretSantaService $secretSantas) {}
+
     /**
      * Quien lo crea parte como su único administrador.
      */
@@ -103,7 +105,7 @@ class GroupService
      */
     public function leave(GroupMember $member): void
     {
-        DB::transaction(function () use ($member) {
+        $eliminado = DB::transaction(function () use ($member) {
             $group = $this->lock($member->group);
 
             if ($this->isLastAdmin($member)) {
@@ -113,11 +115,19 @@ class GroupService
 
                 $group->delete();
 
-                return;
+                return true;
             }
 
             $member->delete();
+
+            return false;
         });
+
+        // Fuera de la transacción del grupo: si no se pudo salir, sigue participando.
+        // Si el grupo se eliminó, sus amigos secretos se fueron con él.
+        if (! $eliminado && $member->isAccepted()) {
+            $this->secretSantas->leaveGroup($member->group, $member->user);
+        }
     }
 
     /**

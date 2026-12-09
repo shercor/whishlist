@@ -1,4 +1,4 @@
-import { GroupSummary, User } from '../core/api/models';
+import { GroupSummary, SecretSanta, User } from '../core/api/models';
 
 const eventDate = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric',
@@ -162,6 +162,22 @@ export function followRequestDetail(person: User): string {
 /** «1 integrante», «5 integrantes». */
 export function memberCount(count: number): string {
   return count === 1 ? '1 integrante' : `${count} integrantes`;
+}
+
+/** «Hasta $20.000»: el presupuesto de un amigo secreto. */
+export function budgetLabel(budget: number): string {
+  return `Hasta ${formatPrice(budget, 'CLP')}`;
+}
+
+/** La línea bajo «Ana te invita al amigo secreto «Navidad»»: de qué grupo, cuánto y cuándo. */
+export function secretSantaDetail(santa: SecretSanta): string {
+  return [
+    `En «${santa.group.name}»`,
+    santa.budget !== null ? budgetLabel(santa.budget) : null,
+    santa.exchange_date ? formatShortEventDate(santa.exchange_date) : null,
+  ]
+    .filter((part) => part !== null)
+    .join(' · ');
 }
 
 /** La línea bajo «Ana te invitó a «Familia»»: cuántos son y qué pasa si aceptas. */

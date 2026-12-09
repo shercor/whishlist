@@ -4,22 +4,25 @@ namespace App\Policies;
 
 use App\Enums\WishlistVisibility;
 use App\Models\Gift;
+use App\Models\SecretSantaParticipant;
 use App\Models\User;
 use App\Models\Wishlist;
 
 class WishlistPolicy
 {
     /**
-     * Quién puede abrir la lista. Tres caminos y ninguno más:
+     * Quién puede abrir la lista. Cuatro caminos y ninguno más:
      *
      * 1. Ser el dueño.
      * 2. Tener un acceso vivo anotado: entraste con el enlace secreto, te
      *    invitaron o lo pediste. El del enlace no exige seguir a nadie —es la
      *    puerta para la tía que no usa la app—; los otros dos se caen si dejas
      *    de seguir al dueño.
-     * 3. Que la lista sea pública *y* el perfil del dueño sea alcanzable.
+     * 3. Que te toque regalarle al dueño en un amigo secreto ya sorteado y él
+     *    haya elegido esta lista para quien le regala, aunque sea privada.
+     * 4. Que la lista sea pública *y* el perfil del dueño sea alcanzable.
      *
-     * El tercero no alcanza solo con que la lista sea pública: la de un perfil
+     * El cuarto no alcanza solo con que la lista sea pública: la de un perfil
      * privado la ven sus seguidores, quienes comparten un grupo con él y nadie
      * más. Si no fuera así, marcar el perfil como privado no serviría de nada.
      * Compartir un grupo no cuenta para el segundo: una lista privada sigue
@@ -35,6 +38,10 @@ class WishlistPolicy
         }
 
         if ($this->hasLiveAccess($user, $wishlist)) {
+            return true;
+        }
+
+        if (SecretSantaParticipant::showsWishlistTo($wishlist, $user)) {
             return true;
         }
 

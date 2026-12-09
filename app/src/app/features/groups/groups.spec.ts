@@ -98,6 +98,7 @@ describe('Grupos', () => {
     async function open(group: Group) {
       start(GroupPage, { id: '4' });
       request('GET', '/groups/4').flush({ data: group });
+      request('GET', '/groups/4/secret-santas').flush({ data: [] });
       request('GET', '/discover?group=4&page=1').flush({
         data: [
           {

@@ -12,7 +12,7 @@ export function noticeIcon(path: string | null): string {
   if (path === REQUESTS_PATH || path?.endsWith('/acceso')) {
     return 'mail-unread-outline';
   }
-  if (path?.startsWith('/amigos') || path?.startsWith('/u/')) {
+  if (path?.startsWith('/amigos') || path?.startsWith('/u/') || path?.startsWith('/grupos/')) {
     return 'people-outline';
   }
   if (path?.startsWith('/regalar/') || path?.startsWith('/listas/')) {

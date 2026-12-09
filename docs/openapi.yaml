@@ -91,6 +91,13 @@ tags:
       Quienes comparten un grupo ven sus listas públicas sin seguirse, también
       las de un perfil privado. Las listas privadas no cambian: se dan aparte, a
       quien te sigue.
+  - name: Amigo secreto
+    description: |
+      Se organiza dentro de un grupo. Quien administra el grupo lo crea y lo
+      sortea; a cada integrante se le pregunta si participa. Después del sorteo
+      cada uno sabe solo a quién le regala, y puede ver la lista que esa persona
+      eligió para el amigo secreto, aunque sea privada. Nadie más lo sabe,
+      tampoco quien lo organizó.
   - name: Acceso a listas
     description: Pedir, conceder y revocar el acceso a una lista privada.
   - name: Notificaciones
@@ -158,6 +165,13 @@ components:
       in: path
       required: true
       description: Id del grupo.
+      schema: { type: integer }
+
+    secretSantaId:
+      name: secret_santa
+      in: path
+      required: true
+      description: Id del amigo secreto.
       schema: { type: integer }
 
     groupToken:
@@ -690,12 +704,117 @@ components:
                 esta clave no viene.
               items: { $ref: '#/components/schemas/GroupMember' }
 
+    # --- amigo secreto ------------------------------------------------------
+
+    SecretSantaStatus:
+      type: string
+      description: |
+        `abierto` mientras se pregunta quién participa; `sorteado` desde el
+        sorteo, que no se deshace.
+      enum: [abierto, sorteado]
+
+    ParticipantStatus:
+      type: string
+      description: |
+        `pendiente`: se le preguntó y no ha respondido. Quienes siguen
+        `pendiente` al sortear quedan fuera.
+      enum: [pendiente, aceptado]
+
+    ListName:
+      type: object
+      description: De una lista, en el amigo secreto, solo se dice cuál es.
+      properties:
+        id:   { type: integer }
+        name: { type: string }
+
+    SecretSantaInput:
+      type: object
+      properties:
+        name: { type: string, maxLength: 60, examples: ["Navidad en familia"] }
+        budget:
+          type: [integer, "null"]
+          minimum: 0
+          maximum: 100000000
+          description: Tope de lo que se gasta, en pesos chilenos.
+        exchange_date:
+          type: [string, "null"]
+          format: date
+          description: |
+            El día del intercambio. Desde tres días antes, a las 10:00, se le
+            recuerda una sola vez a cada participante a quién le regala.
+
+    SecretSanta:
+      type: object
+      description: |
+        Un amigo secreto, visto por un integrante del grupo. A quién le toca a
+        quién solo sale en `me.gives_to`, y solo lo tuyo: `participants` nunca
+        lo dice, tampoco a quien lo organizó.
+      properties:
+        id:            { type: integer }
+        name:          { type: string, examples: ["Navidad en familia"] }
+        budget:        { type: [integer, "null"], description: "En pesos chilenos." }
+        exchange_date: { type: [string, "null"], format: date }
+        status:        { $ref: '#/components/schemas/SecretSantaStatus' }
+        group:
+          type: object
+          properties:
+            id:   { type: integer }
+            name: { type: string }
+        organizer:
+          description: Quien lo creó, o `null` si ya no tiene cuenta.
+          oneOf:
+            - $ref: '#/components/schemas/User'
+            - type: "null"
+        is_admin:
+          type: boolean
+          description: Si administras su grupo, y por eso lo configuras, lo sorteas y lo eliminas.
+        participants_count: { type: integer, description: "Cuántos participan." }
+        pending_count:      { type: integer, description: "Cuántos no han respondido. Después del sorteo, 0." }
+        participants:
+          type: array
+          description: |
+            Solo en el detalle, y en las respuestas de crear, cambiar y sortear.
+            Los que participan primero. No dice a quién le regala cada uno.
+          items:
+            type: object
+            properties:
+              status: { $ref: '#/components/schemas/ParticipantStatus' }
+              user:   { $ref: '#/components/schemas/User' }
+        me:
+          description: Lo tuyo, o `null` si no participas ni se te preguntó.
+          oneOf:
+            - type: "null"
+            - type: object
+              properties:
+                status: { $ref: '#/components/schemas/ParticipantStatus' }
+                wishlist:
+                  description: |
+                    La lista que elegiste para quien te regale. Sin lista, esa
+                    persona ve tus listas públicas.
+                  oneOf:
+                    - $ref: '#/components/schemas/ListName'
+                    - type: "null"
+                gives_to:
+                  description: |
+                    A quién le regalas, con la lista que eligió para ti. Solo
+                    después del sorteo; `null` si quien te tocó salió y no quedó
+                    nadie a quien pasarte.
+                  oneOf:
+                    - type: "null"
+                    - type: object
+                      properties:
+                        user: { $ref: '#/components/schemas/User' }
+                        wishlist:
+                          oneOf:
+                            - $ref: '#/components/schemas/ListName'
+                            - type: "null"
+
     # --- notificaciones ------------------------------------------------------
 
     Notification:
       type: object
       description: |
-        Un aviso dentro de la aplicación. Hay ocho tipos, y ninguno de ellos
+        Un aviso dentro de la aplicación. Hay doce tipos, y ninguno de ellos
         avisa al dueño de una reserva.
       properties:
         id:         { type: string, format: uuid }
@@ -812,7 +931,12 @@ paths:
                     type: object
                     properties:
                       unread_notifications: { type: integer }
-                      pending_requests: { type: integer }
+                      pending_requests:
+                        type: integer
+                        description: |
+                          Lo que espera tu respuesta: quienes quieren seguirte,
+                          las invitaciones a grupos y a amigos secretos, y los
+                          pedidos de acceso a tus listas.
         '401': { $ref: '#/components/responses/Unauthorized' }
 
     patch:
@@ -2527,6 +2651,246 @@ paths:
               schema: { $ref: '#/components/schemas/Message' }
 
   # ===========================================================================
+  # Amigo secreto
+  # ===========================================================================
+  /secret-santas:
+    get:
+      tags: [Amigo secreto]
+      summary: En los que participo o me preguntan si participo
+      description: |
+        De todos mis grupos, del más nuevo al más viejo. Sin paginar y sin
+        `participants`. La usan Voy a regalar (a quién te tocó) y Solicitudes
+        (los que esperan tu respuesta).
+      responses:
+        '200':
+          description: Los amigos secretos.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/SecretSanta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /groups/{group}/secret-santas:
+    parameters:
+      - $ref: '#/components/parameters/groupId'
+    get:
+      tags: [Amigo secreto]
+      summary: Los de un grupo
+      description: Solo integrantes. Del más nuevo al más viejo, sin `participants`.
+      responses:
+        '200':
+          description: Los amigos secretos del grupo.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/SecretSanta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    post:
+      tags: [Amigo secreto]
+      summary: Organizar uno
+      description: |
+        Solo quien administra el grupo. Participa de entrada; a los demás
+        integrantes se les pregunta si participan, con un aviso. Quien entra al
+        grupo después puede sumarse hasta el sorteo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/SecretSantaInput'
+                - required: [name]
+      responses:
+        '201':
+          description: Creado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/SecretSanta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /secret-santas/{secret_santa}:
+    parameters:
+      - $ref: '#/components/parameters/secretSantaId'
+    get:
+      tags: [Amigo secreto]
+      summary: Un amigo secreto, con quiénes participan
+      description: Solo integrantes del grupo.
+      responses:
+        '200':
+          description: El amigo secreto.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/SecretSanta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    patch:
+      tags: [Amigo secreto]
+      summary: Cambiar el nombre, el presupuesto o la fecha
+      description: |
+        Solo quien administra el grupo, también después del sorteo. Cada campo
+        es opcional: lo que no se manda no cambia.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SecretSantaInput' }
+      responses:
+        '200':
+          description: El amigo secreto con los cambios.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/SecretSanta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+    put:
+      tags: [Amigo secreto]
+      summary: Cambiar el nombre, el presupuesto o la fecha
+      description: |
+        Solo quien administra el grupo, también después del sorteo. Cada campo
+        es opcional: lo que no se manda no cambia. Hace lo mismo que `PATCH`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SecretSantaInput' }
+      responses:
+        '200':
+          description: El amigo secreto con los cambios.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/SecretSanta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+    delete:
+      tags: [Amigo secreto]
+      summary: Eliminarlo
+      description: |
+        Solo quien administra el grupo. Se elimina para todos. Si ya se sorteó,
+        cada uno deja de ver la lista que le eligieron, y lo que había reservado
+        en ella y ya no pueda ver se suelta en el barrido de cada hora.
+      responses:
+        '204': { description: "Eliminado." }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /secret-santas/{secret_santa}/draw:
+    parameters:
+      - $ref: '#/components/parameters/secretSantaId'
+    post:
+      tags: [Amigo secreto]
+      summary: Sortearlo
+      description: |
+        Solo quien administra el grupo, y una sola vez. Quienes no respondieron
+        quedan fuera. Hace falta que participen al menos tres: se arma una sola
+        ronda al azar, así nadie se saca a sí mismo ni quedan parejas que se
+        regalan entre ellas. A cada participante le llega un aviso, que no dice
+        a quién le tocó.
+      responses:
+        '200':
+          description: Sorteado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/SecretSanta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: Ya se sorteó, o participan menos de tres.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+
+  /secret-santas/{secret_santa}/participation:
+    parameters:
+      - $ref: '#/components/parameters/secretSantaId'
+    put:
+      tags: [Amigo secreto]
+      summary: Participar
+      description: |
+        Cualquier integrante del grupo, con invitación o sin ella, hasta el
+        sorteo. Si ya participabas, no cambia nada.
+      responses:
+        '204': { description: "Participas." }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: "Ya se sorteó, o no eres parte del grupo." }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+    patch:
+      tags: [Amigo secreto]
+      summary: Elegir la lista para quien me regale
+      description: |
+        Tiene que ser una lista tuya, y puede ser privada: quien te saque en el
+        sorteo la ve, y nadie más gana acceso. Con `null`, esa persona ve tus
+        listas públicas. Se puede cambiar también después del sorteo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [wishlist_id]
+              properties:
+                wishlist_id: { type: [integer, "null"] }
+      responses:
+        '204': { description: "Guardada." }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: "No participas ni te preguntaron." }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+    delete:
+      tags: [Amigo secreto]
+      summary: No participar, o salir
+      description: |
+        Antes del sorteo, rechaza la invitación o deja de participar, y te
+        puedes volver a sumar. Después, quien te regalaba pasa a regalarle a la
+        persona que te tocó a ti, con un aviso. Salir del grupo también te saca
+        de sus amigos secretos.
+      responses:
+        '204': { description: "Ya no participas." }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: "No participas ni te preguntaron." }
+
+  # ===========================================================================
   # Notificaciones
   # ===========================================================================
   /notifications:
@@ -2534,9 +2898,9 @@ paths:
       tags: [Notificaciones]
       summary: Mis avisos
       description: |
-        Los ocho tipos de aviso, del más nuevo al más viejo, de 30 en 30.
+        Los doce tipos de aviso, del más nuevo al más viejo, de 30 en 30.
 
-        **Ninguno de los ocho avisa al dueño de una reserva**, y eso es
+        **Ninguno de los doce avisa al dueño de una reserva**, y eso es
         deliberado. Tampoco se avisa de una revocación de acceso ni de un
         rechazo de seguimiento.
 

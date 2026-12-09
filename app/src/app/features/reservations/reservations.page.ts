@@ -16,11 +16,12 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { alertCircleOutline, bagHandleOutline, chevronForward, timeOutline } from 'ionicons/icons';
-import { Gift, Reservation, User, Wishlist } from '../../core/api/models';
+import { Gift, Reservation, SecretSanta, User, Wishlist } from '../../core/api/models';
 import { ReservationsService } from '../../core/api/reservations.service';
+import { SecretSantasService } from '../../core/api/secret-santas.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Avatar } from '../../shared/avatar';
-import { formatDay, formatPrice, releaseCountdown } from '../../shared/format';
+import { eventCountdown, formatDay, formatPrice, releaseCountdown } from '../../shared/format';
 import { GiftCard } from '../../shared/gift-card';
 import { EventChip } from '../../shared/event-chip';
 import { GiftSheet } from '../wishlists/gift-sheet';
@@ -56,6 +57,10 @@ interface ReservationGroup {
 })
 export class ReservationsPage implements ViewWillEnter {
   private readonly api = inject(ReservationsService);
+  private readonly santasApi = inject(SecretSantasService);
+
+  /** Los amigos secretos ya sorteados en que me tocó alguien, mientras no pase la fecha. */
+  protected readonly santas = signal<SecretSanta[]>([]);
 
   protected readonly reservations = signal<Reservation[]>([]);
   protected readonly loading = signal(true);
@@ -76,6 +81,7 @@ export class ReservationsPage implements ViewWillEnter {
   protected readonly skeletonRows = ['70%', '55%'];
   protected readonly formatDay = formatDay;
   protected readonly releaseCountdown = releaseCountdown;
+  protected readonly eventCountdown = eventCountdown;
 
   /**
    * Las reservas juntas por lista: así se ve de un vistazo qué le llevas a cada persona. Las
@@ -129,10 +135,11 @@ export class ReservationsPage implements ViewWillEnter {
 
   ionViewWillEnter(): void {
     void this.loadPage(1);
+    void this.loadSantas();
   }
 
   protected async refresh(event: RefresherCustomEvent): Promise<void> {
-    await this.loadPage(1);
+    await Promise.all([this.loadPage(1), this.loadSantas()]);
     await event.target.complete();
   }
 
@@ -167,6 +174,22 @@ export class ReservationsPage implements ViewWillEnter {
 
   protected staggerIndex(index: number): number {
     return Math.min(index, 10);
+  }
+
+  /** Si falla, la pantalla sigue con las reservas: el amigo secreto también está en su grupo. */
+  private async loadSantas(): Promise<void> {
+    try {
+      const santas = await this.santasApi.mine();
+      this.santas.set(
+        santas.filter(
+          (santa) =>
+            santa.me?.gives_to &&
+            (!santa.exchange_date || eventCountdown(santa.exchange_date).upcoming),
+        ),
+      );
+    } catch {
+      this.santas.set([]);
+    }
   }
 
   private async loadPage(page: number): Promise<void> {

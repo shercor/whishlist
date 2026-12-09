@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Models\Wishlist;
 use App\Models\WishlistAccess;
 use App\Services\GroupService;
+use App\Services\SecretSantaService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -26,7 +27,8 @@ class DemoSeeder extends Seeder
      * que hacen interesante el dominio: las dos visibilidades, una
      * solicitud de acceso en cada estado, un producto privado, un regalo ya
      * recibido, uno en dos listas, uno sin lista, uno que se reservó, se soltó
-     * y se volvió a reservar, y un grupo con alguien que no ha respondido.
+     * y se volvió a reservar, y un grupo con alguien que no ha respondido y un
+     * amigo secreto sin sortear.
      */
     public function run(): void
     {
@@ -147,6 +149,20 @@ class DemoSeeder extends Seeder
             $grupos->join($familia, $bruno);
             $grupos->join($familia, $camila);
             $grupos->invite($familia, $diego, $ana);
+        }
+
+        // --- Amigo secreto --------------------------------------------------
+
+        // En Familia Rojas y sin sortear: Ana lo organizó y Bruno ya participa.
+        // Camila no ha respondido; cuando acepte son tres y se puede sortear.
+        $familia = Group::where('name', 'Familia Rojas')->first();
+        if ($familia && ! $familia->secretSantas()->exists()) {
+            $santa = app(SecretSantaService::class)->create($familia, $ana, [
+                'name' => 'Navidad en familia',
+                'budget' => 20000,
+                'exchange_date' => now()->addDays(15)->toDateString(),
+            ]);
+            app(SecretSantaService::class)->join($santa, $bruno);
         }
 
         $this->report();

@@ -17,6 +17,8 @@ use App\Http\Controllers\Api\V1\ProductPublicationController;
 use App\Http\Controllers\Api\V1\ProfileController;
 use App\Http\Controllers\Api\V1\RegistrationController;
 use App\Http\Controllers\Api\V1\ReservationController;
+use App\Http\Controllers\Api\V1\SecretSantaController;
+use App\Http\Controllers\Api\V1\SecretSantaParticipationController;
 use App\Http\Controllers\Api\V1\TokenController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WishlistController;
@@ -138,6 +140,18 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // El enlace para unirse: GET dice de qué grupo es y POST entra.
         Route::get('group-links/{token}', [GroupLinkController::class, 'show'])->name('group-links.show');
         Route::post('group-links/{token}', [GroupLinkController::class, 'store'])->name('group-links.join');
+
+        // --- Amigo secreto -----------------------------------------------------
+        // Se organiza dentro de un grupo; a quién le toca a quién lo sabe solo quien regala.
+        Route::get('secret-santas', [SecretSantaController::class, 'mine'])->name('secret-santas.mine');
+        Route::get('groups/{group}/secret-santas', [SecretSantaController::class, 'index'])->name('secret-santas.index');
+        Route::post('groups/{group}/secret-santas', [SecretSantaController::class, 'store'])->name('secret-santas.store');
+        Route::apiResource('secret-santas', SecretSantaController::class)->except(['index', 'store'])->names('secret-santas');
+        Route::post('secret-santas/{secret_santa}/draw', [SecretSantaController::class, 'draw'])->name('secret-santas.draw');
+        // Lo mío: participar (PUT), elegir mi lista (PATCH) o salir (DELETE).
+        Route::put('secret-santas/{secret_santa}/participation', [SecretSantaParticipationController::class, 'update'])->name('secret-santas.participation.join');
+        Route::patch('secret-santas/{secret_santa}/participation', [SecretSantaParticipationController::class, 'chooseWishlist'])->name('secret-santas.participation.wishlist');
+        Route::delete('secret-santas/{secret_santa}/participation', [SecretSantaParticipationController::class, 'destroy'])->name('secret-santas.participation.destroy');
 
         // --- Acceso a listas privadas -----------------------------------------
         Route::get('access', [AccessRequestController::class, 'index'])->name('access.index');

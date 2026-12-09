@@ -214,6 +214,13 @@ Qué decidir para cada cosa al borrar a alguien:
 - [ ] **Las invitaciones a grupos que envió:** `invited_by_id` queda vacío, y hoy la pestaña Grupos de
       Amigos y la de Solicitudes esconden una invitación sin quien invitó (`groups-panel.ts` y
       `requests-panel.html`), aunque el globito la cuente. Hay que mostrarlas igual.
+- [ ] **Sus amigos secretos:** la base borra su participación sola (`cascadeOnDelete`), y con eso
+      quien le regalaba queda sin nadie, en vez de pasar a regalarle a quien le tocaba a él. Antes
+      de borrar la cuenta hay que sacarlo de cada uno con `SecretSantaService::leave`, como al salir
+      del grupo.
+- [ ] **Los amigos secretos que organizó:** quedan sin organizador (`created_by_id` admite vacío), y
+      Solicitudes esconde esa invitación por la misma razón que la de un grupo
+      (`requests-panel.html`). Hay que mostrarla igual.
 
 ### 2.5 Cuentas falsas creadas en masa
 

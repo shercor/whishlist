@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Enums\AccessRequestStatus;
 use App\Enums\GroupMemberStatus;
 use App\Enums\ItemPriority;
+use App\Enums\ParticipantStatus;
 use App\Enums\ReservationStatus;
 use App\Enums\WishlistVisibility;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,6 +29,7 @@ class EnumTest extends TestCase
             'reserva' => [ReservationStatus::class],
             'solicitud' => [AccessRequestStatus::class],
             'integrante' => [GroupMemberStatus::class],
+            'participante' => [ParticipantStatus::class],
         ];
     }
 

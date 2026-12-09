@@ -93,6 +93,52 @@ export interface GroupLinkPreview extends GroupSummary {
   is_member: boolean;
 }
 
+export type SecretSantaStatus = 'abierto' | 'sorteado';
+export type ParticipantStatus = 'pendiente' | 'aceptado';
+
+/** De una lista, en el amigo secreto, solo se dice cuál es. */
+export type ListName = Pick<Wishlist, 'id' | 'name'>;
+
+/** Lo mío en un amigo secreto. */
+export interface SecretSantaMe {
+  status: ParticipantStatus;
+  /** La que elegí para quien me regale. Sin lista, ve mis listas públicas. */
+  wishlist: ListName | null;
+  /** A quién le regalo, con la lista que eligió para mí. Solo después del sorteo. */
+  gives_to: { user: User; wishlist: ListName | null } | null;
+}
+
+/**
+ * Un amigo secreto de un grupo. A quién le toca a quién solo sale en `me.gives_to`, y solo lo mío:
+ * `participants` nunca lo dice, tampoco a quien lo organizó.
+ */
+export interface SecretSanta {
+  id: number;
+  name: string;
+  /** En pesos chilenos. */
+  budget: number | null;
+  exchange_date: string | null;
+  status: SecretSantaStatus;
+  group: Pick<Group, 'id' | 'name'>;
+  organizer: User | null;
+  /** Si administro su grupo: lo configuro, lo sorteo y lo elimino. */
+  is_admin: boolean;
+  /** Cuántos participan. */
+  participants_count: number;
+  /** Cuántos no han dicho si participan. Después del sorteo, siempre 0. */
+  pending_count: number;
+  /** Solo en el detalle. */
+  participants?: { status: ParticipantStatus; user: User }[];
+  /** Sin valor si no participo ni me preguntaron. */
+  me: SecretSantaMe | null;
+}
+
+export interface SecretSantaInput {
+  name: string;
+  budget: number | null;
+  exchange_date: string | null;
+}
+
 export type AccessStatus = 'pendiente' | 'aprobado' | 'rechazado' | 'revocado';
 export type AccessSource = 'invitacion' | 'solicitud' | 'enlace';
 

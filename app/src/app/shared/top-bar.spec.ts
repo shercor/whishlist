@@ -60,6 +60,10 @@ describe('TopBar', () => {
     [['/grupos/nuevo'], '/amigos?ver=grupos'],
     [['/grupos/4/editar'], '/grupos/4'],
     [['/grupos/4/invitar'], '/grupos/4'],
+    [['/grupos/4/amigo-secreto/nuevo'], '/grupos/4?ver=amigo-secreto'],
+    [['/amigos', '/grupos/4/amigo-secreto/9'], '/grupos/4?ver=amigo-secreto'],
+    [['/grupos/4/amigo-secreto/9/editar'], '/grupos/4/amigo-secreto/9'],
+    [['/reservas', '/grupos/4/amigo-secreto/9'], '/reservas'],
     [['/avisos', '/grupos/4'], '/avisos'],
   ])('pasando por %s vuelve a %s', async (urls, expected) => {
     expect(await backFrom(...urls)).toBe(expected);

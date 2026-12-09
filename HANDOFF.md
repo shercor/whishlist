@@ -161,6 +161,8 @@ Lo que trae la capa de aplicación:
 | `WishlistPolicy`               | los caminos para abrir una lista (ver «Quién ve la lista de quién») |
 | `Follow` + `FollowController`  | seguir gente; el perfil privado aprueba, el público acepta solo |
 | `Group` + `GroupService`       | grupos: quienes comparten uno ven sus listas públicas; invitar, entrar, salir y administrar |
+| `SecretSanta` + `SecretSantaService` | el amigo secreto de un grupo: quién participa, el sorteo en una sola ronda y a quién le toca regalar cuando alguien sale |
+| `RemindSecretSantas`           | comando programado cada día a las 10:00: recuerda el amigo secreto desde tres días antes, una vez |
 | `AccessSource`                 | por dónde entró cada quien, que es lo que decide cuánto dura su acceso |
 | `ReservationPolicy`            | la regla que la base no puede: el dueño jamás reserva en su propia lista |
 | `GiftPolicy`                   | solo el dueño edita, elimina o marca recibido su regalo |
@@ -208,15 +210,18 @@ las públicas de quienes están en tus grupos; debajo, las públicas del resto),
 seguir, pedir seguirlo o dejar de seguir (`/u/:username`), la lista de otra
 persona para reservar o soltar un regalo (`/regalar/:id`, la misma pantalla
 que `/listas/:id` con otra ruta para que el menú no marque «Mis regalos») y
-«Voy a regalar» (`/reservas`). Y las de la gente y los accesos: «Amigos»
+«Voy a regalar» (`/reservas`, con arriba a quién te tocó en un amigo secreto). Y las de la gente y los accesos: «Amigos»
 (`/amigos`, antes «Mi gente» en `/mi-gente`: a quién sigues y quién te sigue, y
 el botón «Buscar amigos», que se abre también con `/amigos?ver=buscar`), los
 grupos (la pestaña Grupos de Amigos, `/amigos?ver=grupos`; crear uno en
 `/grupos/nuevo`; sus listas y su gente en `/grupos/:id`; y, para quien
-administra, `/grupos/:id/invitar` y `/grupos/:id/editar`), el enlace para unirse
+administra, `/grupos/:id/invitar` y `/grupos/:id/editar`), su amigo secreto (la
+pestaña Amigo secreto del grupo, `/grupos/:id?ver=amigo-secreto`; cada uno en
+`/grupos/:id/amigo-secreto/:santa`, con a quién le regalas, y para quien
+administra, `.../amigo-secreto/nuevo` y `.../amigo-secreto/:santa/editar`), el enlace para unirse
 a uno (`/g/:token`), «Notificaciones» (`/avisos`, una sola pantalla con dos pestañas:
 Avisos, lo que pasó, y Solicitudes, quién quiere seguirte, quién te pidió una lista,
-quién te invitó a un grupo y lo que pediste tú; `/solicitudes` lleva a esa pestaña), «Quién
+quién te invitó a un grupo o a un amigo secreto y lo que pediste tú; `/solicitudes` lleva a esa pestaña), «Quién
 la ve» de una lista privada (`/listas/:id/acceso`: aprobar, quitar y dársela a
 un seguidor), la lista privada ajena que no puedes ver, con «Pedir acceso», y
 «Mi perfil» (`/perfil`: foto, usuario, nombre, mostrar el nombre y perfil
@@ -349,7 +354,7 @@ comportamiento porque alguien edite el modelo después.
 
 ### Quién ve la lista de quién
 
-Es la regla central del proyecto y tiene cuatro piezas que se combinan.
+Es la regla central del proyecto y tiene cinco piezas que se combinan.
 
 **0. La lista es pública o privada, y no hay tercer caso.** Existió un nivel
 intermedio `por_enlace` y se eliminó: desde que la privada también lleva
@@ -389,16 +394,37 @@ ninguna dirección.
   enlace** `/g/{token}`, que solo ven los administradores. Sacar a un integrante
   cambia el enlace, para que no vuelva a entrar con el que conocía.
 
+**5. El amigo secreto.** Se organiza dentro de un grupo: quien lo administra lo
+crea y lo sortea, y a cada integrante se le pregunta si participa. Cada
+participante puede elegir una lista suya, también privada, para quien le
+regale. Después del sorteo, **solo esa persona** puede abrir esa lista; nadie
+más gana nada. A quién le toca a quién sale solo en `me.gives_to` y solo para
+quien pregunta: ni la lista de participantes ni quien lo organizó lo saben.
+
+- **El sorteo es una sola ronda** (`SecretSantaService::draw`): se ordenan al
+  azar y cada uno le regala al siguiente. Con tres o más, nadie se saca a sí
+  mismo ni quedan dos que se regalan entre ellos. Quien no respondió queda fuera.
+- **Si alguien sale después del sorteo**, quien le regalaba pasa a regalarle a
+  la persona que le tocaba a él, con un aviso. Salir del grupo también saca de
+  sus amigos secretos.
+- **No hay parejas excluidas** (que dos personas no puedan tocarse): se dejó
+  para más adelante.
+- La lista elegida **no sale en el perfil ni en Descubrir** de quien regala: se
+  llega a ella desde el amigo secreto. Si el dueño la elimina, para el amigo
+  secreto pasa a no tener lista (el borrado es suave: la fila no se vacía, pero
+  la relación ya no la trae).
+
 La regla está en un solo lugar, `User::profileIsVisibleTo()`, y la usa
 `WishlistPolicy`.
 
-Los cuatro caminos para abrir una lista, y ninguno más:
+Los cinco caminos para abrir una lista, y ninguno más:
 
 | Camino | Requisito | Cuánto dura |
 |--------|-----------|-------------|
 | Ser el dueño | — | siempre |
 | El enlace secreto | conocer el enlace | hasta que el dueño lo quite a mano |
 | Invitación o solicitud aprobada | seguir al dueño **ahora** | se cae al dejar de seguir |
+| Te tocó en un amigo secreto | que ya se sorteó y el dueño eligió esa lista para quien le regala | hasta que se elimine, salga uno de los dos o el dueño elija otra |
 | Lista pública | perfil público, seguir al dueño o compartir un grupo | mientras siga siendo así |
 
 **Lo que hay que entender del tercero:** el acceso no se guarda como «tiene
@@ -440,6 +466,7 @@ Los tests que importan y qué vigilan:
 | `EnumTest`                         | ida y vuelta de `label()` ↔ caso del enum          |
 | `FollowAccessTest`                 | **quién ve la lista de quién**: perfil privado, seguidores, invitación, enlace, que dejar de seguir corte el acceso, y que el perfil liste exactamente lo que se puede abrir |
 | `Api/ApiGroupsTest`                | **los grupos**: que la invitación no abra nada hasta aceptarla, que lo privado siga pidiendo seguir, que salir corte el acceso, quién administra y el enlace |
+| `Api/ApiSecretSantaTest`           | **el amigo secreto**: que el sorteo no deje a nadie consigo mismo ni en parejas, que nadie vea a quién le tocó a otro, que la lista elegida se abra solo para quien regala, y qué pasa al salir |
 | `ReservationFlowTest`              | que el dueño no reserve en su lista, y que perder la carrera sea un 409 y no un 500 |
 | `ProductLikeTest`                  | que lo privado no se vote, y que el doble clic no sea un 500 |
 | `ShrinkStoredImageTest`            | que la foto subida se achique, conserve formato y ruta, y que subirla lo encole |
@@ -594,12 +621,17 @@ catálogo, admin) corren en cualquier entorno; los de demo solo en `local` y
 
 ## 5. Lo que sigue
 
-### Para retomar (4 de diciembre de 2026)
+### Para retomar (9 de diciembre de 2026)
 
-Lo último fueron los **grupos** (ver «Quién ve la lista de quién»). Traen una
-migración que solo agrega dos tablas (`groups` y `group_members`) y un aviso
-nuevo: en un equipo que ya tenía el proyecto, después del `git pull`, `make
-migrate` y `make queue-restart`.
+Lo último fue el **amigo secreto**, dentro de los grupos (ver «Quién ve la lista
+de quién», pieza 5). Trae una migración que solo agrega dos tablas
+(`secret_santas` y `secret_santa_participants`), cuatro avisos nuevos y un
+comando programado: en un equipo que ya tenía el proyecto, después del `git
+pull`, `make migrate` y `make queue-restart`. El `DemoSeeder` le agrega a
+«Familia Rojas» el amigo secreto «Navidad en familia», sin sortear.
+
+Antes, el 4 de diciembre, los **grupos**: otra migración con dos tablas
+(`groups` y `group_members`) y un aviso nuevo.
 
 Antes de eso, el 3 de diciembre:
 
@@ -645,7 +677,7 @@ La aplicación funciona. Lo que sigue:
    —ahorraría otro tanto, pero cambia la extensión y con ella la ruta ya
    guardada— ni guardar varios tamaños.
 3. **Notificaciones: hechas, dentro de la app.** Tabla
-   `notifications` y **ocho** avisos, todos encolados y procesados por el worker:
+   `notifications` y **doce** avisos, todos encolados y procesados por el worker:
 
    | Aviso | A quién | Cuándo |
    |-------|---------|--------|
@@ -655,6 +687,10 @@ La aplicación funciona. Lo que sigue:
    | `FollowReceived` | al seguido | alguien lo sigue o quiere seguirlo |
    | `FollowAccepted` | al seguidor | le aceptaron la solicitud |
    | `GroupInvited` | al invitado | un administrador lo invita a su grupo |
+   | `SecretSantaInvited` | a cada integrante del grupo | un administrador organiza un amigo secreto |
+   | `SecretSantaDrawn` | a cada participante | se sorteó; no dice a quién le tocó, eso se ve al abrirlo |
+   | `SecretSantaReassigned` | a quien regalaba a quien salió | ahora le regala a otra persona |
+   | `SecretSantaReminder` | a cada participante | faltan tres días o menos para el intercambio, una vez |
    | `ReservationExpiring` | a quien reservó | le quedan 3 días |
    | `ReservationReleased` | a quien reservó | perdió el acceso y su reserva se soltó |
 
@@ -853,9 +889,9 @@ está en `.gitignore` y lo crea `make storage`, que ya corre dentro de
 
 **Lo programado y lo encolado necesitan cada uno su contenedor.** El servicio
 `scheduler` corre `schedule:work`; sin él, `routes/console.php` queda escrito
-pero no se ejecuta nunca —hoy son tres comandos: liberar reservas vencidas y
+pero no se ejecuta nunca —hoy son cuatro comandos: liberar reservas vencidas y
 soltar las que quedaron fuera de alcance, cada hora, y avisar de las que están
-por vencer a las 10:00—. Ya pasó una vez con las reservas vencidas. El
+por vencer y recordar el amigo secreto, a las 10:00—. Ya pasó una vez con las reservas vencidas. El
 servicio `queue` corre `queue:work` y es lo mismo para los jobs: sin él se
 apilan en redis en silencio.
 

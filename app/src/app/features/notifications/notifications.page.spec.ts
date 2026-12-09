@@ -45,6 +45,7 @@ describe('NotificationsPage', () => {
       .expectOne(`${api}/follows`)
       .flush({ data: { pending_for_me: [], followers: [], following: [], my_pending: [] } });
     backend.expectOne(`${api}/groups`).flush({ data: { groups: [], invitations: [] } });
+    backend.expectOne(`${api}/secret-santas`).flush({ data: [] });
     backend.expectOne(`${api}/access`).flush({ data: { received: [], sent: [] } });
     await new Promise((resolve) => setTimeout(resolve));
     fixture.detectChanges();

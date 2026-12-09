@@ -60,16 +60,23 @@ export class TopBar {
 }
 
 /**
- * La pantalla que está por encima de una de más adentro: de editar una lista o un grupo, la lista o
- * el grupo; de una lista, un perfil o un grupo, la sección encendida (de una lista mía, la pestaña
- * Listas; de un grupo, la pestaña Grupos). Las secciones, Mi perfil y las de error no tienen.
+ * La pantalla que está por encima de una de más adentro: de editar una lista, un grupo o un amigo
+ * secreto, eso mismo; de un amigo secreto, la pestaña Amigo secreto de su grupo (o Voy a regalar,
+ * si se llegó de ahí); de una lista, un perfil o un grupo, la sección encendida (de una lista mía,
+ * la pestaña Listas; de un grupo, la pestaña Grupos). Las secciones, Mi perfil y las de error no
+ * tienen.
  */
 function parentOf(path: string, section = '/regalos'): string | undefined {
   const inner =
     /^(\/listas\/[^/]+)\/(editar|acceso|regalos\/nuevo)$/.exec(path) ??
-    /^(\/grupos\/[^/]+)\/(editar|invitar)$/.exec(path);
+    /^(\/grupos\/[^/]+)\/(editar|invitar)$/.exec(path) ??
+    /^(\/grupos\/[^/]+\/amigo-secreto\/[^/]+)\/editar$/.exec(path);
   if (inner) {
     return inner[1];
+  }
+  const santa = /^(\/grupos\/[^/]+)\/amigo-secreto\/[^/]+$/.exec(path);
+  if (santa) {
+    return section === '/reservas' ? section : `${santa[1]}?ver=amigo-secreto`;
   }
   if (section === '/regalos' && /^\/listas\/[^/]+$/.test(path)) {
     return MY_LISTS_PATH;
