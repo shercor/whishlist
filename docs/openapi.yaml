@@ -773,7 +773,8 @@ components:
         participants:
           type: array
           description: |
-            Solo en el detalle, y en las respuestas de crear, cambiar y sortear.
+            En el detalle, en la lista de un grupo y en las respuestas de crear,
+            cambiar y sortear; no en `GET /secret-santas`.
             Los que participan primero. No dice a quién le regala cada uno.
           items:
             type: object
@@ -2680,7 +2681,9 @@ paths:
     get:
       tags: [Amigo secreto]
       summary: Los de un grupo
-      description: Solo integrantes. Del más nuevo al más viejo, sin `participants`.
+      description: |
+        Solo integrantes. Del más nuevo al más viejo, con `participants`: la
+        tarjeta del grupo muestra sus fotos.
       responses:
         '200':
           description: Los amigos secretos del grupo.

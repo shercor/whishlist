@@ -119,43 +119,85 @@ describe('Amigo secreto', () => {
 
   describe('en el grupo', () => {
     async function open(santas: SecretSanta[], group: Partial<Group> = {}) {
-      start(GroupPage, { id: '4', ver: 'amigo-secreto' });
+      start(GroupPage, { id: '4' });
+      flushGroup(santas, group);
+      await settle();
+    }
+    function flushGroup(santas: SecretSanta[], group: Partial<Group> = {}) {
       request('GET', '/groups/4').flush({
         data: { id: 4, name: 'Familia', is_admin: true, members_count: 1, members: [], ...group },
       });
       request('GET', '/groups/4/secret-santas').flush({ data: santas });
       request('GET', '/discover?group=4&page=1').flush(page1([]));
-      await settle();
     }
+    const cards = () => [...page.querySelectorAll('app-secret-santa-card')];
 
-    it('?ver=amigo-secreto abre esa pestaña, y cuenta los que esperan mi respuesta', async () => {
-      await open([
-        navidad({
-          id: 2,
-          name: 'Año nuevo',
-          me: { status: 'pendiente', wishlist: null, gives_to: null },
-        }),
-        navidad(),
-      ]);
+    it('destaca arriba los que están en curso, con lo que toca hacer, y deja los pasados como enlaces', async () => {
+      const pending = navidad({
+        id: 2,
+        name: 'Año nuevo',
+        me: { status: 'pendiente', wishlist: null, gives_to: null },
+      });
+      const past = navidad({
+        id: 3,
+        name: 'Navidad 2025',
+        status: 'sorteado',
+        exchange_date: inDays(-300),
+      });
+      await open([pending, navidad(), past]);
 
-      const tab = page.querySelector('button[aria-pressed="true"]');
-      expect(tab?.textContent).toContain('Amigo secreto');
-      expect(tab?.querySelector('.segmented-count')?.textContent?.trim()).toBe('1');
+      expect(cards().length).toBe(2);
+      expect(cards()[0].textContent).toContain('Año nuevo');
+      expect(cards()[0].textContent).toContain('3 participan · 1 sin responder');
+      // Las fotos de quienes participan, no de quienes no respondieron.
+      expect(cards()[0].querySelectorAll('app-avatar').length).toBe(3);
+      expect(cards()[1].textContent).toContain('Ir al sorteo');
+      expect(page.querySelector('a[href="/grupos/4/amigo-secreto/3"]')?.textContent).toContain(
+        '«Navidad 2025»',
+      );
+      expect(page.querySelector('a[href="/grupos/4/amigo-secreto/nuevo"]')?.textContent).toContain(
+        'Organizar otro',
+      );
 
-      const rows = [...page.querySelectorAll('app-secret-santas-panel a')];
-      expect(rows.map((row) => row.getAttribute('href'))).toEqual([
-        '/grupos/4/amigo-secreto/2',
-        '/grupos/4/amigo-secreto/1',
-        '/grupos/4/amigo-secreto/nuevo',
-      ]);
-      expect(rows[0].textContent).toContain('Responde si participas');
-      expect(rows[1].textContent).toContain('Participas · 3 en total');
+      [...cards()[0].querySelectorAll('ion-button')]
+        .find((one) => one.textContent?.trim() === 'Participar')!
+        .click();
+      request('PUT', '/secret-santas/2/participation').flush(null);
+      await settle();
+      flushGroup([pending, navidad(), past]);
+      await settle();
+      expect(toasts).toEqual(['Participas en «Año nuevo». Te avisamos cuando se sortee.']);
     });
 
-    it('sin ninguno, solo quien administra puede organizar uno', async () => {
+    it('después del sorteo invita a descubrir a quién le regalo, sin decirlo', async () => {
+      await open([
+        navidad({
+          status: 'sorteado',
+          me: {
+            status: 'aceptado',
+            wishlist: null,
+            gives_to: { user: person('camila'), wishlist: null },
+          },
+        }),
+      ]);
+      expect(cards()[0].textContent).toContain('Descubre a quién le regalas');
+      expect(cards()[0].textContent).not.toContain('camila');
+    });
+
+    it('sin ninguno en curso, solo quien administra ve la invitación a organizar uno', async () => {
+      await open([]);
+      expect(text()).toContain('Organiza un amigo secreto');
+      expect(
+        page.querySelector(
+          'a[href="/grupos/4/amigo-secreto/nuevo"], ion-button[href="/grupos/4/amigo-secreto/nuevo"]',
+        ),
+      ).not.toBeNull();
+    });
+
+    it('a quien no administra, sin ninguno en curso, no le muestra nada', async () => {
       await open([], { is_admin: false });
-      expect(text()).toContain('Lo organiza quien administra el grupo.');
-      expect(button('Organizar amigo secreto')).toBeUndefined();
+      expect(text()).not.toContain('amigo secreto');
+      expect(cards().length).toBe(0);
     });
   });
 
@@ -186,12 +228,26 @@ describe('Amigo secreto', () => {
         }),
       );
 
+      // Empieza tapado: el nombre no está en la página hasta tocar el regalo.
       const hero = page.querySelector('section[aria-labelledby="le-regalas"]')!;
+      expect(hero.querySelector('#le-regalas')?.textContent?.trim()).toBe('Tu amigo secreto');
+      expect(hero.textContent).not.toContain('@camila');
+      expect(text()).not.toContain('Para mi pieza');
+
+      hero.querySelector<HTMLElement>('.gift-reveal')!.click();
+      await settle();
       expect(hero.querySelector('#le-regalas')?.textContent?.trim()).toBe('Le regalas a');
       expect(hero.querySelector('h2')?.textContent?.trim()).toBe('@camila');
       expect(page.querySelector('ion-button[href="/regalar/9"]')?.textContent).toContain(
         'Ver su lista «Para mi pieza»',
       );
+      const current = page.querySelector('[aria-current="step"]');
+      expect(current?.textContent).toContain('Intercambio');
+
+      button('Ocultar')!.click();
+      await settle();
+      expect(hero.querySelector('h2')).toBeNull();
+      expect(hero.querySelector('.gift-reveal')).not.toBeNull();
       expect(button('Sortear')).toBeUndefined();
       expect(text()).toContain('Participan · 3');
     });
@@ -213,6 +269,8 @@ describe('Amigo secreto', () => {
 
     it('sortear avisa que quien no respondió queda fuera', async () => {
       await open(navidad());
+      // Falta que respondan: el paso de ahora es el primero.
+      expect(page.querySelector('[aria-current="step"]')?.textContent).toContain('1 sin responder');
       expect(text()).toContain('Sin responder · 1');
 
       confirmed = false;
@@ -283,7 +341,7 @@ describe('Amigo secreto', () => {
   });
 
   describe('en Voy a regalar', () => {
-    it('muestra a quién me tocó mientras no pase la fecha', async () => {
+    it('muestra el amigo secreto mientras no pase la fecha, sin decir a quién me tocó', async () => {
       const drawn = (id: number, date: string, username: string) =>
         navidad({
           id,
@@ -307,7 +365,8 @@ describe('Amigo secreto', () => {
       const rows = [...page.querySelectorAll('nav[aria-label="Amigos secretos"] a')];
       expect(rows.length).toBe(1);
       expect(rows[0].getAttribute('href')).toBe('/grupos/4/amigo-secreto/1');
-      expect(rows[0].textContent?.replace(/\s+/g, ' ')).toContain('Le regalas a @bruno');
+      expect(rows[0].textContent?.replace(/\s+/g, ' ')).toContain('Ya sabes a quién le regalas');
+      expect(rows[0].textContent).not.toContain('bruno');
       expect(rows[0].textContent).toContain('Faltan 15 días');
     });
   });

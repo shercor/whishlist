@@ -215,10 +215,11 @@ que `/listas/:id` con otra ruta para que el menú no marque «Mis regalos») y
 el botón «Buscar amigos», que se abre también con `/amigos?ver=buscar`), los
 grupos (la pestaña Grupos de Amigos, `/amigos?ver=grupos`; crear uno en
 `/grupos/nuevo`; sus listas y su gente en `/grupos/:id`; y, para quien
-administra, `/grupos/:id/invitar` y `/grupos/:id/editar`), su amigo secreto (la
-pestaña Amigo secreto del grupo, `/grupos/:id?ver=amigo-secreto`; cada uno en
-`/grupos/:id/amigo-secreto/:santa`, con a quién le regalas, y para quien
-administra, `.../amigo-secreto/nuevo` y `.../amigo-secreto/:santa/editar`), el enlace para unirse
+administra, `/grupos/:id/invitar` y `/grupos/:id/editar`), su amigo secreto (una
+tarjeta destacada arriba de las pestañas del grupo; cada uno en
+`/grupos/:id/amigo-secreto/:santa`, con a quién le regalas tapado hasta tocar el
+regalo, y para quien administra, `.../amigo-secreto/nuevo` y
+`.../amigo-secreto/:santa/editar`), el enlace para unirse
 a uno (`/g/:token`), «Notificaciones» (`/avisos`, una sola pantalla con dos pestañas:
 Avisos, lo que pasó, y Solicitudes, quién quiere seguirte, quién te pidió una lista,
 quién te invitó a un grupo o a un amigo secreto y lo que pediste tú; `/solicitudes` lleva a esa pestaña), «Quién

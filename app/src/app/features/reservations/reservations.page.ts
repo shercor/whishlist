@@ -15,7 +15,13 @@ import {
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { alertCircleOutline, bagHandleOutline, chevronForward, timeOutline } from 'ionicons/icons';
+import {
+  alertCircleOutline,
+  bagHandleOutline,
+  chevronForward,
+  giftOutline,
+  timeOutline,
+} from 'ionicons/icons';
 import { Gift, Reservation, SecretSanta, User, Wishlist } from '../../core/api/models';
 import { ReservationsService } from '../../core/api/reservations.service';
 import { SecretSantasService } from '../../core/api/secret-santas.service';
@@ -129,6 +135,7 @@ export class ReservationsPage implements ViewWillEnter {
       alertCircleOutline,
       bagHandleOutline,
       chevronForward,
+      giftOutline,
       timeOutline,
     });
   }

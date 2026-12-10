@@ -108,6 +108,69 @@
   animation-timing-function: var(--ease-out);
 }
 
+/*
+ * Abrir el regalo del amigo secreto (secret-santa.page.html). Mientras está cerrado, cada tanto se
+ * sacude un poco, para que se note que se toca. Al tocarlo se sacude más, se infla y desaparece
+ * (animate.leave), y la persona aparece en su lugar con un salto, apenas después.
+ */
+@keyframes gift-nudge {
+  0%,
+  86%,
+  100% {
+    transform: rotate(0);
+  }
+  89% {
+    transform: rotate(-6deg);
+  }
+  92% {
+    transform: rotate(6deg);
+  }
+  95% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes gift-shake {
+  25% {
+    transform: rotate(-8deg) scale(1.04);
+  }
+  50% {
+    transform: rotate(8deg) scale(1.06);
+  }
+  75% {
+    transform: rotate(-4deg) scale(1.08);
+  }
+}
+
+@keyframes gift-open {
+  0% {
+    transform: scale(1) rotate(0);
+  }
+  15% {
+    transform: scale(1.05) rotate(-9deg);
+  }
+  30% {
+    transform: scale(1.08) rotate(9deg);
+  }
+  45% {
+    transform: scale(1.1) rotate(-5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.7) rotate(0);
+    opacity: 0;
+  }
+}
+
+.gift-reveal-open {
+  animation: gift-open 0.7s var(--ease-out) both;
+  pointer-events: none;
+}
+
+.gift-reveal-person {
+  animation: pop 0.55s var(--ease-spring) 0.45s both;
+}
+
 /* Quien pidió menos movimiento en el sistema no ve animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,

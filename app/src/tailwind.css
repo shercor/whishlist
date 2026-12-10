@@ -1212,6 +1212,143 @@ ion-popover.user-menu::part(content) {
 }
 
 /*
+ * El amigo secreto en curso, arriba de la pantalla de un grupo (secret-santa-card.ts): es lo más
+ * esperado del grupo en esos días, así que se destaca con el borde ámbar tenue de lo de tu gente en
+ * Descubrir y un resplandor que nace del regalo, arriba a la izquierda. Toda la tarjeta abre el
+ * detalle: el enlace del nombre la cubre con su ::after, y el botón va encima (z-10).
+ */
+.santa-card {
+  --tw-ring-color: color-mix(in srgb, var(--gift-amber) 35%, transparent);
+  background-image: radial-gradient(
+    90% 80% at 0% 0%,
+    color-mix(in srgb, var(--gift-amber) 12%, transparent),
+    transparent 70%
+  );
+  transition: transform 0.2s var(--ease-out);
+}
+
+:where(.ion-palette-dark) .santa-card {
+  background-image: radial-gradient(
+    90% 80% at 0% 0%,
+    color-mix(in srgb, var(--gift-amber) 16%, transparent),
+    transparent 70%
+  );
+}
+
+.santa-card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.santa-card-link:focus-visible {
+  outline: none;
+}
+
+.santa-card:has(.santa-card-link:focus-visible) {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .santa-card:has(.santa-card-link:hover) {
+    transform: translateY(-2px);
+    --tw-ring-color: color-mix(in srgb, var(--gift-amber) 50%, transparent);
+  }
+}
+
+/*
+ * En qué va un amigo secreto (secret-santa-steps.ts): tres pasos unidos por una línea. Hecho en
+ * esmeralda, con un visto (como «Recibido»); el de ahora en ámbar, con un halo; lo que falta en gris.
+ * La línea que llega a un paso va de su centro al del anterior y queda detrás de los círculos, que
+ * son opacos para taparla. Se tiñe hasta el paso de ahora.
+ */
+.steps {
+  @apply m-0 flex list-none p-0;
+}
+
+.step {
+  @apply relative flex min-w-0 flex-1 flex-col items-center gap-1 px-1 text-center;
+}
+
+.step + .step::before {
+  content: '';
+  position: absolute;
+  top: 0.875rem;
+  right: 50%;
+  width: 100%;
+  height: 2px;
+  margin-top: -1px;
+  @apply bg-neutral-200 dark:bg-white/10;
+}
+
+.step:is([data-state='hecho'], [data-state='ahora'])
+  + .step:is([data-state='hecho'], [data-state='ahora'])::before {
+  @apply bg-emerald-500/60;
+}
+
+.step-dot {
+  @apply relative z-1 flex size-7 items-center justify-center rounded-full bg-white text-xs font-semibold text-neutral-500 ring-1 ring-neutral-300 dark:bg-neutral-900 dark:text-neutral-400 dark:ring-white/15;
+}
+
+.step[data-state='hecho'] .step-dot {
+  @apply bg-emerald-500 text-sm text-white ring-0 dark:bg-emerald-500;
+}
+
+.step[data-state='ahora'] .step-dot {
+  @apply ring-0;
+  background: var(--ion-color-primary);
+  color: var(--ion-color-primary-contrast);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--gift-amber) 22%, transparent);
+}
+
+.step-title {
+  @apply mt-1 truncate text-sm font-medium text-neutral-700 dark:text-neutral-200;
+  max-width: 100%;
+}
+
+.step[data-state='ahora'] .step-title {
+  @apply font-semibold;
+  color: var(--accent-text);
+}
+
+.step-detail {
+  @apply truncate text-xs text-neutral-500 dark:text-neutral-400;
+  max-width: 100%;
+}
+
+/*
+ * El regalo tapado del detalle de un amigo secreto (secret-santa.page.html): un botón sin aspecto de
+ * botón, que es el regalo entero. Al pasar el mouse el regalo se inclina, como invitando a abrirlo.
+ * Las animaciones de abrirlo están en animations.css.
+ */
+.gift-reveal {
+  background: none;
+  border: 0;
+  padding: 0.5rem;
+  border-radius: 1.5rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gift-reveal:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 4px;
+}
+
+.gift-reveal-box {
+  box-shadow: 0 10px 30px -10px color-mix(in srgb, var(--gift-amber) 55%, transparent);
+  animation: gift-nudge 4s ease-in-out 1s infinite;
+}
+
+@media (hover: hover) {
+  .gift-reveal:hover .gift-reveal-box {
+    animation: gift-shake 0.5s ease-in-out;
+  }
+}
+
+/*
  * Cambiar la foto en Mi perfil: un botón redondo con una cámara, pegado abajo a la derecha de la
  * foto, como en las apps de mensajería. Es un <label> con el <input type="file"> adentro (sr-only),
  * así que lo enfoca el teclado. 40 px, el alto de los controles, para tocarlo cómodo.

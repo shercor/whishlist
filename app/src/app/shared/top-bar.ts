@@ -76,7 +76,7 @@ function parentOf(path: string, section = '/regalos'): string | undefined {
   }
   const santa = /^(\/grupos\/[^/]+)\/amigo-secreto\/[^/]+$/.exec(path);
   if (santa) {
-    return section === '/reservas' ? section : `${santa[1]}?ver=amigo-secreto`;
+    return section === '/reservas' ? section : santa[1];
   }
   if (section === '/regalos' && /^\/listas\/[^/]+$/.test(path)) {
     return MY_LISTS_PATH;

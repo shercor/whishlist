@@ -8,6 +8,7 @@ use App\Models\Group;
 use App\Models\SecretSanta;
 use App\Models\User;
 use App\Services\SecretSantaService;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -40,7 +41,8 @@ class SecretSantaController extends Controller
     }
 
     /**
-     * Los de un grupo, del más nuevo al más viejo.
+     * Los de un grupo, del más nuevo al más viejo, con quiénes participan: la tarjeta del grupo
+     * muestra sus fotos.
      */
     public function index(Group $group): AnonymousResourceCollection
     {
@@ -48,7 +50,7 @@ class SecretSantaController extends Controller
 
         return SecretSantaResource::collection(
             $group->secretSantas()
-                ->with(['group', 'createdBy'])
+                ->with(['group', 'createdBy', 'participants' => $this->participantsInOrder(...)])
                 ->withParticipantCounts()
                 ->latest()
                 ->get()
@@ -120,6 +122,16 @@ class SecretSantaController extends Controller
     }
 
     /**
+     * Los que participan primero, y por usuario.
+     */
+    private function participantsInOrder(HasMany $query): void
+    {
+        $query->with('user')
+            ->orderBy('status')
+            ->orderBy(User::select('username')->whereColumn('users.id', 'secret_santa_participants.user_id'));
+    }
+
+    /**
      * Con quiénes participan y quiénes no han respondido, los que participan primero.
      */
     private function respond(SecretSanta $santa, int $status = 200): JsonResponse
@@ -128,10 +140,7 @@ class SecretSantaController extends Controller
             ->with([
                 'group',
                 'createdBy',
-                'participants' => fn ($query) => $query
-                    ->with('user')
-                    ->orderBy('status')
-                    ->orderBy(User::select('username')->whereColumn('users.id', 'secret_santa_participants.user_id')),
+                'participants' => $this->participantsInOrder(...),
             ])
             ->withParticipantCounts()
             ->findOrFail($santa->id);

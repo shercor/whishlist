@@ -63,9 +63,19 @@
         }
       </div>
 
+      <app-secret-santas-section
+        class="enter-up mb-3"
+        style="--i: 1"
+        [santas]="santas()"
+        [groupId]="group.id"
+        [isAdmin]="group.is_admin"
+        [busy]="busy()"
+        (join)="joinSanta($event)"
+      />
+
       <app-segmented
         class="enter-up mb-4"
-        style="--i: 1"
+        style="--i: 2"
         label="El grupo"
         [options]="tabs()"
         [(selected)]="tab"
@@ -112,14 +122,6 @@
         >
           <ion-infinite-scroll-content />
         </ion-infinite-scroll>
-      </div>
-
-      <div [hidden]="tab() !== 'amigo-secreto'">
-        <app-secret-santas-panel
-          [santas]="santas()"
-          [groupId]="group.id"
-          [isAdmin]="group.is_admin"
-        />
       </div>
 
       <div [hidden]="tab() !== 'integrantes'">

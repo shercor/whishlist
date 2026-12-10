@@ -2,9 +2,10 @@ import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { IonButton, IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline, chevronForward, peopleOutline } from 'ionicons/icons';
-import { GroupInvitation, GroupLists } from '../../core/api/models';
-import { groupInvitationDetail, memberCount } from '../../shared/format';
+import { addOutline, chevronForward, giftOutline, peopleOutline } from 'ionicons/icons';
+import { GroupInvitation, GroupLists, SecretSanta } from '../../core/api/models';
+import { eventCountdown, groupInvitationDetail, memberCount } from '../../shared/format';
+import { isCurrent } from '../secret-santa/secret-santa-state';
 import { RequestItem } from '../../shared/request-item';
 
 /**
@@ -13,6 +14,10 @@ import { RequestItem } from '../../shared/request-item';
  *
  *   (👥) Familia Rojas                  ›
  *        5 integrantes · Lo administras
+ *        [🎁 Amigo secreto · Faltan 15 días]
+ *
+ * El chip sale mientras haya un amigo secreto en curso en que participo o me preguntan: así se
+ * nota desde afuera, sin entrar al grupo.
  */
 @Component({
   selector: 'app-groups-panel',
@@ -60,6 +65,14 @@ import { RequestItem } from '../../shared/request-item';
                 {{ memberCount(group.members_count)
                 }}{{ group.is_admin ? ' · Lo administras' : '' }}
               </span>
+              @if (santaOf(group.id); as santa) {
+                <span class="mt-1.5 block">
+                  <span class="event-chip event-chip-upcoming">
+                    <ion-icon name="gift-outline" aria-hidden="true" />
+                    Amigo secreto{{ countdownOf(santa) }}
+                  </span>
+                </span>
+              }
             </span>
             <ion-icon name="chevron-forward" aria-hidden="true" class="shrink-0 text-neutral-400" />
           </a>
@@ -88,6 +101,8 @@ import { RequestItem } from '../../shared/request-item';
 export class GroupsPanel {
   readonly lists = input.required<GroupLists>();
   readonly busy = input(false);
+  /** Los amigos secretos en que participo o me preguntan, para el chip de cada grupo. */
+  readonly santas = input<SecretSanta[]>([]);
 
   readonly accept = output<GroupInvitation>();
   readonly reject = output<GroupInvitation>();
@@ -96,6 +111,16 @@ export class GroupsPanel {
   protected readonly invitationDetail = groupInvitationDetail;
 
   constructor() {
-    addIcons({ addOutline, chevronForward, peopleOutline });
+    addIcons({ addOutline, chevronForward, giftOutline, peopleOutline });
+  }
+
+  protected santaOf(groupId: number): SecretSanta | undefined {
+    return this.santas().find((santa) => santa.group.id === groupId && isCurrent(santa));
+  }
+
+  /** « · Faltan 15 días», mientras falte. */
+  protected countdownOf(santa: SecretSanta): string {
+    const date = santa.exchange_date;
+    return date && eventCountdown(date).upcoming ? ` · ${eventCountdown(date).text}` : '';
   }
 }

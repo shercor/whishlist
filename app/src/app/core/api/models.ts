@@ -127,7 +127,7 @@ export interface SecretSanta {
   participants_count: number;
   /** Cuántos no han dicho si participan. Después del sorteo, siempre 0. */
   pending_count: number;
-  /** Solo en el detalle. */
+  /** En el detalle y en la lista de un grupo. */
   participants?: { status: ParticipantStatus; user: User }[];
   /** Sin valor si no participo ni me preguntaron. */
   me: SecretSantaMe | null;

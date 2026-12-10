@@ -343,25 +343,40 @@ Son tres recursos que se repiten y amarran la identidad:
   chip cambia en la fila y un aviso corto dice qué pasa ahora.
 - **Grupos** (Amigos, tercera pestaña): cada grupo es una fila con el ícono de
   personas en un recuadro ámbar (como el regalo de una lista, para no
-  confundirlo con alguien), cuántos son y si lo administras. Adentro
-  (`/grupos/:id`) hay tres pestañas: Listas, con las tarjetas de Descubrir,
-  Integrantes y Amigo secreto. Lo que solo puede quien administra (Invitar,
+  confundirlo con alguien), cuántos son y si lo administras; si hay un amigo
+  secreto en curso, un chip ámbar con el regalo debajo ("Amigo secreto · Faltan
+  15 días"). Adentro (`/grupos/:id`) hay dos pestañas: Listas, con las tarjetas
+  de Descubrir, e Integrantes. Lo que solo puede quien administra (Invitar,
   Configurar, sacar a alguien, organizar un amigo secreto) no se le muestra al
   resto. Quién administra se elige en Configurar con un `ion-toggle` por persona.
-- **Amigo secreto** (pestaña del grupo, `secret-santas-panel.ts`): una fila por
-  cada uno, con el regalo en su recuadro ámbar y una línea de en qué estás. Lo
-  que espera tu respuesta ("Responde si participas") va en `--accent-text`, y la
-  pestaña lo cuenta en su globito. El detalle
-  (`/grupos/:id/amigo-secreto/:santa`) abre, después del sorteo, con una
-  tarjeta `.profile-hero` "Le regalas a": su foto grande, su nombre, "Ver su
-  lista" (sólido) y una línea con el ojo tachado que dice que es secreto. Antes
-  del sorteo, una tarjeta "¿Participas?" con las dos respuestas, o una línea con
-  el visto esmeralda si ya participas. Debajo, la lista que eliges para quien te
-  saque (un select `.control`, que se guarda al elegir), el sorteo para quien
-  administra (deshabilitado con menos de tres) y quiénes participan, sin decir
-  nunca a quién le tocó a cada uno. En Voy a regalar, arriba de las reservas,
-  una tarjeta "Amigo secreto" con una fila por persona que te tocó y la cuenta
-  regresiva, mientras no pase la fecha.
+- **Amigo secreto: destacado, no en una pestaña.** Es lo más esperado del grupo
+  en esos días, y en una pestaña quedaba a cuatro toques y se leía como un
+  trámite (a Sebastián no le gustó). Va arriba de las pestañas del grupo
+  (`secret-santas-section.ts`):
+  - Cada uno en curso es una tarjeta `.santa-card` (`secret-santa-card.ts`), con
+    el borde ámbar tenue y el resplandor desde el regalo: "AMIGO SECRETO" chico en
+    ámbar, el nombre en `font-display`, la fecha y el presupuesto en chips, las
+    fotos de quienes participan encimadas y un solo botón sólido con lo que toca
+    hacer ahora (Participar, Ir al sorteo, Descubre a quién le regalas). Si no
+    hay nada que hacer, una línea con el visto esmeralda. Toda la tarjeta abre el
+    detalle. Dos en curso van lado a lado en escritorio.
+  - Sin ninguno, quien administra ve una tarjeta chica "Organiza un amigo
+    secreto"; el resto, nada. Los ya pasados quedan como enlaces chicos debajo
+    ("Anteriores: «Navidad 2025»").
+  - El detalle (`/grupos/:id/amigo-secreto/:santa`) abre con los tres pasos
+    (`.steps`: Responden → Sorteo → Intercambio; hecho en esmeralda, el de ahora
+    en ámbar, lo que falta en gris). Después del sorteo, a quién te tocó
+    **empieza tapado**: un regalo grande que se sacude cada tanto y dice "Toca el
+    regalo para abrirlo". Al tocarlo se sacude, se infla y desaparece, y en su
+    lugar salta la persona (foto, nombre, "Ver su lista" sólido) con un
+    "Ocultar" para taparlo de nuevo. Se mira con gente alrededor. Antes del
+    sorteo, una tarjeta "¿Participas?". Debajo, la lista que eliges para quien te
+    saque (un select `.control`, que se guarda al elegir), el sorteo para quien
+    administra (deshabilitado con menos de tres) y quiénes participan, sin decir
+    nunca a quién le tocó a cada uno.
+  - Fuera del detalle nunca se escribe a quién te tocó: en Voy a regalar, arriba
+    de las reservas, cada uno en curso es una fila "Ya sabes a quién le regalas"
+    con la cuenta regresiva.
 - **Entrar por un enlace** (`/g/:token`, `group-link.page.ts`): una tarjeta
   `.profile-hero` con el nombre del grupo y qué pasa al unirse. No une a nadie
   hasta tocar Unirme.
@@ -415,7 +430,7 @@ Son tres recursos que se repiten y amarran la identidad:
     fila guarda su alto.
   - Para abrir una desde afuera (un aviso), la pantalla la recibe por la
     dirección: `/amigos?ver=te-siguen`, `/amigos?ver=grupos`, `/avisos?ver=solicitudes`,
-    `/regalos?ver=listas`, `/grupos/:id?ver=amigo-secreto`.
+    `/regalos?ver=listas`.
   - Nunca `.control` en una pestaña (le vuelve a poner caja) ni
     `ion-segment`: sus mayúsculas y su raya son de Android.
 - **Flecha de volver:** la muestra la barra superior en las pantallas de más

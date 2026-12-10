@@ -31,20 +31,26 @@ import { EventChip } from '../../shared/event-chip';
 import { budgetLabel } from '../../shared/format';
 import { Notify } from '../../shared/notify';
 import { PersonRow } from '../../shared/person-row';
+import { SecretSantaSteps } from './secret-santa-steps';
 
 /**
  * Un amigo secreto. Antes del sorteo, cada uno dice si participa y quien administra el grupo lo
  * sortea. Después, cada uno ve a quién le regala, y nada más: a quién le toca a los demás no le
  * llega a nadie, tampoco a quien lo organizó.
  *
+ * A quién te tocó empieza tapado, como un regalo cerrado: se abre al tocarlo, y «Ocultar» lo
+ * vuelve a tapar. Se mira con gente alrededor (la junta familiar), y así nadie lo lee por encima
+ * del hombro. Cada vez que se entra a la pantalla, empieza tapado.
+ *
  *   Navidad en familia                      [⚙]
  *   En «Familia Rojas» · [Faltan 15 días] [Hasta $20.000]
- *   ┌───────────────────────────────┐
- *   │         LE REGALAS A          │
- *   │            (foto)             │
- *   │         Camila Soto           │
- *   │  [ Ver su lista «Navidad» ]   │
- *   └───────────────────────────────┘
+ *    (✓)──────(✓)──────(3)
+ *   ┌───────────────────────────────┐        ┌───────────────────────────────┐
+ *   │      TU AMIGO SECRETO         │  toca  │         LE REGALAS A          │
+ *   │            [🎁]               │  ───▶  │            (foto)             │
+ *   │  Toca el regalo para abrirlo  │        │         Camila Soto           │
+ *   └───────────────────────────────┘        │  [ Ver su lista «Navidad» ]   │
+ *                                            └───────────────────────────────┘
  *   TU LISTA PARA TU AMIGO SECRETO
  *   PARTICIPAN · 4
  */
@@ -55,6 +61,7 @@ import { PersonRow } from '../../shared/person-row';
     EventChip,
     PersonRow,
     RouterLink,
+    SecretSantaSteps,
     IonButton,
     IonContent,
     IonIcon,
@@ -91,6 +98,9 @@ export class SecretSantaPage implements ViewWillEnter {
   );
   protected readonly canDraw = computed(() => this.participants().length >= 3);
 
+  /** Si a quién te tocó está a la vista. */
+  protected readonly revealed = signal(false);
+
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -108,6 +118,7 @@ export class SecretSantaPage implements ViewWillEnter {
   }
 
   ionViewWillEnter(): void {
+    this.revealed.set(false);
     void this.load();
   }
 

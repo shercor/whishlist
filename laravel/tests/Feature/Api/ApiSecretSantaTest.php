@@ -241,7 +241,10 @@ class ApiSecretSantaTest extends TestCase
             $respuesta = $this->getJson(route('api.v1.secret-santas.show', $santa))->assertOk();
 
             $respuesta->assertJsonPath('data.me.gives_to.user.username', $asignaciones[$persona->username]);
-            foreach ($respuesta->json('data.participants') as $participante) {
+            // La lista del grupo también trae a quienes participan, para sus fotos.
+            $delGrupo = $this->getJson(route('api.v1.secret-santas.index', $grupo))->json('data.0.participants');
+            $this->assertCount(4, $delGrupo);
+            foreach ([...$respuesta->json('data.participants'), ...$delGrupo] as $participante) {
                 $this->assertSame(['status', 'user'], array_keys($participante));
             }
             $this->assertSame(

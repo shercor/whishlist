@@ -220,6 +220,7 @@
         } @else {
           <app-groups-panel
             [lists]="groupLists()"
+            [santas]="santas()"
             [busy]="busy()"
             (accept)="join($event)"
             (reject)="declineGroup($event)"

@@ -121,9 +121,7 @@ export class SecretSantaFormPage implements ViewWillEnter {
     try {
       await this.api.remove(current.id);
       await this.notify.toast('Amigo secreto eliminado.');
-      await this.nav.navigateBack(['/grupos', this.id()], {
-        queryParams: { ver: 'amigo-secreto' },
-      });
+      await this.nav.navigateBack(['/grupos', this.id()]);
     } catch (error) {
       this.error.set(errorMessage(error, 'No se pudo eliminar.'));
     } finally {

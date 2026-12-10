@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 import {
@@ -36,21 +36,21 @@ import { Notify } from '../../shared/notify';
 import { PersonRow } from '../../shared/person-row';
 import { Segmented, SegmentedOption } from '../../shared/segmented';
 import { WishlistCard } from '../../shared/wishlist-card';
-import { SecretSantasPanel } from '../secret-santa/secret-santas-panel';
+import { SecretSantasSection } from '../secret-santa/secret-santas-section';
 
-type Tab = 'listas' | 'integrantes' | 'amigo-secreto';
+type Tab = 'listas' | 'integrantes';
 
 /**
- * Un grupo, en tres pestañas: las listas públicas de los demás, que es a lo que se entra, quiénes
- * son y sus amigos secretos. Quien administra además invita, saca gente, organiza amigos secretos
- * y llega a la configuración.
+ * Un grupo, en dos pestañas: las listas públicas de los demás, que es a lo que se entra, y quiénes
+ * son. Arriba de ellas, el amigo secreto en curso, destacado. Quien administra además invita, saca
+ * gente, organiza amigos secretos y llega a la configuración.
  */
 @Component({
   selector: 'app-group',
   imports: [
     RouterLink,
     PersonRow,
-    SecretSantasPanel,
+    SecretSantasSection,
     Segmented,
     WishlistCard,
     IonButton,
@@ -74,8 +74,6 @@ export class GroupPage implements ViewWillEnter {
 
   /** El :id de la ruta. */
   readonly id = input.required<string>();
-  /** ?ver=amigo-secreto abre esa pestaña (al volver de un amigo secreto); si no, Listas. */
-  readonly ver = input<string>();
 
   protected readonly group = signal<Group | null>(null);
   protected readonly wishlists = signal<Wishlist[]>([]);
@@ -97,19 +95,10 @@ export class GroupPage implements ViewWillEnter {
       this.members().filter((member) => member.is_admin).length === 1,
   );
 
-  protected readonly tab = linkedSignal<Tab>(() =>
-    this.ver() === 'amigo-secreto' ? 'amigo-secreto' : 'listas',
-  );
+  protected readonly tab = signal<Tab>('listas');
   protected readonly tabs = computed<SegmentedOption<Tab>[]>(() => [
     { id: 'listas', title: `Listas · ${this.wishlistsTotal()}` },
     { id: 'integrantes', title: `Integrantes · ${this.members().length}` },
-    {
-      id: 'amigo-secreto',
-      title: 'Amigo secreto',
-      // Los que esperan que diga si participo.
-      count: this.santas().filter((s) => s.status === 'abierto' && s.me?.status === 'pendiente')
-        .length,
-    },
   ]);
 
   protected readonly loading = signal(true);
@@ -194,6 +183,16 @@ export class GroupPage implements ViewWillEnter {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Participar desde la tarjeta del amigo secreto. */
+  protected joinSanta(santa: SecretSanta): Promise<void> {
+    return this.run(async () => {
+      await this.santasApi.join(santa.id);
+      await this.notify.toast(`Participas en «${santa.name}». Te avisamos cuando se sortee.`);
+      // La invitación deja de contar en Solicitudes.
+      void this.auth.refresh();
+    });
   }
 
   private withStatus(status: GroupMember['status']): GroupMember[] {

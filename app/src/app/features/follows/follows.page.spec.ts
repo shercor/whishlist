@@ -29,6 +29,7 @@ describe('FollowsPage', () => {
     ver?: string,
     lists: Partial<FollowLists> = {},
     groups: Partial<GroupLists> = {},
+    santas: object[] = [],
   ): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [FollowsPage],
@@ -58,6 +59,7 @@ describe('FollowsPage', () => {
     backend.expectOne(`${environment.apiUrl}/groups`).flush({
       data: { groups: [], invitations: [], ...groups },
     });
+    backend.expectOne(`${environment.apiUrl}/secret-santas`).flush({ data: santas });
     await fixture.whenStable();
     fixture.detectChanges();
     backend.verify();
@@ -141,10 +143,21 @@ describe('FollowsPage', () => {
   const familia = { id: 4, name: 'Familia', members_count: 3, is_admin: true };
 
   it('con ?ver=grupos abre en mis grupos, y el botón de abajo crea uno en vez de buscar', async () => {
-    const page = await render('grupos', {}, { groups: [familia] });
+    // Un amigo secreto en curso en ese grupo, sin fecha.
+    const santa = {
+      id: 1,
+      name: 'Navidad',
+      status: 'abierto',
+      exchange_date: null,
+      group: { id: 4, name: 'Familia' },
+      me: { status: 'pendiente', wishlist: null, gives_to: null },
+    };
+    const page = await render('grupos', {}, { groups: [familia] }, [santa]);
 
     expect(pressed(page)).toBe('Grupos · 1');
-    expect(page.querySelector('a[href="/grupos/4"]')?.textContent).toContain('3 integrantes');
+    const row = page.querySelector('a[href="/grupos/4"]');
+    expect(row?.textContent).toContain('3 integrantes');
+    expect(row?.querySelector('.event-chip')?.textContent?.trim()).toBe('Amigo secreto');
     expect(page.querySelectorAll('.floating-button').length).toBe(1);
     expect(floating(page)?.getAttribute('href')).toBe('/grupos/nuevo');
   });

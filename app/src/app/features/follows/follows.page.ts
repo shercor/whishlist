@@ -35,10 +35,12 @@ import {
   FollowStatus,
   GroupInvitation,
   GroupLists,
+  SecretSanta,
   User,
 } from '../../core/api/models';
 import { FollowsService } from '../../core/api/follows.service';
 import { GroupsService } from '../../core/api/groups.service';
+import { SecretSantasService } from '../../core/api/secret-santas.service';
 import { PeopleService } from '../../core/api/people.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
@@ -81,6 +83,7 @@ type Tab = 'sigues' | 'te-siguen' | 'grupos';
 export class FollowsPage implements ViewWillEnter, ViewDidEnter {
   private readonly follows = inject(FollowsService);
   private readonly groups = inject(GroupsService);
+  private readonly santasApi = inject(SecretSantasService);
   private readonly people = inject(PeopleService);
   private readonly shareLink = inject(ShareLink);
   protected readonly auth = inject(AuthService);
@@ -89,6 +92,8 @@ export class FollowsPage implements ViewWillEnter, ViewDidEnter {
 
   protected readonly lists = signal<FollowLists | null>(null);
   protected readonly groupLists = signal<GroupLists>({ groups: [], invitations: [] });
+  /** Para el chip «Amigo secreto» de cada grupo. Si no cargan, los grupos salen sin chip. */
+  protected readonly santas = signal<SecretSanta[]>([]);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -246,9 +251,14 @@ export class FollowsPage implements ViewWillEnter, ViewDidEnter {
   protected async load(): Promise<void> {
     this.error.set(null);
     try {
-      const [lists, groups] = await Promise.all([this.follows.lists(), this.groups.lists()]);
+      const [lists, groups, santas] = await Promise.all([
+        this.follows.lists(),
+        this.groups.lists(),
+        this.santasApi.mine().catch(() => []),
+      ]);
       this.lists.set(lists);
       this.groupLists.set(groups);
+      this.santas.set(santas);
     } catch (error) {
       this.error.set(errorMessage(error, 'No se pudieron cargar tus amigos.'));
     } finally {
