@@ -33,76 +33,142 @@
         </div>
       </div>
     } @else if (wishlist(); as wishlist) {
-      <div class="enter-up mb-4 md:mb-6">
-        <h1 class="mt-0 mb-1 text-2xl font-semibold tracking-tight md:text-3xl">
-          {{ wishlist.name }}
-        </h1>
-        <!-- De quién es y para cuándo: lo primero que necesita quien va a regalar. -->
-        @if ((!wishlist.is_mine && wishlist.owner) || wishlist.event_date) {
-          <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-            @if (!wishlist.is_mine && wishlist.owner; as owner) {
-              <a
-                class="owner-link pressable inline-flex items-center gap-2 text-sm font-medium"
-                [routerLink]="['/u', owner.username]"
-              >
-                <app-avatar class="size-8" [user]="owner" />
-                {{ owner.display_name }}
-              </a>
-            }
-            @if (wishlist.event_date; as date) {
-              <app-event-chip [date]="date" [withDate]="true" />
-            }
-          </div>
-        }
-        @if (wishlist.description) {
-          <p class="mt-3 mb-0 max-w-2xl text-sm text-neutral-500 dark:text-neutral-400">
-            {{ wishlist.description }}
-          </p>
-        }
+      <!--
+        La lista de otra persona abre con para quién es, no con el nombre de la lista: es lo que
+        tiene en la cabeza quien va a regalar. Debajo, cuánto queda libre de toda la lista y cuánto
+        le llevas tú, que es la duda con que se entra («¿qué falta?»).
 
-        @if (wishlist.is_mine) {
-          <!-- A la derecha del chip. En el teléfono, Editar y Compartir solo con su ícono, y «Agregar
-               regalo» es el «+» de abajo. -->
-          <div class="mt-4 flex items-center justify-between gap-3">
-            @if (visibilityOf(wishlist.visibility); as visibility) {
-              <span class="status-chip" [title]="visibility.description">
-                <ion-icon [name]="visibility.icon" aria-hidden="true" />
-                {{ visibility.title }}
-              </span>
-            }
-            <div class="flex gap-2">
-              <ion-button
-                fill="outline"
-                class="pressable compact-mobile m-0"
-                aria-label="Editar la lista"
-                [routerLink]="['/listas', wishlist.id, 'editar']"
+          (foto)  Para Bruno
+                  Lo que ando buscando
+                  [📅 24 de diciembre · Faltan 14 días]
+          ▓▓▓▓▓▓░░░░░░░░  3 de 4 todavía libres · Tú le llevas 1
+      -->
+      @if (!wishlist.is_mine && wishlist.owner; as owner) {
+        <section class="card giver-hero enter-up mb-6 p-4 md:p-5" aria-labelledby="lista-titulo">
+          <div class="flex items-center gap-4">
+            <a
+              class="shrink-0"
+              tabindex="-1"
+              aria-hidden="true"
+              [routerLink]="['/u', owner.username]"
+            >
+              <app-avatar class="size-16 text-xl md:size-20 md:text-2xl" [user]="owner" />
+            </a>
+            <div class="min-w-0 flex-1">
+              <p class="m-0 truncate text-sm font-medium text-(--accent-text)">
+                Para
+                <a class="owner-link font-semibold" [routerLink]="['/u', owner.username]">{{
+                  owner.display_name
+                }}</a>
+              </p>
+              <h1
+                id="lista-titulo"
+                class="font-display mt-0.5 mb-0 text-2xl leading-tight font-semibold tracking-tight break-words md:text-3xl"
               >
-                <ion-icon slot="start" name="create-outline" aria-hidden="true" />
-                <span class="button-label">Editar</span>
-              </ion-button>
-              @if (shareLink()) {
+                {{ wishlist.name }}
+              </h1>
+              @if (wishlist.event_date; as date) {
+                <app-event-chip class="mt-2" [date]="date" [withDate]="true" />
+              }
+            </div>
+          </div>
+          @if (wishlist.description) {
+            <p class="mt-4 mb-0 max-w-2xl text-sm text-neutral-600 dark:text-neutral-300">
+              {{ wishlist.description }}
+            </p>
+          }
+          @if (forGiver(); as giver) {
+            <div class="mt-4 border-t border-black/5 pt-4 dark:border-white/10">
+              <!-- Lo tuyo en esmeralda, lo de otros en gris, lo libre sin pintar. -->
+              <div
+                aria-hidden="true"
+                class="relative h-2 overflow-hidden rounded-full bg-neutral-200/70 dark:bg-white/10"
+              >
+                <span
+                  class="grow-bar absolute inset-0 bg-neutral-400 dark:bg-neutral-500"
+                  [style.transform]="'scaleX(' + giver.taken + ')'"
+                ></span>
+                <span
+                  class="grow-bar absolute inset-0 bg-emerald-500"
+                  [style.transform]="'scaleX(' + giver.mineShare + ')'"
+                ></span>
+              </div>
+              <p class="mt-2 mb-0 text-sm text-neutral-600 dark:text-neutral-300">
+                {{ giver.text }}
+                @if (giver.mine > 0) {
+                  ·
+                  <span
+                    class="inline-block font-medium text-emerald-700 dark:text-emerald-300"
+                    [class.enter-pop]="justReserved() !== null"
+                    >Tú le llevas {{ giver.mine }}</span
+                  >
+                }
+              </p>
+            </div>
+          }
+        </section>
+      } @else {
+        <div class="enter-up mb-4 md:mb-6">
+          <h1 class="mt-0 mb-1 text-2xl font-semibold tracking-tight md:text-3xl">
+            {{ wishlist.name }}
+          </h1>
+          @if (wishlist.event_date) {
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+              @if (wishlist.event_date; as date) {
+                <app-event-chip [date]="date" [withDate]="true" />
+              }
+            </div>
+          }
+          @if (wishlist.description) {
+            <p class="mt-3 mb-0 max-w-2xl text-sm text-neutral-500 dark:text-neutral-400">
+              {{ wishlist.description }}
+            </p>
+          }
+
+          @if (wishlist.is_mine) {
+            <!-- A la derecha del chip. En el teléfono, Editar y Compartir solo con su ícono, y «Agregar
+               regalo» es el «+» de abajo. -->
+            <div class="mt-4 flex items-center justify-between gap-3">
+              @if (visibilityOf(wishlist.visibility); as visibility) {
+                <span class="status-chip" [title]="visibility.description">
+                  <ion-icon [name]="visibility.icon" aria-hidden="true" />
+                  {{ visibility.title }}
+                </span>
+              }
+              <div class="flex gap-2">
                 <ion-button
                   fill="outline"
                   class="pressable compact-mobile m-0"
-                  aria-label="Compartir la lista"
-                  aria-haspopup="dialog"
-                  (click)="shareOpen.set(true)"
+                  aria-label="Editar la lista"
+                  [routerLink]="['/listas', wishlist.id, 'editar']"
                 >
-                  <ion-icon slot="start" name="share-social-outline" aria-hidden="true" />
-                  <span class="button-label">Compartir</span>
+                  <ion-icon slot="start" name="create-outline" aria-hidden="true" />
+                  <span class="button-label">Editar</span>
                 </ion-button>
-              }
-              <ion-button
-                class="pressable m-0 max-md:hidden"
-                [routerLink]="['/listas', wishlist.id, 'regalos', 'nuevo']"
-              >
-                <ion-icon slot="start" name="add-outline" aria-hidden="true" />
-                Agregar regalo
-              </ion-button>
+                @if (shareLink()) {
+                  <ion-button
+                    fill="outline"
+                    class="pressable compact-mobile m-0"
+                    aria-label="Compartir la lista"
+                    aria-haspopup="dialog"
+                    (click)="shareOpen.set(true)"
+                  >
+                    <ion-icon slot="start" name="share-social-outline" aria-hidden="true" />
+                    <span class="button-label">Compartir</span>
+                  </ion-button>
+                }
+                <ion-button
+                  class="pressable m-0 max-md:hidden"
+                  [routerLink]="['/listas', wishlist.id, 'regalos', 'nuevo']"
+                >
+                  <ion-icon slot="start" name="add-outline" aria-hidden="true" />
+                  Agregar regalo
+                </ion-button>
+              </div>
             </div>
-          </div>
-        }
-      </div>
+          }
+        </div>
+      }
 
       @if (total() === 0) {
         <div class="card enter-up flex flex-col items-center gap-2 px-6 py-12 text-center">
@@ -163,6 +229,7 @@
               [class.opacity-60]="
                 gift.received || (!wishlist.is_mine && gift.is_reserved && !gift.reserved_by_me)
               "
+              [class.reserve-celebrate]="justReserved() === gift.id"
               [style.--i]="staggerIndex($index)"
               [gift]="gift"
               (click)="open(gift)"
@@ -172,6 +239,7 @@
                 <span
                   class="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap"
                   [class]="giftStates[state].chip"
+                  [class.enter-pop]="justReserved() === gift.id"
                 >
                   {{ giftStates[state].title }}
                 </span>

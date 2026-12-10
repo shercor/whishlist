@@ -261,8 +261,19 @@ Son tres recursos que se repiten y amarran la identidad:
 - **En una lista ajena**, cada regalo disponible lleva al pie el botón
   "Lo regalo yo" (`ion-button.gift-card-action`, con contorno: una grilla de
   botones sólidos no deja ver nada). Reserva sin abrir la hoja; el resto de la
-  tarjeta abre la hoja con la ficha. Arriba, la foto y el nombre de la dueña
-  (`.owner-link`) y la fecha del evento con cuenta regresiva (`app-event-chip`).
+  tarjeta abre la hoja con la ficha.
+  - **Abre con para quién es, no con el nombre de la lista**: una tarjeta
+    `.giver-hero` (el resplandor desde la foto, sin borde encendido) con la foto
+    grande de la dueña, "Para Bruno" en `--accent-text`, el nombre de la lista
+    en `font-display` y la fecha con cuenta regresiva (`app-event-chip`).
+    Debajo, una barra de cuánto queda libre de toda la lista: lo tuyo en
+    esmeralda, lo de otros en gris y lo libre sin pintar, con la línea "3 de 4
+    todavía libres · Tú le llevas 1". Las cifras vienen de la API y al dueño no
+    le llegan.
+  - **Reservar se celebra**: al tocar "Lo regalo yo", la tarjeta salta un poco y
+    se enciende por dentro de esmeralda (`.reserve-celebrate`), su chip "Lo
+    reservaste tú" aparece con un salto y la barra avanza. Dura un segundo y
+    medio; con menos movimiento, no se anima.
 
 ## 6. Menús, hojas y jerarquía de la pantalla
 

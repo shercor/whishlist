@@ -1212,6 +1212,27 @@ ion-popover.user-menu::part(content) {
 }
 
 /*
+ * La cabecera de la lista de otra persona (wishlist.page.html): «Para Bruno», con su foto grande.
+ * Lleva el resplandor ámbar que nace detrás de la foto, como el del perfil, pero sin el borde
+ * encendido: ese queda para lo de tu gente en Descubrir y el amigo secreto.
+ */
+.giver-hero {
+  background-image: radial-gradient(
+    70% 90% at 0% 0%,
+    color-mix(in srgb, var(--gift-amber) 12%, transparent),
+    transparent 70%
+  );
+}
+
+:where(.ion-palette-dark) .giver-hero {
+  background-image: radial-gradient(
+    70% 90% at 0% 0%,
+    color-mix(in srgb, var(--gift-amber) 16%, transparent),
+    transparent 70%
+  );
+}
+
+/*
  * El amigo secreto en curso, arriba de la pantalla de un grupo (secret-santa-card.ts): es lo más
  * esperado del grupo en esos días, así que se destaca con el borde ámbar tenue de lo de tu gente en
  * Descubrir y un resplandor que nace del regalo, arriba a la izquierda. Toda la tarjeta abre el

@@ -34,7 +34,7 @@ import { environment } from '../../../environments/environment';
 import { AddButton } from '../../shared/add-button';
 import { EventChip } from '../../shared/event-chip';
 import { GiftCard } from '../../shared/gift-card';
-import { GIFT_STATES, giftStateOf } from '../../shared/gift-state';
+import { GIFT_STATES, GiftState, giftStateOf } from '../../shared/gift-state';
 import { Notify } from '../../shared/notify';
 import { visibilityOf } from '../../shared/visibility';
 import { LockedWishlistView } from '../access/locked-wishlist';
@@ -113,6 +113,33 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
 
   protected readonly ownerName = computed(() => this.wishlist()?.owner?.display_name ?? 'Su dueño');
 
+  /**
+   * Para quien regala: cuánto queda libre de toda la lista (también de las páginas que no se ven) y
+   * cuánto le llevo yo. Sin las cifras, que al dueño no le llegan, no hay barra.
+   */
+  protected readonly forGiver = computed(() => {
+    const wishlist = this.wishlist();
+    const total = wishlist?.gifts_count ?? 0;
+    if (!wishlist || wishlist.is_mine || wishlist.gifts_free_count === undefined || total === 0) {
+      return null;
+    }
+    const free = wishlist.gifts_free_count;
+    const mine = wishlist.gifts_mine_count ?? 0;
+    return {
+      mine,
+      /** Lo que ya tiene quien lo regale (o ya lo tiene), de 0 a 1. */
+      taken: (total - free) / total,
+      mineShare: mine / total,
+      text:
+        free === 0
+          ? 'Ya no queda nada libre'
+          : `${free} de ${total} ${free === 1 ? 'todavía libre' : 'todavía libres'}`,
+    };
+  });
+  /** El regalo recién reservado desde su tarjeta, para celebrarlo un momento. */
+  protected readonly justReserved = signal<number | null>(null);
+  private celebrationTimer?: ReturnType<typeof setTimeout>;
+
   protected readonly shareLink = computed(() => {
     const token = this.wishlist()?.share_token;
     // En producción shareUrl es relativa, y lo que se copia tiene que ser la dirección completa.
@@ -177,8 +204,28 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
       this.onRemoved(gift.id);
       return;
     }
+    const before = this.gifts().find((current) => current.id === gift.id);
+    if (before) {
+      this.shiftCounts(before, gift);
+    }
     this.gifts.update((list) => list.map((current) => (current.id === gift.id ? gift : current)));
     this.editing.set(gift);
+  }
+
+  /** Al reservar o soltar un regalo, la barra de quien regala se mueve sin volver a pedir la lista. */
+  private shiftCounts(before: Gift, after: Gift): void {
+    const was = giftStateOf(before);
+    const now = giftStateOf(after);
+    const step = (state: GiftState) => (now === state ? 1 : 0) - (was === state ? 1 : 0);
+    this.wishlist.update((wishlist) =>
+      !wishlist || wishlist.gifts_free_count === undefined || was === now
+        ? wishlist
+        : {
+            ...wishlist,
+            gifts_free_count: wishlist.gifts_free_count + step('available'),
+            gifts_mine_count: (wishlist.gifts_mine_count ?? 0) + step('mine'),
+          },
+    );
   }
 
   /** «Lo regalo yo» en la tarjeta: reserva sin abrir la hoja (que se abre con el resto de la tarjeta). */
@@ -191,9 +238,14 @@ export class WishlistPage implements ViewWillEnter, ViewWillLeave {
     const result = await this.reserveGift.reserve(gift, this.numericId(), this.ownerName());
     this.reservingId.set(null);
     if (result.ok) {
+      this.shiftCounts(gift, result.gift);
       this.gifts.update((list) =>
         list.map((current) => (current.id === gift.id ? result.gift : current)),
       );
+      // La tarjeta se ilumina y su chip salta: es el momento en que decidiste qué regalar.
+      clearTimeout(this.celebrationTimer);
+      this.justReserved.set(gift.id);
+      this.celebrationTimer = setTimeout(() => this.justReserved.set(null), 1500);
       return;
     }
     await this.notify.toast(result.message);

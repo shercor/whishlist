@@ -189,6 +189,12 @@ export interface Wishlist {
   is_mine: boolean;
   /** Solo para el dueño de una lista privada. */
   share_token?: string | null;
+  /**
+   * Solo para quien no es el dueño, en el detalle: cuántos regalos quedan libres y cuántos le
+   * llevo yo. Al dueño no le llegan: le dirían cuántos ya tienen quien se los regale.
+   */
+  gifts_free_count?: number;
+  gifts_mine_count?: number;
 }
 
 export interface Category {

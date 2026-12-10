@@ -159,6 +159,17 @@ class WishlistController extends Controller
         $wishlist->loadCount('gifts');
         $wishlist->load('user');
 
+        // A quien regala, cuánto queda libre y cuánto le lleva él, para la cabecera de la lista.
+        // Al dueño nunca: sabría cuántos de sus regalos ya tienen quien se los regale.
+        if ($wishlist->user_id !== $yo->id) {
+            $wishlist->loadCount([
+                'gifts as gifts_free_count' => fn ($query) => $query->available(),
+                'gifts as gifts_mine_count' => fn ($query) => $query
+                    ->whereNull('received_at')
+                    ->whereHas('reservations', fn ($query) => $query->active()->where('user_id', $yo->id)),
+            ]);
+        }
+
         return response()->json(['data' => WishlistResource::make($wishlist)->resolve($request)]);
     }
 

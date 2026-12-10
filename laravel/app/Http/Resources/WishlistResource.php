@@ -11,6 +11,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * El `share_token` es la llave de una lista privada, así que sale únicamente
  * para su dueño. Publicarlo en la respuesta que ve un invitado equivaldría a
  * darle permiso para repartir la lista por su cuenta.
+ *
+ * Al revés, `gifts_free_count` y `gifts_mine_count` (cuánto queda libre y cuánto
+ * le llevo yo) salen solo para quien no es el dueño: al dueño le contarían
+ * cuántos regalos ya tienen quien se los regale.
  */
 class WishlistResource extends JsonResource
 {
@@ -31,6 +35,14 @@ class WishlistResource extends JsonResource
             'owner' => UserResource::make($this->whenLoaded('user')),
             'is_mine' => $esMia,
             'share_token' => $this->when($esMia, fn () => $this->share_token),
+            'gifts_free_count' => $this->when(
+                ! $esMia && isset($this->gifts_free_count),
+                fn () => $this->gifts_free_count,
+            ),
+            'gifts_mine_count' => $this->when(
+                ! $esMia && isset($this->gifts_mine_count),
+                fn () => $this->gifts_mine_count,
+            ),
         ];
     }
 }

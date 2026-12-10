@@ -81,6 +81,35 @@ class ApiSurpriseTest extends TestCase
         }
     }
 
+    public function test_the_list_counts_what_is_left_for_a_giver_and_never_for_its_owner(): void
+    {
+        [$duenio, $regalador, $lista] = $this->listaReservada();
+        Gift::factory()->in($lista)->create();
+        Gift::factory()->in($lista)->create(['received_at' => now()]);
+        $mio = Gift::factory()->in($lista)->create();
+        $visita = User::factory()->create();
+        Reservation::factory()->for($mio)->for($visita)->create();
+
+        // Cuatro regalos: uno reservado por Ana, uno libre, uno recibido y uno mío.
+        Sanctum::actingAs($visita);
+        $this->getJson(route('api.v1.wishlists.show', $lista))
+            ->assertOk()
+            ->assertJsonPath('data.gifts_count', 4)
+            ->assertJsonPath('data.gifts_free_count', 1)
+            ->assertJsonPath('data.gifts_mine_count', 1);
+
+        Sanctum::actingAs($regalador);
+        $this->getJson(route('api.v1.wishlists.show', $lista))
+            ->assertJsonPath('data.gifts_free_count', 1)
+            ->assertJsonPath('data.gifts_mine_count', 1);
+
+        // Al dueño, ni las claves: cuántos quedan libres ya le dice cuántos le van a regalar.
+        Sanctum::actingAs($duenio);
+        $propia = $this->getJson(route('api.v1.wishlists.show', $lista))->assertOk()->json('data');
+        $this->assertArrayNotHasKey('gifts_free_count', $propia);
+        $this->assertArrayNotHasKey('gifts_mine_count', $propia);
+    }
+
     public function test_a_visitor_sees_that_it_is_taken_but_never_by_whom(): void
     {
         [, , $lista] = $this->listaReservada();

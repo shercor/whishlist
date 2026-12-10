@@ -597,6 +597,18 @@ components:
             dársela a un invitado equivaldría a dejarle repartir la lista por su
             cuenta. Para todos los demás la clave no existe. Es `null` en las
             listas públicas, que no tienen enlace secreto.
+        gifts_free_count:
+          type: integer
+          description: |
+            Cuántos regalos de la lista quedan libres: ni reservados ni
+            recibidos. Solo en `GET /wishlists/{id}` y **solo para quien no es
+            el dueño**: a él le diría cuántos ya tienen quien se los regale. Para
+            el dueño la clave no existe.
+        gifts_mine_count:
+          type: integer
+          description: |
+            Cuántos regalos de la lista tengo reservados yo (sin contar los ya
+            recibidos). Mismas condiciones que `gifts_free_count`.
       required: [id, name, visibility, is_mine]
 
     # --- reservas ------------------------------------------------------------
