@@ -14,7 +14,7 @@ description: >-
 # Diseño de wishlist
 
 La app tiene identidad propia: **el ámbar de los regalos** (`#f59e0b`, el del
-patrón `patron-regalos.svg` y la estrella del logo) es la marca y, además, la
+patrón `patron-regalos.svg` y el regalo del logo) es la marca y, además, la
 señal de **lo encendido**: lo que está elegido, lo que se va a tocar y la acción
 principal. Todo lo demás es neutro. En modo oscuro las superficies son de
 **vidrio** (translúcidas y con desenfoque) para que el fondo de regalos se
@@ -459,8 +459,9 @@ Son tres recursos que se repiten y amarran la identidad:
 
 ## 7. Marca: logo, regalito y avatares
 
-- **Logo** en el menú lateral, al entrar y al crear cuenta. Hay dos archivos,
-  uno con el texto claro y otro con el texto oscuro, y se elige con
+- **Logo** (un regalo ámbar con destellos y el nombre) en el menú lateral, al
+  entrar y al crear cuenta. Hay dos archivos, uno con el texto y la cinta del
+  regalo en blanco y otro con los dos en negro, y se elige con
   `theme.isDark()`:
   `[src]="theme.isDark() ? 'logo-wishlist-sobre-oscuro.png' : 'logo-wishlist-sobre-claro.png'"`.
   El texto alternativo es `alt="wishlist"`.

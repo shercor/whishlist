@@ -69,9 +69,9 @@ import { TopBar } from './shared/top-bar';
                 </p>
               -->
               <!--
-                El logo en imagen (public/). Dos versiones del mismo archivo: el original, con el
-                texto casi blanco, para el modo oscuro; y otra con el texto en gris oscuro, porque
-                sobre el menú blanco del modo claro el blanco no se ve. La estrella es la misma.
+                El logo en imagen (public/). Dos versiones: con el texto y la cinta del regalo en
+                blanco para el modo oscuro, y en negro para el claro. En el color contrario no se
+                ven contra el fondo. La caja y los destellos son iguales en las dos.
               -->
               <img
                 class="app-logo"
