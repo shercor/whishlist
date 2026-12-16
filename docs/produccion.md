@@ -1,5 +1,9 @@
 # Antes de pasar a producción
 
+El paso a paso, en orden y con casillas para marcar, está en
+[plan-produccion.html](plan-produccion.html) (abrirlo en el navegador). Aquí está el detalle de cada
+punto.
+
 Lo que hay que configurar o revisar antes de publicar wishlist, y la máquina que necesita. Revisado
 el 9 de diciembre de 2026 contra el código de ese día: si algo cambió después, comprobarlo antes de
 seguir la lista al pie de la letra.
@@ -230,10 +234,14 @@ Qué decidir para cada cosa al borrar a alguien:
 
 ### 2.6 Dependencias
 
-Revisadas el 9 de diciembre de 2026:
+**Van antes de publicar.** Revisadas de nuevo el 16 de diciembre de 2026:
 
-- [ ] `symfony/routing` 8.1.2 tiene una falla de severidad media (CVE-2026-118516), corregida en
-      8.1.11: `composer update symfony/routing`.
+- [ ] `composer audit --no-dev` da 92 avisos en 13 paquetes, 13 de ellos de nivel alto o crítico. Se
+      corrigen con `composer update` (Laravel pasa de 13.25 a 13.48) y las pruebas completas.
+      - CVE-2026-149603 (`symfony/http-foundation`, alta): una subida armada a propósito puede hacer
+        pasar un archivo del servidor por uno subido. La app recibe fotos.
+      - CVE-2026-114509 (`laravel/framework`, crítica): afecta al guard `token` de Laravel. La app usa
+        Sanctum y no lo tiene configurado.
 - [ ] npm marca `@angular/router` 22.0.0 a 22.2.0 (tres fallas que solo afectan el renderizado en el
       servidor, SSR, que la app no usa) y `zod` anterior a 4.6.6 (lo trae `@angular/cli`, no llega al
       navegador). No afectan lo publicado, pero conviene `npm audit fix`.
