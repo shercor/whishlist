@@ -214,6 +214,8 @@ Son tres recursos que se repiten y amarran la identidad:
   El menú de administrador (solo mientras se desarrolla) se abre desde la
   tuerca de configuración y aparece abajo a la izquierda; ya no es un botón
   flotante.
+- **Un campo con su botón** (completar, copiar): pegados en `.input-group`, no
+  lado a lado con espacio. Ver `tailwind.css`.
 - Campos, selects, casillas con texto y botones con forma de opción usan
   `.control`: mismo alto, radio y fuente, y 16 px de letra en el teléfono
   (evita el zoom de iOS). Lo elegido (`:checked`, `aria-pressed`) se tiñe de
@@ -345,7 +347,10 @@ Son tres recursos que se repiten y amarran la identidad:
   debajo, la foto cuadrada a la izquierda (con su esqueleto mientras se lee, y
   si no hay, un recuadro punteado "Agregar foto") y a su lado el nombre, la
   categoría y el precio, que es angosto: son pocas cifras. Al pegarlo se lee solo; el botón
-  "Completar" (con contorno y `sparkles-outline`) es para el link escrito.
+  "Completar" (con contorno y `sparkles-outline`) es para el link escrito, y va
+  pegado al campo, como un botón de copiar (`.input-group`: un solo contorno,
+  una línea entre los dos y el botón con un fondo apenas más oscuro;
+  Sebastián lo pidió así).
   Debajo, una sola línea que cambia: qué se puede hacer, "Leyendo la
   página…", y cómo salió, en esmeralda si completó algo (ya está hecho), gris
   si la tienda no deja leer su página y rojo si falló. Nunca pisa lo que la

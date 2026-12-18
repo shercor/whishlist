@@ -169,11 +169,11 @@
               Link del producto
               <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
             </label>
-            <div class="flex gap-2">
+            <div class="input-group">
               <input
                 id="gift-url"
                 type="url"
-                class="control min-w-0 flex-1"
+                class="control"
                 maxlength="2048"
                 placeholder=""
                 aria-describedby="gift-url-status"
@@ -185,7 +185,7 @@
               <ion-button
                 type="button"
                 fill="outline"
-                class="pressable compact-mobile m-0 shrink-0"
+                class="compact-mobile"
                 aria-label="Completar desde el link"
                 [disabled]="reading() || !url().trim()"
                 (click)="complete()"

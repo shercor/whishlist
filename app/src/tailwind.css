@@ -788,6 +788,56 @@ ion-button[fill='outline']:not([color]) {
 }
 
 /*
+ * Campo con su botón pegado, como los de copiar (el link de Escribirlo yo y su «Completar»):
+ *   <div class="input-group"><input class="control" /><ion-button fill="outline">…</ion-button></div>
+ * Un solo contorno por fuera, sin espacio entre los dos y con una línea que los separa: el borde
+ * izquierdo del botón tapa el derecho del campo. Siguen leyéndose como dos cosas porque el botón
+ * lleva un fondo apenas más oscuro. Sin .pressable en el botón: al hundirse se despegaría.
+ */
+.input-group {
+  display: flex;
+  min-width: 0;
+}
+
+.input-group > .control {
+  flex: 1;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+/* Al enfocar el campo, su contorno de foco pasa por encima del botón en vez de quedar tapado. */
+.input-group > .control:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+/* [fill='outline'] para ganarle, con la misma especificidad, al botón secundario de más arriba. */
+.input-group > ion-button[fill='outline'] {
+  flex-shrink: 0;
+  margin: 0 0 0 -1px;
+  --border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  --border-color: var(--color-neutral-300);
+  --background: var(--color-neutral-50);
+}
+
+:where(.ion-palette-dark) .input-group > ion-button[fill='outline'] {
+  --border-color: rgb(255 255 255 / 0.15);
+  --background: rgb(255 255 255 / 0.06);
+}
+
+/* Deshabilitado (sin link todavía) se apaga solo lo de adentro: con todo el botón a media opacidad,
+   su borde quedaría más claro que el del campo y se vería la unión. */
+.input-group > ion-button.button-disabled {
+  opacity: 1;
+}
+
+.input-group > ion-button.button-disabled ion-icon,
+.input-group > ion-button.button-disabled ion-spinner,
+.input-group > ion-button.button-disabled .button-label {
+  opacity: 0.45;
+}
+
+/*
  * Barra superior de vidrio (top-bar.ts), una sola para toda la app: semitransparente y con
  * desenfoque, para que al desplazar el contenido (y en modo oscuro, los regalos del fondo) se vea
  * pasar por debajo. Va encima de las pantallas, que le dejan su espacio más abajo (.with-top-bar).
