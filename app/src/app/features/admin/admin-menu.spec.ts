@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NavController } from '@ionic/angular';
-import { AdminMenu } from './admin-menu';
+import { AdminMenu, AdminPanel } from './admin-menu';
 
 describe('AdminMenu', () => {
   const navigateRoot = vi.fn();
 
-  /** Abre el menú, toca «Probar» y devuelve si el menú sigue abierto. */
+  /** Abre el menú (lo hace la tuerca de configuración), toca «Probar» y devuelve si sigue abierto. */
   async function tryIt(wide: boolean): Promise<boolean> {
     vi.stubGlobal('matchMedia', () => ({ matches: wide }));
     TestBed.configureTestingModule({
@@ -14,12 +14,12 @@ describe('AdminMenu', () => {
     });
     const fixture = TestBed.createComponent(AdminMenu);
     const element: HTMLElement = fixture.nativeElement;
-    await fixture.whenStable();
-    element.querySelector<HTMLElement>('button[aria-controls]')?.click();
+    const panel = TestBed.inject(AdminPanel);
+    panel.open.set(true);
     await fixture.whenStable();
     element.querySelector<HTMLElement>('#admin-menu footer ion-button')?.click();
     await fixture.whenStable();
-    return element.querySelector('button[aria-controls]')?.getAttribute('aria-expanded') === 'true';
+    return panel.open() && !!element.querySelector('#admin-menu');
   }
 
   beforeEach(() => navigateRoot.mockReset());

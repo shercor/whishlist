@@ -1104,36 +1104,54 @@ button.control.page-button[aria-current='page'] {
   font-weight: 600;
 }
 
-/* La foto de la esquina superior derecha (user-menu.ts): redonda, con un aro que se enciende de
-   ámbar al pasar el mouse, al enfocarla o con el menú abierto. */
-.user-menu-trigger {
+/* La tuerca de la esquina superior derecha (settings-menu.ts): el ícono solo, del alto de los
+   controles para tocarla cómoda, y en ámbar con el menú abierto o al enfocarla, como lo encendido. */
+.settings-trigger {
   display: inline-flex;
-  margin-inline-end: 0.5rem;
-  padding: 2px;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  margin-inline-end: 0.25rem;
+  padding: 0;
   border: 0;
   border-radius: 9999px;
   background: none;
+  color: var(--color-neutral-600);
+  font-size: 1.4rem;
   cursor: pointer;
-  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.1);
-  transition: box-shadow 0.2s var(--ease-out);
+  transition:
+    color 0.2s var(--ease-out),
+    background-color 0.2s var(--ease-out),
+    transform 0.15s var(--ease-out);
 }
 
-:where(.ion-palette-dark) .user-menu-trigger {
-  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.15);
+:where(.ion-palette-dark) .settings-trigger {
+  color: var(--color-neutral-300);
 }
 
-.user-menu-trigger:hover,
-.user-menu-trigger[aria-expanded='true'] {
-  box-shadow: 0 0 0 2px var(--gift-amber);
+.settings-trigger[aria-expanded='true'] {
+  color: var(--accent-text);
 }
 
-.user-menu-trigger:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--accent-text);
+@media (hover: hover) {
+  .settings-trigger:hover {
+    background-color: rgb(0 0 0 / 0.05);
+    color: var(--accent-text);
+  }
+
+  :where(.ion-palette-dark) .settings-trigger:hover {
+    background-color: rgb(255 255 255 / 0.07);
+  }
+}
+
+.settings-trigger:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
 }
 
 /*
- * El menú de la cuenta (user-menu.ts), con el lenguaje del menú lateral y la barra superior:
+ * El menú de la tuerca (settings-menu.ts; se llamó menú de la cuenta, de ahí .user-menu), con el lenguaje del menú lateral y la barra superior:
  * - vidrio: translúcido y con desenfoque, la pantalla se adivina detrás;
  * - el resplandor ámbar que nace arriba, detrás de tu foto, y se apaga hacia abajo;
  * - el borde, una línea ámbar tenue como la de la barra superior;
@@ -1573,8 +1591,8 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
     opacity 0.2s var(--ease-out);
 }
 
-/* Sin sección actual (solo al entrar directo a una pantalla que no es de ninguna, como Mi perfil):
-   la barrita está apagada y, al ir a una sección, se enciende y se desliza hasta ella. */
+/* Sin sección actual, o en tu perfil (que lo marca el brillo de tu foto): la barrita se apaga donde
+   estaba. Al ir a una sección, se enciende ahí mismo (.no-slide). */
 .tab-bar-indicator.is-hidden {
   opacity: 0;
 }
@@ -1830,4 +1848,213 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
   font-weight: 700;
   line-height: 1.25rem;
   text-align: center;
+}
+
+/*
+ * Tu foto al centro de la barra inferior (tab-bar.ts), en el lugar del botón destacado de Tenpo:
+ * más grande que los íconos y sobresaliendo un poco por arriba, con el aro con separación de las
+ * fotos que son tuyas. El aro es tenue y se enciende de ámbar cuando estás en tu perfil; ahí la
+ * barrita de la barra se apaga, porque la marca el aro. El fondo del aro es el de la barra, así la
+ * separación se ve como un corte en el vidrio.
+ */
+.tab-bar-profile {
+  justify-content: flex-start;
+}
+
+.tab-bar-avatar {
+  display: inline-flex;
+  margin-top: -1.1rem;
+  padding: 3px;
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--color-white) 92%, transparent);
+  box-shadow:
+    0 0 0 1.5px rgb(0 0 0 / 0.12),
+    0 6px 16px rgb(0 0 0 / 0.14);
+  transition: box-shadow 0.25s var(--ease-out);
+}
+
+:where(.ion-palette-dark) .tab-bar-avatar {
+  background: color-mix(in srgb, var(--color-neutral-950) 85%, transparent);
+  box-shadow:
+    0 0 0 1.5px rgb(255 255 255 / 0.16),
+    0 6px 16px rgb(0 0 0 / 0.45);
+}
+
+.tab-bar-profile[aria-current] .tab-bar-avatar {
+  box-shadow: 0 0 0 2px var(--gift-amber);
+}
+
+/*
+ * El brillo de tu foto cuando estás en tu perfil: un halo de luz ámbar que **sube desde abajo** y se
+ * va encendiendo, y después queda vivo, con puntos más y menos intensos que cambian de lugar. Son
+ * dos capas borrosas detrás de la foto, cada una con su degradado cónico (zonas de luz y de sombra
+ * alrededor del aro), girando a distinto ritmo y en sentido contrario, y la segunda además
+ * respirando: donde coinciden sus luces brilla más, y eso se va moviendo sin repetirse igual.
+ *
+ * Van en el enlace (.tab-bar-profile) y no en la foto, centradas donde está ella: dentro de la foto,
+ * el halo taparía la separación entre la foto y su aro. Con z-index -1 quedan sobre el vidrio de la
+ * barra y bajo la foto. La subida usa `translate` y `scale`, y el giro `rotate`: son propiedades
+ * distintas, así que las animaciones se suman en vez de pisarse. Con menos movimiento, queda el
+ * halo quieto y encendido (animations.css deja cada animación en su final).
+ */
+.tab-bar-profile {
+  --halo-size: calc(3.125rem + 0.9rem);
+  /* El centro de la foto: sobresale 1.1rem de la barra y mide 3.125rem con su aro. */
+  --halo-top: calc(-1.1rem + 3.125rem / 2);
+}
+
+.tab-bar-profile::before,
+.tab-bar-profile::after {
+  content: '';
+  position: absolute;
+  top: var(--halo-top);
+  left: 50%;
+  z-index: -1;
+  width: var(--halo-size);
+  height: var(--halo-size);
+  margin-top: calc(var(--halo-size) / -2);
+  margin-left: calc(var(--halo-size) / -2);
+  border-radius: 9999px;
+  pointer-events: none;
+  opacity: 0;
+  filter: blur(7px);
+}
+
+.tab-bar-profile[aria-current]::before {
+  background: conic-gradient(
+    from 200deg,
+    var(--gift-amber),
+    transparent 22%,
+    var(--color-amber-300) 38%,
+    transparent 56%,
+    var(--gift-amber) 74%,
+    transparent 88%,
+    var(--gift-amber)
+  );
+  animation:
+    halo-rise 0.9s var(--ease-out) both,
+    halo-spin 7s linear 0.9s infinite;
+}
+
+.tab-bar-profile[aria-current]::after {
+  background: conic-gradient(
+    from 20deg,
+    var(--color-amber-400),
+    transparent 30%,
+    var(--color-orange-400) 52%,
+    transparent 78%,
+    var(--color-amber-400)
+  );
+  animation:
+    halo-rise 1.2s var(--ease-out) 0.15s both,
+    halo-spin 11s linear 1.35s infinite reverse,
+    halo-breathe 3.4s ease-in-out 1.35s infinite alternate;
+}
+
+/* Sube desde abajo de la foto, chico y apagado, hasta rodearla entera. */
+@keyframes halo-rise {
+  from {
+    opacity: 0;
+    translate: 0 0.9rem;
+    scale: 0.55;
+  }
+  to {
+    opacity: 0.9;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes halo-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes halo-breathe {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
+/* En modo claro, sobre el blanco, el halo se ve más con menos: más chico y más suave. */
+:where(:root:not(.ion-palette-dark)) .tab-bar-profile::before,
+:where(:root:not(.ion-palette-dark)) .tab-bar-profile::after {
+  filter: blur(6px) saturate(1.1);
+}
+
+/* El foco, en el aro: el contorno del resto de la barra quedaría por debajo de la foto. */
+.tab-bar-profile:focus-visible {
+  outline: none;
+}
+
+.tab-bar-profile:focus-visible .tab-bar-avatar {
+  box-shadow: 0 0 0 2px var(--accent-text);
+}
+
+/*
+ * El resumen de lo que vas a regalar, arriba de Regalar (giving-summary.ts): toda la tarjeta abre el
+ * detalle. Como las tarjetas de regalo, al pasar el mouse sube un poco y su borde se enciende de
+ * ámbar, para que se lea que se abre.
+ */
+.giving-summary {
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .giving-summary:hover {
+    transform: translateY(-2px);
+    --tw-ring-color: color-mix(in srgb, var(--gift-amber) 45%, transparent);
+  }
+}
+
+.giving-summary:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}
+
+/* Tú, al pie del menú lateral (app.ts): separado de las secciones por una línea tenue y sin la
+   sombra de Ionic, con tu foto en el aro con separación. */
+ion-menu.app-menu ion-footer.footer-md,
+ion-menu.app-menu ion-footer.footer-ios {
+  box-shadow: none;
+}
+
+ion-menu.app-menu ion-footer {
+  padding-block: 0.5rem;
+  border-top: 1px solid rgb(0 0 0 / 0.06);
+  background: transparent;
+}
+
+:where(.ion-palette-dark) ion-menu.app-menu ion-footer {
+  border-top-color: rgb(255 255 255 / 0.07);
+}
+
+ion-menu.app-menu ion-footer ion-item {
+  --min-height: 3.25rem;
+}
+
+/* El aro de la foto, más chico que en los perfiles y apagado hasta que estás en Mi perfil. */
+.app-menu-avatar {
+  margin-inline-end: 0.75rem;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.12);
+}
+
+:where(.ion-palette-dark) .app-menu-avatar {
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.16);
+}
+
+ion-menu.app-menu ion-item.selected .app-menu-avatar {
+  box-shadow: 0 0 0 2px var(--gift-amber);
+}
+
+/* Al volver de tu perfil a una sección (o al encenderse por primera vez), la barrita aparece
+   directo en su lugar, sin cruzar la barra: solo se enciende. tab-bar.ts pone .no-slide. */
+.tab-bar-indicator.no-slide {
+  transition: opacity 0.25s var(--ease-out);
 }

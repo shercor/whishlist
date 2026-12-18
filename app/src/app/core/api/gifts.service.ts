@@ -10,7 +10,7 @@ export class GiftsService {
   private readonly base = `${environment.apiUrl}/gifts`;
 
   /**
-   * Mis regalos, primero lo último que agregué y al final lo que ya me llegó. Con `withoutWishlist`,
+   * Mis deseos, primero lo último que agregué y al final lo que ya me llegó. Con `withoutWishlist`,
    * solo los que no están en esa lista y todavía no llegan: los que tiene sentido sumarle.
    */
   mine(page = 1, withoutWishlist?: number): Promise<Page<Gift>> {

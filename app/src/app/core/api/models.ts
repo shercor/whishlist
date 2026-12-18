@@ -256,7 +256,7 @@ export interface UserProfile extends User {
   wishlists: Wishlist[];
 }
 
-/** Una reserva mía («Voy a regalar»). */
+/** Una reserva mía («Lo que vas a regalar»). */
 export interface Reservation {
   id: number;
   note: string | null;

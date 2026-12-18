@@ -118,7 +118,7 @@ describe('MyGiftsPage', () => {
       'Media Dune En 2 listas',
     ]);
     expect([...view.root.querySelectorAll('.segmented-item')].map(text)).toEqual([
-      'Regalos · 3',
+      'Deseos · 3',
       'Listas · 1',
     ]);
   });
@@ -126,7 +126,7 @@ describe('MyGiftsPage', () => {
   it('la acción de arriba cambia con la pestaña, sin volver a cargar', async () => {
     const view = await render([gift({})], [wishlist({})]);
     expect(view.action()).toBe('Agregar regalo');
-    expect(view.add()).toEqual(['Agregar regalo', '/regalos/nuevo']);
+    expect(view.add()).toEqual(['Agregar regalo', '/deseos/nuevo']);
 
     view.tap(1);
     expect(view.shown()).toEqual(['app-wishlists-panel']);
@@ -164,7 +164,7 @@ describe('MyGiftsPage', () => {
     expect(text(view.root.querySelector('app-wishlists-panel'))).toContain(
       'Todavía no tienes listas',
     );
-    expect(view.root.querySelector('ion-button[routerLink="/regalos/nuevo"]')).not.toBeNull();
+    expect(view.root.querySelector('ion-button[routerLink="/deseos/nuevo"]')).not.toBeNull();
     expect(view.root.querySelector('ion-button[routerLink="/listas/nueva"]')).not.toBeNull();
     // Esa es la acción: sin el «+», que diría lo mismo.
     expect(view.add()).toBeNull();

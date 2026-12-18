@@ -7,7 +7,7 @@ import { formatPrice } from './format';
 import { priorityOf } from './priority';
 
 /**
- * Un regalo como tarjeta: Mis regalos, una lista y Voy a regalar lo muestran igual. Va dentro de una
+ * Un regalo como tarjeta: Mis deseos, una lista y Lo que vas a regalar lo muestran igual. Va dentro de una
  * grilla con role="list" (`.gift-grid`); la tarjeta entera se toca, y qué abre lo decide la pantalla.
  *
  *   ┌───────────┐
@@ -88,7 +88,7 @@ import { priorityOf } from './priority';
 })
 export class GiftCard {
   readonly gift = input.required<Gift>();
-  /** La categoría y las notas. Voy a regalar no las muestra: ahí importa qué es y cuándo vence. */
+  /** La categoría y las notas. Lo que vas a regalar no las muestra: ahí importa qué es y cuándo vence. */
   readonly withDetails = input(true);
 
   protected readonly formatPrice = formatPrice;

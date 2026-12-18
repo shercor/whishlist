@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'regalos' },
+  { path: '', pathMatch: 'full', redirectTo: 'deseos' },
   {
     path: 'login',
     canActivate: [guestGuard],
@@ -21,17 +21,21 @@ export const routes: Routes = [
       import('./features/shared-link/shared-link.page').then((m) => m.SharedLinkPage),
   },
   {
-    path: 'regalos',
+    path: 'deseos',
     canActivate: [authGuard],
     loadComponent: () => import('./features/gifts/my-gifts.page').then((m) => m.MyGiftsPage),
   },
   {
-    path: 'regalos/nuevo',
+    path: 'deseos/nuevo',
     canActivate: [authGuard],
     loadComponent: () => import('./features/gifts/gift-form.page').then((m) => m.GiftFormPage),
   },
-  // Mis listas es una pestaña de Mis regalos; antes era una pantalla con esta dirección.
-  { path: 'listas', pathMatch: 'full', redirectTo: '/regalos?ver=listas' },
+  // Mis deseos se llamó Mis deseos (/regalos). Las direcciones viejas, también las guardadas en
+  // avisos, siguen llevando ahí, con su ?ver= (un redirect conserva la consulta).
+  { path: 'regalos', pathMatch: 'full', redirectTo: 'deseos' },
+  { path: 'regalos/nuevo', redirectTo: 'deseos/nuevo' },
+  // Mis listas es una pestaña de Mis deseos; antes era una pantalla con esta dirección.
+  { path: 'listas', pathMatch: 'full', redirectTo: '/deseos?ver=listas' },
   {
     path: 'listas/nueva',
     canActivate: [authGuard],
@@ -44,7 +48,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/wishlists/wishlist.page').then((m) => m.WishlistPage),
   },
   {
-    // La misma pantalla para una lista ajena, con otra ruta: el menú no marca «Mis regalos».
+    // La misma pantalla para una lista ajena, con otra ruta: es de Regalar, no de Mis deseos.
     path: 'regalar/:id',
     canActivate: [authGuard],
     loadComponent: () => import('./features/wishlists/wishlist.page').then((m) => m.WishlistPage),
@@ -62,10 +66,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/gifts/gift-form.page').then((m) => m.GiftFormPage),
   },
   {
-    path: 'descubrir',
+    // Regalar: lo que llevas reservado, arriba y resumido, y a quién regalarle (las listas de otros).
+    path: 'regalar',
     canActivate: [authGuard],
     loadComponent: () => import('./features/discover/discover.page').then((m) => m.DiscoverPage),
   },
+  // Descubrir y Voy a regalar eran dos secciones; ahora Descubrir es Regalar, y lo reservado se
+  // ve entero en /reservas, que se abre desde Regalar.
+  { path: 'descubrir', redirectTo: 'regalar' },
   // Buscar personas vive dentro de Amigos, que antes se llamó Gente (/mi-gente). Las direcciones
   // viejas siguen llevando ahí: /mi-gente, con su ?ver= (un redirect conserva la consulta).
   { path: 'personas', redirectTo: '/amigos?ver=buscar' },
@@ -76,6 +84,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/people/profile.page').then((m) => m.ProfilePage),
   },
   {
+    // Lo que vas a regalar, entero: una pantalla de más adentro de Regalar.
     path: 'reservas',
     canActivate: [authGuard],
     loadComponent: () =>

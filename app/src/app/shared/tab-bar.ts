@@ -6,13 +6,15 @@ import { filter } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { SECTION_SLIDE } from '../core/transitions/page-transitions';
 import { CurrentSection } from './current-section';
-import { SECTIONS, Section, injectCurrentPath, sectionCount } from './navigation';
+import { Avatar } from './avatar';
+import { PROFILE, Section, TAB_ORDER, injectCurrentPath, sectionCount } from './navigation';
 
 /** Cuándo se desliza entre secciones: con la barra a la vista (tailwind.css) y sin pedir menos movimiento. */
 const SLIDES = '(max-width: 47.99rem) and (prefers-reduced-motion: no-preference)';
 
 /**
- * La barra inferior del teléfono, como la de Tenpo: las cinco secciones a un toque del pulgar, la
+ * La barra inferior del teléfono, como la de Tenpo: las cuatro secciones a un toque del pulgar y,
+ * al centro, tu foto, que abre Mi perfil (sobresale un poco, como el botón central de Tenpo). La
  * actual con la barrita encendida en su borde de arriba (la misma del menú lateral, girada) y
  * su ícono y texto en ámbar. La barrita es una sola para toda la barra y se desliza hasta la
  * sección elegida, en vez de apagarse en una y encenderse en la otra. En escritorio no se ve: ahí está el menú lateral (tailwind.css).
@@ -22,56 +24,93 @@ const SLIDES = '(max-width: 47.99rem) and (prefers-reduced-motion: no-preference
  */
 @Component({
   selector: 'app-tab-bar',
-  imports: [IonIcon],
+  imports: [Avatar, IonIcon],
   template: `
-    <nav class="tab-bar" aria-label="Secciones" [style.--tab-index]="barIndex()">
+    <nav class="tab-bar" aria-label="Secciones" [style.--tab-index]="bar().index">
       <span
         class="tab-bar-indicator"
-        [class.is-hidden]="activeIndex() < 0"
+        [class.is-hidden]="bar().hidden"
+        [class.no-slide]="bar().jump"
         aria-hidden="true"
       ></span>
       @for (section of sections; track section.url) {
         @let current = section === active();
-        <a
-          class="tab-bar-item pressable"
-          [href]="section.url"
-          [attr.aria-current]="current ? (isAt(section) ? 'page' : 'true') : null"
-          (click)="go($event, section)"
-        >
-          <span class="tab-bar-icon">
-            <ion-icon [name]="section.icon" aria-hidden="true" />
-            @if (countOf(section); as count) {
-              <span class="tab-bar-badge" [attr.aria-label]="count + ' por ver'">{{
-                count > 99 ? '99+' : count
-              }}</span>
-            }
-          </span>
-          <span class="tab-bar-label">{{ section.title }}</span>
-        </a>
+        @if (section === profile) {
+          <!-- Tu foto, sin texto: se reconoce sola. El aro se enciende cuando estás en tu perfil. -->
+          @if (auth.user(); as user) {
+            <a
+              class="tab-bar-item tab-bar-profile pressable"
+              [href]="section.url"
+              aria-label="Mi perfil"
+              [attr.aria-current]="current ? (isAt(section) ? 'page' : 'true') : null"
+              (click)="go($event, section)"
+            >
+              <span class="tab-bar-avatar"
+                ><app-avatar [user]="user" class="size-11 text-sm"
+              /></span>
+            </a>
+          }
+        } @else {
+          <a
+            class="tab-bar-item pressable"
+            [href]="section.url"
+            [attr.aria-current]="current ? (isAt(section) ? 'page' : 'true') : null"
+            (click)="go($event, section)"
+          >
+            <span class="tab-bar-icon">
+              <ion-icon [name]="section.icon" aria-hidden="true" />
+              @if (countOf(section); as count) {
+                <span class="tab-bar-badge" [attr.aria-label]="count + ' por ver'">{{
+                  count > 99 ? '99+' : count
+                }}</span>
+              }
+            </span>
+            <span class="tab-bar-label">{{ section.title }}</span>
+          </a>
+        }
       }
     </nav>
   `,
 })
 export class TabBar {
-  private readonly auth = inject(AuthService);
+  protected readonly auth = inject(AuthService);
   private readonly nav = inject(NavController);
   private readonly path = injectCurrentPath();
   private readonly currentSection = inject(CurrentSection);
 
-  protected readonly sections = SECTIONS;
+  protected readonly sections = TAB_ORDER;
+  protected readonly profile = PROFILE;
   protected readonly active = this.currentSection.section;
   /** La posición de la sección actual, para mover la barrita; -1 si no hay ninguna. */
   protected readonly activeIndex = computed(() => {
     const active = this.active();
     return active ? this.sections.indexOf(active) : -1;
   });
+  /** En tu perfil la barrita se apaga: lo marca el aro de tu foto, que sobresale de la barra. */
+  protected readonly onProfile = computed(() => this.active() === PROFILE);
   /**
-   * Dónde está la barrita: la sección actual o, si no hay, la última que lo fue, para que se apague
-   * en su lugar en vez de deslizarse a la primera mientras desaparece.
+   * La barrita: dónde está, si se ve y si aparece sin deslizarse.
+   * - Sin sección, o en tu perfil, se apaga **donde estaba**: no viaja hasta tu foto, que tiene su
+   *   propio brillo (sube desde abajo, tailwind.css). Antes se deslizaba hacia el centro y el brillo
+   *   parecía llegar de un lado.
+   * - Al volver a una sección desde ahí, aparece directo en ella (`jump`), sin cruzar la barra.
+   * - Entre dos secciones, se desliza hasta la nueva.
    */
-  protected readonly barIndex = linkedSignal<number, number>({
-    source: this.activeIndex,
-    computation: (index, previous) => (index >= 0 ? index : (previous?.value ?? 0)),
+  protected readonly bar = linkedSignal<
+    { index: number; hidden: boolean },
+    { index: number; hidden: boolean; jump: boolean }
+  >({
+    source: () => ({
+      index: this.activeIndex(),
+      hidden: this.activeIndex() < 0 || this.onProfile(),
+    }),
+    computation: (now, previous) => {
+      const last = previous?.value;
+      if (now.hidden) {
+        return { index: last?.index ?? 0, hidden: true, jump: false };
+      }
+      return { index: now.index, hidden: false, jump: !last || last.hidden };
+    },
   });
 
   constructor() {

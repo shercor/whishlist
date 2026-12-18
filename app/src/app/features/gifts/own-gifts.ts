@@ -17,14 +17,14 @@ import { giftLists } from '../../shared/format';
 import { Notify } from '../../shared/notify';
 
 /**
- * La pestaña Mis regalos de Agregar regalo, cuando se entra desde una lista: los que ya tengo y no
+ * La pestaña Mis deseos de Agregar regalo, cuando se entra desde una lista: los que ya tengo y no
  * están en ella. Cada uno se suma con su botón, sin salir, para poder sumar varios.
  */
 @Component({
   selector: 'app-own-gifts',
   imports: [IonButton, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner],
   template: `
-    <div role="list" aria-label="Mis regalos que no están en la lista" class="card overflow-hidden">
+    <div role="list" aria-label="Mis deseos que no están en la lista" class="card overflow-hidden">
       @for (gift of gifts(); track gift.id) {
         <div
           role="listitem"

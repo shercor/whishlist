@@ -15,7 +15,7 @@ import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { WishlistCard } from '../../shared/wishlist-card';
 
-/** La pestaña Listas de Mis regalos. La carga la pide la pantalla (my-gifts.page.ts). */
+/** La pestaña Listas de Mis deseos. La carga la pide la pantalla (my-gifts.page.ts). */
 @Component({
   selector: 'app-wishlists-panel',
   imports: [

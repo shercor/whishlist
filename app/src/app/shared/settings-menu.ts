@@ -1,36 +1,43 @@
-import { Component, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { Component, inject, isDevMode, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router } from '@angular/router';
-import { IonIcon, IonItem, IonLabel, IonList, IonPopover, NavController } from '@ionic/angular';
+import { IonIcon, IonItem, IonLabel, IonList, IonPopover } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { filter, map, tap } from 'rxjs';
-import { logOutOutline, moonOutline, personCircleOutline, sunnyOutline } from 'ionicons/icons';
+import { filter } from 'rxjs';
+import {
+  constructOutline,
+  logOutOutline,
+  moonOutline,
+  settingsOutline,
+  sunnyOutline,
+} from 'ionicons/icons';
 import { AuthService } from '../core/auth/auth.service';
 import { ThemeService } from '../core/theme/theme.service';
-import { Avatar } from './avatar';
+import { AdminPanel } from '../features/admin/admin-menu';
 import { injectSignOut } from './sign-out';
 
 /**
- * Tu foto en la esquina superior derecha, y al tocarla el menú de tu cuenta:
- * Mi perfil, modo claro u oscuro y cerrar sesión. Cerrar sesión va al final y detrás de un toque
- * más: suelto en el menú lateral se apretaba sin querer.
+ * La tuerca de la esquina superior derecha, con lo que es de la app y no de tu perfil: el modo
+ * claro u oscuro, el menú de administrador (solo mientras se desarrolla) y cerrar sesión, al final
+ * y en rojo. Tu perfil se abre desde tu foto, al centro de la barra inferior (en escritorio, al pie
+ * del menú lateral): así la navegación y la configuración no se mezclan.
  *
  * Va en la barra superior (top-bar.ts), que es una sola para toda la app. Sin sesión no muestra nada.
  */
 @Component({
-  selector: 'app-user-menu',
-  imports: [Avatar, IonIcon, IonItem, IonLabel, IonList, IonPopover],
+  selector: 'app-settings-menu',
+  imports: [IonIcon, IonItem, IonLabel, IonList, IonPopover],
   template: `
-    @if (auth.user(); as user) {
+    @if (auth.user()) {
       <button
         type="button"
-        class="user-menu-trigger pressable"
-        aria-label="Tu cuenta"
+        class="settings-trigger pressable"
+        aria-label="Configuración"
         aria-haspopup="menu"
         [attr.aria-expanded]="open()"
         (click)="show($event)"
       >
-        <app-avatar [user]="user" class="size-8" />
+        <ion-icon name="settings-outline" aria-hidden="true" />
       </button>
 
       <ion-popover
@@ -43,28 +50,8 @@ import { injectSignOut } from './sign-out';
         (didDismiss)="open.set(false)"
       >
         <ng-template>
-          <div class="flex items-center gap-3 px-4 pt-4 pb-3">
-            <span class="user-menu-avatar"><app-avatar [user]="user" class="size-10" /></span>
-            <div class="min-w-0">
-              <!-- Tu nombre aunque no se lo muestres a nadie: este menú solo lo ves tú. -->
-              <p class="m-0 truncate font-medium">{{ user.name || user.display_name }}</p>
-              <p class="m-0 truncate text-sm text-neutral-500 dark:text-neutral-400">
-                {{ user.handle }}
-              </p>
-            </div>
-          </div>
+          <p class="section-title m-0 px-4 pt-4 pb-2">Configuración</p>
           <ion-list lines="none" role="menu">
-            <ion-item
-              button
-              role="menuitem"
-              [detail]="false"
-              [class.selected]="onProfile()"
-              [attr.aria-current]="onProfile() ? 'page' : null"
-              (click)="goToProfile()"
-            >
-              <ion-icon slot="start" name="person-circle-outline" aria-hidden="true" />
-              <ion-label>Mi perfil</ion-label>
-            </ion-item>
             <!-- No cierra el menú: así se ve el cambio y se puede volver atrás. -->
             <ion-item button role="menuitem" [detail]="false" (click)="theme.toggle()">
               <ion-icon
@@ -74,6 +61,12 @@ import { injectSignOut } from './sign-out';
               />
               <ion-label>{{ theme.isDark() ? 'Modo claro' : 'Modo oscuro' }}</ion-label>
             </ion-item>
+            @if (devMode) {
+              <ion-item button role="menuitem" [detail]="false" (click)="openAdmin()">
+                <ion-icon slot="start" name="construct-outline" aria-hidden="true" />
+                <ion-label>Administrador</ion-label>
+              </ion-item>
+            }
             <ion-item
               button
               role="menuitem"
@@ -90,29 +83,27 @@ import { injectSignOut } from './sign-out';
     }
   `,
 })
-export class UserMenu {
+export class SettingsMenu {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
-  private readonly nav = inject(NavController);
-  private readonly router = inject(Router);
+  private readonly admin = inject(AdminPanel);
   private readonly signOut = injectSignOut();
+  /** El menú de administrador no llega a producción. */
+  protected readonly devMode = isDevMode();
 
   protected readonly open = signal(false);
-  /** Si ya estás en Mi perfil: su fila se marca como la sección actual del menú lateral. */
-  protected readonly onProfile = toSignal(
-    this.router.events.pipe(
-      filter((event) => event instanceof NavigationEnd),
-      // El menú sigue vivo al cambiar de pantalla: con el atrás del teléfono, quedaría abierto.
-      tap(() => this.open.set(false)),
-      map(() => isProfile(this.router.url)),
-    ),
-    { initialValue: isProfile(this.router.url) },
-  );
   /** El toque que abrió el menú: el popover se ubica junto a él. */
   protected readonly event = signal<Event | undefined>(undefined);
 
   constructor() {
-    addIcons({ logOutOutline, moonOutline, personCircleOutline, sunnyOutline });
+    addIcons({ constructOutline, logOutOutline, moonOutline, settingsOutline, sunnyOutline });
+    // El menú sigue vivo al cambiar de pantalla: con el atrás del teléfono, quedaría abierto.
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.open.set(false));
   }
 
   protected show(event: Event): void {
@@ -137,18 +128,13 @@ export class UserMenu {
     );
   }
 
-  protected async goToProfile(): Promise<void> {
+  protected openAdmin(): void {
     this.open.set(false);
-    // Como las secciones del menú lateral: Mi perfil es una raíz, no un paso más adelante.
-    await this.nav.navigateRoot('/perfil');
+    this.admin.open.set(true);
   }
 
   protected async signOutNow(): Promise<void> {
     this.open.set(false);
     await this.signOut();
   }
-}
-
-function isProfile(url: string): boolean {
-  return url.split(/[?#]/)[0] === '/perfil';
 }

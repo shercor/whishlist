@@ -62,7 +62,7 @@ export class GiftFormPage implements ViewWillEnter {
   private readonly nav = inject(NavController);
   private readonly notify = inject(Notify);
 
-  /** El :id de la lista desde la que se entró, de la ruta. Sin él, se entró desde Mis regalos. */
+  /** El :id de la lista desde la que se entró, de la ruta. Sin él, se entró desde Mis deseos. */
   readonly id = input<string>();
   protected readonly wishlistId = computed(() => (this.id() ? Number(this.id()) : null));
   protected readonly wishlistName = signal('');
@@ -80,7 +80,7 @@ export class GiftFormPage implements ViewWillEnter {
     this.own()
       ? // Con tres no caben los íconos en el teléfono.
         [
-          { id: 'propios', title: 'Mis regalos' },
+          { id: 'propios', title: 'Mis deseos' },
           { id: 'catalogo', title: 'Catálogo' },
           { id: 'manual', title: 'Escribirlo' },
         ]
@@ -262,9 +262,9 @@ export class GiftFormPage implements ViewWillEnter {
     await this.back();
   }
 
-  /** A la lista desde la que se entró, o a Mis regalos. */
+  /** A la lista desde la que se entró, o a Mis deseos. */
   protected async back(): Promise<void> {
     const id = this.id();
-    await this.nav.navigateBack(id ? ['/listas', id] : '/regalos');
+    await this.nav.navigateBack(id ? ['/listas', id] : '/deseos');
   }
 }

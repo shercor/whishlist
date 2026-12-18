@@ -73,7 +73,7 @@ El usuario confía en ella para **la estructura y las ideas**, no para el
 | `app/src/animations.css` | Curvas, keyframes y clases de animación |
 | `app/src/patron-regalos.svg` | El patrón de regalos del fondo |
 | `app/public/logo-wishlist-sobre-*.png` | El logo en sus dos versiones (texto claro u oscuro) |
-| `app/src/app/shared/` | Piezas compartidas: `avatar.ts`, `user-menu.ts` (foto y menú de la cuenta), `sign-out.ts` |
+| `app/src/app/shared/` | Piezas compartidas: `avatar.ts`, `settings-menu.ts` (la tuerca de configuración), `tab-bar.ts`, `top-bar.ts`, `sign-out.ts` |
 | `app/src/app/core/theme/theme.service.ts` | Modo claro u oscuro, por clase (`.ion-palette-dark` en `<html>`) y elegible |
 
 Antes de escribir una clase nueva, buscar si ya existe en `tailwind.css`. Una
@@ -189,7 +189,7 @@ Son tres recursos que se repiten y amarran la identidad:
   derecha**, al alcance del pulgar, fija sobre la barra inferior (a Sebastián
   le gustó así):
   - **Agregar algo es un «+» redondo** (`<app-add-button slot="fixed">`,
-    `shared/add-button.ts`): en Mis regalos (agrega un regalo, o una lista en
+    `shared/add-button.ts`): en Mis deseos (agrega un regalo, o una lista en
     la pestaña Listas), en una lista propia y en la pestaña Grupos de Amigos
     (crea un grupo).
   - **Lo demás lleva ícono y texto** (`.floating-slot` con
@@ -200,8 +200,9 @@ Son tres recursos que se repiten y amarran la identidad:
     (`max-md:hidden`). Una por pantalla, y ninguna si está vacía: ahí el botón
     va en el estado vacío.
 
-  La esquina de abajo a la izquierda es del menú de
-  administrador, que solo existe mientras se desarrolla.
+  El menú de administrador (solo mientras se desarrolla) se abre desde la
+  tuerca de configuración y aparece abajo a la izquierda; ya no es un botón
+  flotante.
 - Campos, selects, casillas con texto y botones con forma de opción usan
   `.control`: mismo alto, radio y fuente, y 16 px de letra en el teléfono
   (evita el zoom de iOS). Lo elegido (`:checked`, `aria-pressed`) se tiñe de
@@ -221,7 +222,7 @@ Son tres recursos que se repiten y amarran la identidad:
   la categoría pequeña, el nombre en hasta 2 líneas, las notas en hasta 2
   líneas y el precio al pie (`mt-auto`), con los chips de estado a su lado. Al
   pasar el mouse sube 2 px y su borde se enciende de ámbar. La usan Mis
-  regalos, una lista y Voy a regalar. Lo que cambia entre ellas va adentro: un
+  regalos, una lista y Lo que vas a regalar. Lo que cambia entre ellas va adentro: un
   chip, junto al precio; un botón, al pie, con el atributo `action`.
 - **En qué listas está un regalo** (solo en lo propio): una línea chica bajo el
   precio, con `giftLists()`: el nombre si es una, "En 2 listas" si son más y
@@ -238,19 +239,28 @@ Son tres recursos que se repiten y amarran la identidad:
   (`rounded-xl bg-amber-50 dark:bg-amber-500/15`). Las iniciales quedan solo
   para las personas (`app-avatar`).
 - **Listas en tarjetas** (`shared/wishlist-card.ts` dentro de
-  `.wishlist-grid`, con `role="list"`): Mis regalos, Descubrir y el perfil de
+  `.wishlist-grid`, con `role="list"`): Mis deseos, Descubrir y el perfil de
   alguien muestran una lista igual. Arriba el regalo (o, con `withOwner`, la
   foto y el usuario de la dueña) y el nombre; debajo la descripción en 2
   líneas; al pie, cuántos regalos tiene y sus chips. Una columna en el
   teléfono y tantas de 16rem como quepan; una sola lista no se estira.
-- **Descubrir** va en dos secciones con `h2`: "De tus amigos y grupos" arriba, con
-  el borde ámbar tenue (`[highlighted]`), y "Más listas" debajo. La primera
-  muestra 6 y un botón "Ver las N", para no mandar el resto muy abajo, y trae
-  todo lo que puedes abrir de quienes sigues, también lo privado que te dieron,
-  y lo público de quienes están en tus grupos. Si no hay nada de ellos, no hay
-  secciones ni títulos. El borde
-  encendido sin tocar es solo para esto: si se usa en más tarjetas, deja de
-  destacar.
+- **Regalar** (`/regalar`, antes Descubrir y Lo que vas a regalar) abre con lo que ya
+  prometiste y sigue con a quién regalarle, como **secciones de una misma
+  pantalla, no pestañas** (ver §6, "Pestañas o secciones"):
+  - Arriba, "Lo que vas a regalar" (`giving-summary.ts`): el amigo secreto si
+    ya sabes a quién le regalas, y una tarjeta con las tres cifras (regalos,
+    personas, total), para quién y cuándo se suelta la primera reserva (en
+    ámbar con 3 días o menos). Toda la tarjeta abre el detalle, `/reservas`
+    ("Lo que vas a regalar", una pantalla de más adentro de Regalar). Sin
+    nada reservado no aparece. Mientras se busca, se esconde.
+  - Debajo, el buscador y las listas de otros, en dos secciones con `h2`:
+    "De tus amigos y grupos" arriba, con el borde ámbar tenue
+    (`[highlighted]`), y "Más listas" debajo. La primera muestra 6 y un botón
+    "Ver las N", para no mandar el resto muy abajo, y trae todo lo que puedes
+    abrir de quienes sigues, también lo privado que te dieron, y lo público de
+    quienes están en tus grupos. Si no hay nada de ellos, no hay secciones ni
+    títulos. El borde encendido sin tocar es solo para esto: si se usa en más
+    tarjetas, deja de destacar.
 - **Chips de estado:** `.status-chip` (neutro: Privada, Pública) y la fecha
   del evento con `<app-event-chip [date]>` (`shared/event-chip.ts`): "Faltan
   12 días" en ámbar mientras falta y en gris cuando pasó, con la fecha completa
@@ -284,7 +294,7 @@ Son tres recursos que se repiten y amarran la identidad:
   - Las aclaraciones permanentes van en **una línea con ícono** sobre el
     contenido (la de "No verás si alguien reservó tus regalos..."), no en una
     franja.
-- **Listas agrupadas** (Voy a regalar: reservas por persona): lo que agrupa
+- **Listas agrupadas** (Lo que vas a regalar: reservas por persona): lo que agrupa
   es un **encabezado de sección fuera de las tarjetas**, sobre el fondo, con
   foto, `h2` grande y, debajo, un enlace secundario gris (`a.list-link` con
   `chevron-forward`) y el chip de la fecha. Debajo, el contenido del grupo: en
@@ -292,7 +302,7 @@ Son tres recursos que se repiten y amarran la identidad:
   Nunca el encabezado como una fila más de la tarjeta: se lee al mismo nivel
   que lo que agrupa. Entre grupos, bastante más espacio que dentro de uno
   (`gap-9`).
-- **Resumen arriba, si ayuda a decidir.** Voy a regalar abre con una tarjeta
+- **Resumen arriba, si ayuda a decidir.** Lo que vas a regalar abre con una tarjeta
   de tres cifras (regalos, personas, total aprox.): número en `font-display`
   y su nombre chico debajo, en un `<dl>`. Una cifra que no se puede dar
   completa (faltan páginas, monedas distintas) no se muestra: mejor nada que
@@ -385,7 +395,7 @@ Son tres recursos que se repiten y amarran la identidad:
     saque (un select `.control`, que se guarda al elegir), el sorteo para quien
     administra (deshabilitado con menos de tres) y quiénes participan, sin decir
     nunca a quién le tocó a cada uno.
-  - Fuera del detalle nunca se escribe a quién te tocó: en Voy a regalar, arriba
+  - Fuera del detalle nunca se escribe a quién te tocó: en Lo que vas a regalar, arriba
     de las reservas, cada uno en curso es una fila "Ya sabes a quién le regalas"
     con la cuenta regresiva.
 - **Entrar por un enlace** (`/g/:token`, `group-link.page.ts`): una tarjeta
@@ -402,14 +412,29 @@ Son tres recursos que se repiten y amarran la identidad:
 - **Hojas** (`ion-modal.auto-height` con `.modal-body`): en el teléfono suben
   desde abajo (`breakpoints [0, 1]`) y en escritorio son una tarjeta de 28rem.
   Arriba llevan un `h2` y el botón de cerrar (`fill="clear" color="medium"`).
-- **Las secciones son cinco**, definidas en `shared/navigation.ts` (`SECTIONS`):
-  Mis regalos, Descubrir, Voy a regalar, Amigos y Notificaciones, esta última
-  siempre al final. Cinco es lo que cabe cómodo en la barra inferior. Antes de
-  sumar una sección nueva, busca dentro de cuál cabe: así tus listas viven
-  dentro de Mis regalos, Personas dentro de Amigos, como buscador, y Avisos y
-  Solicitudes dentro de Notificaciones.
+- **Las secciones son cuatro y tu perfil**, definidas en `shared/navigation.ts`
+  (`SECTIONS` y `PROFILE`): Mis deseos, Regalar, Amigos y Notificaciones, esta
+  última siempre al final. Cada una es un trabajo distinto: lo que pides, lo
+  que regalas, tu gente y lo que te espera. Antes de sumar una sección nueva,
+  busca dentro de cuál cabe: así tus listas viven dentro de Mis deseos,
+  Personas dentro de Amigos, como buscador, lo reservado dentro de Regalar, y
+  Avisos y Solicitudes dentro de Notificaciones.
+- **Pestañas o secciones.** Las pestañas (`app-segmented`) son para ver cosas
+  del mismo tipo de otra forma o con otro filtro (Deseos y Listas, Avisos y
+  Solicitudes). Dos trabajos distintos no van en pestañas: van como secciones
+  de una pantalla, lo urgente o lo prometido arriba y resumido, con su detalle
+  a un toque (Regalar). Así lo pidió Sebastián.
 - **En el teléfono, barra inferior** (`shared/tab-bar.ts`), como la de Tenpo.
   - Es de vidrio, con la línea ámbar tenue arriba.
+  - Orden: Mis deseos, Regalar, **tu foto al centro**, Amigos y Notificaciones
+    (`TAB_ORDER`). Tu foto va sin texto, más grande y sobresaliendo un poco,
+    como el botón central de Tenpo, y abre Mi perfil. Lleva el aro con
+    separación, tenue, que se enciende de ámbar cuando estás en tu perfil.
+    Ahí la barrita se apaga **donde estaba** (no viaja hasta la foto) y la
+    foto se ilumina: un halo ámbar que **sube desde abajo** y queda vivo, con
+    puntos más y menos intensos que cambian de lugar (dos capas cónicas
+    borrosas que giran a distinto ritmo, pedido por Sebastián). Al volver a
+    una sección, su barrita aparece ahí mismo, sin cruzar la barra.
   - La sección actual lleva la barrita encendida en el borde de arriba, y su
     ícono y texto en ámbar, sin negrita: en negrita el texto salta y no cabe.
   - El globito suma los contadores de la sección.
@@ -419,17 +444,19 @@ Son tres recursos que se repiten y amarran la identidad:
     marca lo mismo.
   - La barrita es una sola y se desliza hasta la sección elegida.
   - El menú lateral se apaga en el teléfono, así que el ☰ desaparece solo.
-- **Desde `md`, menú lateral:** solo para navegar. Lleva el logo y las mismas
-  secciones, con un ancho fijo de 15rem. Los ajustes no van ahí.
+- **Desde `md`, menú lateral:** solo para navegar. Lleva el logo, las mismas
+  cuatro secciones y, al pie, tú: tu foto con el aro y "Mi perfil", que se
+  marca con la barrita como una sección más. Ancho fijo de 15rem. Los ajustes
+  no van ahí: son la tuerca.
 - **Pestañas dentro de una pantalla** (`<app-segmented>`, `shared/segmented.ts`):
   texto sin caja sobre una línea tenue, y la actual en ámbar con la barrita
   encendida debajo, que se desliza hasta la otra al cambiar (la de la barra
   inferior, abajo en vez de arriba). Sin cajas se leen como pestañas y no
   como botones sueltos. La barrita la pone el CSS solo, según cuál esté
   elegida: no hace falta marcarla en el HTML.
-  - Las usan Mis regalos, Amigos, un grupo, Notificaciones y Agregar regalo. Siempre ese
+  - Las usan Mis deseos, Amigos, un grupo, Notificaciones y Agregar regalo. Siempre ese
     componente: no escribir `.segmented` a mano en una pantalla.
-  - Con tres pestañas, los textos son cortos y sin ícono ("Mis regalos",
+  - Con tres pestañas, los textos son cortos y sin ícono ("Mis deseos",
     "Catálogo", "Escribirlo"), para que quepan en el teléfono. Las tres de
     Amigos caben justo, con su número y el globito, en 360 px.
   - **Cambiar de pestaña es inmediato**: no navega, no carga y no muestra
@@ -449,9 +476,12 @@ Son tres recursos que se repiten y amarran la identidad:
   espacio, y al salir vuelve a su lugar (a Sebastián le gustó así). Vuelve a la
   pantalla anterior, tal como quedó; al recargar, a la que está por encima
   (`parentOf` en `top-bar.ts`). Una pantalla nueva de más adentro se agrega ahí.
-- **Tu cuenta:** tu foto a la derecha de la barra superior. Al tocarla se
-  abre el menú con Mi perfil, el modo claro u oscuro y, al final y en rojo,
-  Cerrar sesión.
+- **Configuración: la tuerca** a la derecha de la barra superior
+  (`settings-menu.ts`). Abre un menú con lo que es de la app y no de tu perfil:
+  el modo claro u oscuro, el menú de administrador (solo mientras se
+  desarrolla) y, al final y en rojo, Cerrar sesión. Tu perfil no está ahí: es
+  tu foto al centro de la barra inferior y, en escritorio, la fila con tu foto
+  al pie del menú lateral. Navegar y configurar no se mezclan.
 - **Títulos de sección:** `.section-title`, con la cuenta tras un punto medio
   ("Regalos · 26", "Te siguen · 0"), nunca entre paréntesis.
   Aclaraciones: `.hint`. Texto secundario:
@@ -475,14 +505,14 @@ Son tres recursos que se repiten y amarran la identidad:
   - **Fredoka** (`font-display`) para los títulos: el `h1` de cada pantalla
     y los `h2` de hojas, estados vacíos y encabezados de grupo ya la toman
     solos. También para un número que hace de título, como los del resumen de
-    Voy a regalar. No para `.section-title` ni para el texto de las tarjetas.
+    Lo que vas a regalar. No para `.section-title` ni para el texto de las tarjetas.
   - Vienen de `@fontsource-variable/*`, cargadas en `angular.json`: funcionan
     sin conexión y no avisan a Google de quién abre la app. Para cambiar una,
     se cambia el paquete y el nombre en `@theme`.
 - **Avatares** (`app-avatar`): foto o iniciales. Cuando el avatar es un botón,
   o es "tú", lleva un **aro con separación**: 2 px de espacio entre la foto y el
   aro, que se enciende de ámbar al pasar el mouse o con lo que abre activo. Ver
-  `.user-menu-trigger` y `.user-menu-avatar`. El espacio hace que el aro se lea
+  `.tab-bar-avatar` y `.user-menu-avatar`. El espacio hace que el aro se lea
   como marco con cualquier foto.
 
 ## 8. Movimiento
@@ -534,7 +564,7 @@ Solo `transform` y `opacity`, con las clases de `animations.css` y las curvas
 - **El vidrio de un popover o modal no desenfoca.** Ionic deja "llena" su
   animación de opacidad al abrir, y mientras exista Chrome corta lo que ve
   `backdrop-filter`. Al abrirse (`didPresent`), fijar el estado final y soltar
-  la animación: ver `settle()` en `shared/user-menu.ts`.
+  la animación: ver `settle()` en `shared/settings-menu.ts`.
 - **El vidrio tampoco desenfoca mientras su pantalla se apaga o aparece**
   (opacidad, recorte o desenfoque en la página). Durante la animación la página
   lleva `.page-fading`, que deja opacas las `.card` y `.notice-info`. Una
@@ -592,7 +622,7 @@ TOKEN=$(docker compose exec -T app php artisan tinker --execute \
 # 2. Las capturas (carpeta de salida en el scratchpad de la sesión):
 node .claude/skills/diseno-wishlist/scripts/capturas.mjs --token="$TOKEN" \
   --out=<carpeta> --paths=/listas/1,/perfil --widths=420,1280 --themes=oscuro,claro \
-  [--hover='.card > .tappable-row'] [--click=.user-menu-trigger] [--scroll=300]
+  [--hover='.card > .tappable-row'] [--click=.settings-trigger] [--scroll=300]
 
 # 3. Revocar el token al terminar:
 curl -s -X DELETE localhost:8080/api/v1/tokens/current \

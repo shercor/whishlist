@@ -1,14 +1,14 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
-import { SECTIONS, Section, sectionFor } from './navigation';
+import { Section, TAB_ORDER, sectionFor } from './navigation';
 
 const KEY = 'whishlist.seccion';
 
 /**
  * La sección en que está la persona, para marcarla en la barra inferior y en el menú lateral. En una
  * pantalla de más adentro (una lista, un perfil, editar) sigue siendo la sección desde la que se
- * llegó: la misma lista ajena se abre desde Descubrir, Voy a regalar o un aviso.
+ * llegó: la misma lista ajena se abre desde Regalar, un perfil o un aviso.
  */
 @Injectable({ providedIn: 'root' })
 export class CurrentSection {
@@ -17,7 +17,7 @@ export class CurrentSection {
   private readonly opened = new Map<string, Section>();
   private readonly current = signal<Section | undefined>(saved());
 
-  /** Solo falta si se entra directo a una pantalla que no es de ninguna, como /perfil. */
+  /** Solo falta si se entra directo a una pantalla que no es de ninguna, como la de error. */
   readonly section = this.current.asReadonly();
 
   constructor() {
@@ -37,6 +37,7 @@ export class CurrentSection {
     const path = pathOf(url);
     return (
       sectionFor(path) ??
+      ownerOf(path) ??
       (fromHistory ? (this.opened.get(path) ?? homeOf(path)) : undefined) ??
       this.current() ??
       homeOf(path)
@@ -57,12 +58,21 @@ function pathOf(url: string): string {
   return url.split(/[?#]/)[0];
 }
 
+/**
+ * La sección de una pantalla de más adentro que es de una sola, se llegue de donde se llegue: lo
+ * que vas a regalar, entero, es de Regalar (su flecha vuelve ahí), aunque se abra desde un aviso.
+ */
+function ownerOf(path: string): Section | undefined {
+  const owners: Record<string, string> = { '/reservas': '/regalar' };
+  return owners[path] ? sectionFor(owners[path]) : undefined;
+}
+
 /** La sección de una pantalla de más adentro cuando no se sabe desde dónde se abrió. */
 function homeOf(path: string): Section | undefined {
   const homes: Record<string, string> = {
-    '/regalos/': '/regalos',
-    '/listas/': '/regalos',
-    '/regalar/': '/descubrir',
+    '/deseos/': '/deseos',
+    '/listas/': '/deseos',
+    '/regalar/': '/regalar',
     '/u/': '/amigos',
     '/grupos/': '/amigos',
   };
@@ -74,7 +84,7 @@ function homeOf(path: string): Section | undefined {
 function saved(): Section | undefined {
   try {
     const url = sessionStorage.getItem(KEY);
-    return SECTIONS.find((section) => section.url === url);
+    return TAB_ORDER.find((section) => section.url === url);
   } catch {
     return undefined;
   }

@@ -1,14 +1,21 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, Injectable, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { IonButton, IonIcon, NavController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { closeOutline, constructOutline, playOutline } from 'ionicons/icons';
+import { closeOutline, playOutline } from 'ionicons/icons';
 import { PageTransitionService } from '../../core/transitions/page-transition.service';
 import { SECTIONS } from '../../shared/navigation';
 
+/** Si el menú de administrador está abierto. Lo abre la tuerca de la barra superior (settings-menu.ts). */
+@Injectable({ providedIn: 'root' })
+export class AdminPanel {
+  readonly open = signal(false);
+}
+
 /**
  * Menú de administrador, abajo a la izquierda: por ahora, elegir la animación al cambiar de
- * pantalla. Solo existe mientras se desarrolla (app.ts lo muestra con isDevMode()).
+ * pantalla. Solo existe mientras se desarrolla (app.ts lo muestra con isDevMode()), y se abre desde
+ * la tuerca de configuración: antes era un botón flotante que tapaba la pantalla.
  */
 @Component({
   selector: 'app-admin-menu',
@@ -23,7 +30,18 @@ import { SECTIONS } from '../../shared/navigation';
         class="card mb-2 flex max-h-[70vh] w-80 max-w-[calc(100vw-2rem)] flex-col overflow-hidden"
       >
         <header class="border-b border-neutral-100 px-4 pt-3 pb-2 dark:border-white/5">
-          <h2 id="admin-menu-title" class="section-title mb-1">Administrador</h2>
+          <div class="flex items-start justify-between gap-2">
+            <h2 id="admin-menu-title" class="section-title mb-1">Administrador</h2>
+            <ion-button
+              fill="clear"
+              color="medium"
+              class="-mt-2 -mr-3 shrink-0"
+              aria-label="Cerrar el menú de administrador"
+              (click)="open.set(false)"
+            >
+              <ion-icon slot="icon-only" name="close-outline" />
+            </ion-button>
+          </div>
           <p class="m-0 text-sm font-medium">Animación al cambiar de pantalla</p>
           <p class="hint m-0 mt-0.5">
             Se usa al entrar a algo, como una lista, y al volver. Entre las secciones de la barra
@@ -64,18 +82,6 @@ import { SECTIONS } from '../../shared/navigation';
         </footer>
       </section>
     }
-
-    <button
-      type="button"
-      class="pressable flex size-11 items-center justify-center rounded-full border-0 bg-neutral-900 text-xl text-white shadow-lg ring-1 ring-black/10 dark:bg-white dark:text-neutral-900"
-      [attr.aria-expanded]="open()"
-      aria-controls="admin-menu"
-      [attr.aria-label]="open() ? 'Cerrar el menú de administrador' : 'Menú de administrador'"
-      [title]="open() ? 'Cerrar' : 'Menú de administrador'"
-      (click)="open.set(!open())"
-    >
-      <ion-icon [name]="open() ? 'close-outline' : 'construct-outline'" aria-hidden="true" />
-    </button>
   `,
 })
 export class AdminMenu {
@@ -83,10 +89,10 @@ export class AdminMenu {
   private readonly nav = inject(NavController);
   private readonly router = inject(Router);
 
-  protected readonly open = signal(false);
+  protected readonly open = inject(AdminPanel).open;
 
   constructor() {
-    addIcons({ closeOutline, constructOutline, playOutline });
+    addIcons({ closeOutline, playOutline });
   }
 
   /**

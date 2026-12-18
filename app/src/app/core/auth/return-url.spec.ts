@@ -6,12 +6,12 @@ describe('returnUrl', () => {
     expect(returnUrl('/regalar/9?x=1')).toBe('/regalar/9?x=1');
   });
 
-  it('sin nada, o con algo que saldría de la app, lleva a Mis regalos', () => {
-    expect(returnUrl(null)).toBe('/regalos');
-    expect(returnUrl('')).toBe('/regalos');
-    expect(returnUrl('https://otro.sitio/robar')).toBe('/regalos');
-    expect(returnUrl('//otro.sitio')).toBe('/regalos');
-    expect(returnUrl('/\\otro.sitio')).toBe('/regalos');
-    expect(returnUrl('/login')).toBe('/regalos');
+  it('sin nada, o con algo que saldría de la app, lleva a Mis deseos', () => {
+    expect(returnUrl(null)).toBe('/deseos');
+    expect(returnUrl('')).toBe('/deseos');
+    expect(returnUrl('https://otro.sitio/robar')).toBe('/deseos');
+    expect(returnUrl('//otro.sitio')).toBe('/deseos');
+    expect(returnUrl('/\\otro.sitio')).toBe('/deseos');
+    expect(returnUrl('/login')).toBe('/deseos');
   });
 });

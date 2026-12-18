@@ -82,7 +82,7 @@ import { Notify } from '../../shared/notify';
                 Unirme
               }
             </ion-button>
-            <ion-button fill="clear" color="medium" class="mt-1" routerLink="/regalos"
+            <ion-button fill="clear" color="medium" class="mt-1" routerLink="/deseos"
               >Ahora no</ion-button
             >
           </section>

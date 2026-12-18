@@ -2,7 +2,7 @@
 export const REQUESTS_PATH = '/avisos?ver=solicitudes';
 
 /**
- * El ícono de un aviso: el de la sección adonde lleva, el mismo del menú (Voy a regalar, Amigos...).
+ * El ícono de un aviso: el de la sección adonde lleva, el mismo del menú (Lo que vas a regalar, Amigos...).
  * Así se reconoce de qué se trata antes de leerlo.
  */
 export function noticeIcon(path: string | null): string {

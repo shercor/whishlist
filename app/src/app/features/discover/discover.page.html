@@ -4,17 +4,27 @@
   </ion-refresher>
 
   <main class="mx-auto w-full max-w-5xl px-4 py-5 md:px-6 md:py-8">
-    <div class="enter-up mb-4 md:mb-6">
-      <h1 class="mt-0 mb-1 text-2xl font-semibold tracking-tight md:text-3xl">Descubrir</h1>
-      <p class="m-0 text-sm text-neutral-500 dark:text-neutral-400">Lo que otros están pidiendo.</p>
+    <div class="enter-up mb-5 md:mb-6">
+      <h1 class="mt-0 mb-1 text-2xl font-semibold tracking-tight md:text-3xl">Regalar</h1>
+      <p class="m-0 text-sm text-neutral-500 dark:text-neutral-400">
+        Lo que ya reservaste y a quién más regalarle.
+      </p>
     </div>
+
+    <!--
+      Regalar junta dos cosas distintas, y por eso no van en pestañas (las pestañas son para ver lo
+      mismo de otra forma): arriba lo que ya prometiste, resumido y con su plazo, que abre el detalle
+      (/reservas); debajo, a quién regalarle. Mientras se busca, el resumen se esconde: lo que se busca
+      son listas.
+    -->
+    <app-giving-summary [hidden]="!!query().trim()" />
 
     <!-- El margen va en un contenedor: .control lo pone en 0. -->
     <div class="enter-up mb-4" style="--i: 1">
       <input
         type="search"
         class="control w-full md:max-w-md"
-        placeholder="Buscar por lista o @usuario"
+        placeholder="Buscar listas por nombre o @usuario"
         aria-label="Buscar listas"
         [value]="query()"
         (input)="typed($event)"
@@ -80,7 +90,7 @@
       </div>
     } @else {
       <!--
-        Una tarjeta por lista (wishlist-card.ts), la misma de Mis regalos, con la foto y el usuario de
+        Una tarjeta por lista (wishlist-card.ts), la misma de Mis deseos, con la foto y el usuario de
         la dueña: es lo primero que mira quien busca a quién regalarle. Las de quienes sigues y
         las de tus grupos van en su propia sección, arriba y con el borde encendido: son a quienes de verdad vas a regalarles.
       -->

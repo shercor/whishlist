@@ -14,15 +14,15 @@ export interface Section {
 }
 
 /**
- * Las secciones, en orden: el menú lateral en escritorio y la barra inferior en el teléfono son la
- * misma lista. Son cinco porque es lo que cabe cómodo en la barra inferior; por eso Personas (el
- * buscador) y los grupos viven dentro de Amigos; Avisos y Solicitudes, dentro de Notificaciones, y las
- * listas, dentro de Mis regalos. Notificaciones va al final: a la derecha en la barra inferior.
+ * Las secciones, en orden: el menú lateral en escritorio y la barra inferior en el teléfono.
+ * Son cuatro y, al centro de la barra inferior, tu perfil (PROFILE). Cada una es un trabajo distinto:
+ * lo que pides (Mis deseos, con tus listas dentro), lo que regalas (Regalar: a quién y lo que ya
+ * reservaste), tu gente (Amigos, con el buscador y los grupos) y lo que te espera (Notificaciones:
+ * Avisos y Solicitudes). Notificaciones va al final: a la derecha en la barra inferior.
  */
 export const SECTIONS: Section[] = [
-  { url: '/regalos', title: 'Mis regalos', icon: 'gift-outline' },
-  { url: '/descubrir', title: 'Descubrir', icon: 'compass-outline' },
-  { url: '/reservas', title: 'Voy a regalar', icon: 'bag-handle-outline' },
+  { url: '/deseos', title: 'Mis deseos', icon: 'gift-outline' },
+  { url: '/regalar', title: 'Regalar', icon: 'bag-handle-outline' },
   { url: '/amigos', title: 'Amigos', icon: 'people-outline' },
   {
     url: '/avisos',
@@ -32,8 +32,21 @@ export const SECTIONS: Section[] = [
   },
 ];
 
-/** Mis listas: una pestaña de Mis regalos. */
-export const MY_LISTS_PATH = '/regalos?ver=listas';
+/**
+ * Mi perfil también es una sección: en el teléfono, tu foto al centro de la barra inferior; en
+ * escritorio, al pie del menú lateral. Va aparte de SECTIONS porque no es un ícono más.
+ */
+export const PROFILE: Section = {
+  url: '/perfil',
+  title: 'Mi perfil',
+  icon: 'person-circle-outline',
+};
+
+/** El orden de la barra inferior: dos secciones, tu perfil al centro y las otras dos. */
+export const TAB_ORDER: Section[] = [SECTIONS[0], SECTIONS[1], PROFILE, SECTIONS[2], SECTIONS[3]];
+
+/** Mis listas: una pestaña de Mis deseos. */
+export const MY_LISTS_PATH = '/deseos?ver=listas';
 
 /** Mis grupos: una pestaña de Amigos. */
 export const MY_GROUPS_PATH = '/amigos?ver=grupos';
@@ -43,7 +56,7 @@ export const MY_GROUPS_PATH = '/amigos?ver=grupos';
  * saber en qué sección está la persona, también ahí, está CurrentSection (current-section.ts).
  */
 export function sectionFor(path: string): Section | undefined {
-  return SECTIONS.find((section) => section.url === path);
+  return TAB_ORDER.find((section) => section.url === path);
 }
 
 /** El número del globito de una sección: la suma de sus contadores. */

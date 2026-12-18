@@ -80,7 +80,7 @@ describe('GiftFormPage', () => {
 
   it('escrito a mano desde una lista: esa viene marcada y se puede sumar otra', async () => {
     await open('7');
-    // Sin regalos que sumar, no hay pestaña Mis regalos.
+    // Sin regalos que sumar, no hay pestaña Mis deseos.
     expect(tabs()).toEqual(['Del catálogo', 'Escribirlo yo']);
 
     await tap(root.querySelectorAll('.segmented-item')[1]);
@@ -104,7 +104,7 @@ describe('GiftFormPage', () => {
     request.flush({ data: {} });
   });
 
-  it('desde Mis regalos, sin listas marcadas', async () => {
+  it('desde Mis deseos, sin listas marcadas', async () => {
     await open();
     expect(tabs()).toEqual(['Del catálogo', 'Escribirlo yo']);
 
@@ -123,7 +123,7 @@ describe('GiftFormPage', () => {
       { ...gift, id: 1, wishlists: [navidad] },
       { ...gift, id: 2, name: 'Dune', wishlists: [] },
     ]);
-    expect(tabs()).toEqual(['Mis regalos', 'Catálogo', 'Escribirlo']);
+    expect(tabs()).toEqual(['Mis deseos', 'Catálogo', 'Escribirlo']);
 
     const rows = () =>
       [...root.querySelectorAll('app-own-gifts [role="listitem"]')].map((row) =>

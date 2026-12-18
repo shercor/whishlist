@@ -19,7 +19,7 @@ import { GiftCard } from '../../shared/gift-card';
 import { MyGiftSheet } from './my-gift-sheet';
 
 /**
- * La pestaña Regalos de Mis regalos: todo lo que quiero, esté o no en alguna lista. Tocar uno abre su
+ * La pestaña Regalos de Mis deseos: todo lo que quiero, esté o no en alguna lista. Tocar uno abre su
  * hoja. La carga la pide la pantalla (my-gifts.page.ts).
  *
  * Nada aquí habla de reservas: es lo que impide que el dueño se entere.

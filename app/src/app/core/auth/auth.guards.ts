@@ -10,9 +10,9 @@ import { AuthService } from './auth.service';
 export const authGuard: CanActivateFn = (_route, state) =>
   inject(AuthService).isAuthenticated() ||
   inject(Router).createUrlTree(['/login'], {
-    queryParams: state.url === '/regalos' ? {} : { volver: state.url },
+    queryParams: state.url === '/deseos' ? {} : { volver: state.url },
   });
 
 /** El login no se muestra a quien ya entró. */
 export const guestGuard: CanActivateFn = () =>
-  !inject(AuthService).isAuthenticated() || inject(Router).createUrlTree(['/regalos']);
+  !inject(AuthService).isAuthenticated() || inject(Router).createUrlTree(['/deseos']);

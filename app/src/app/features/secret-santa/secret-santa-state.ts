@@ -3,7 +3,7 @@ import { eventCountdown, formatShortEventDate } from '../../shared/format';
 
 /**
  * Sigue en curso: sin sortear, o sorteado y sin que pase el intercambio. Los demás quedan como
- * «Anteriores» en el grupo y salen de Voy a regalar.
+ * «Anteriores» en el grupo y salen de Lo que vas a regalar.
  */
 export function isCurrent(santa: SecretSanta): boolean {
   return (

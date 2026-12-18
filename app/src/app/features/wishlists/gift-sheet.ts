@@ -28,7 +28,7 @@ export class GiftSheet {
   readonly ownerName = input.required<string>();
   /** La lista por la que se llega al regalo: desde ella se reserva. null si ya no queda ninguna. */
   readonly wishlistId = input.required<number | null>();
-  /** Si se abre fuera de la lista («Voy a regalar»), ofrece ir a verla. */
+  /** Si se abre fuera de la lista («Lo que vas a regalar»), ofrece ir a verla. */
   readonly withListLink = input(false);
   readonly changed = output<Gift>();
   /** Lo que se ve quedó viejo (alguien se adelantó): hay que volver a pedir la lista. */

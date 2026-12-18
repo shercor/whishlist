@@ -41,7 +41,7 @@ describe('TopBar', () => {
     return navigate.mock.calls[0]?.[0];
   }
 
-  it.each(['/regalos', '/avisos?ver=solicitudes', '/perfil', '/s/abc', '/g/abc', '/no/existe'])(
+  it.each(['/deseos', '/regalar', '/avisos?ver=solicitudes', '/perfil', '/s/abc', '/g/abc', '/no/existe'])(
     'en %s no hay flecha',
     async (url) => {
       expect(await backFrom(url)).toBeNull();
@@ -63,26 +63,29 @@ describe('TopBar', () => {
     [['/grupos/4/amigo-secreto/nuevo'], '/grupos/4'],
     [['/amigos', '/grupos/4/amigo-secreto/9'], '/grupos/4'],
     [['/grupos/4/amigo-secreto/9/editar'], '/grupos/4/amigo-secreto/9'],
-    [['/reservas', '/grupos/4/amigo-secreto/9'], '/reservas'],
+    [['/regalar', '/grupos/4/amigo-secreto/9'], '/regalar'],
+    // Lo que vas a regalar, entero, es una pantalla de más adentro de Regalar.
+    [['/reservas'], '/regalar'],
+    [['/regalar', '/reservas'], '/regalar'],
     [['/avisos', '/grupos/4'], '/avisos'],
   ])('pasando por %s vuelve a %s', async (urls, expected) => {
     expect(await backFrom(...urls)).toBe(expected);
   });
 
   it('de una lista o un perfil vuelve a la sección encendida', async () => {
-    expect(await backFrom('/reservas', '/regalar/8')).toBe('/reservas');
+    expect(await backFrom('/regalar', '/regalar/8')).toBe('/regalar');
   });
 
-  it('de una lista mía, o de crear una, vuelve a la pestaña Listas de Mis regalos', async () => {
-    expect(await backFrom('/regalos', '/listas/5')).toBe('/regalos?ver=listas');
-    expect(await backFrom('/listas/nueva')).toBe('/regalos?ver=listas');
+  it('de una lista mía, o de crear una, vuelve a la pestaña Listas de Mis deseos', async () => {
+    expect(await backFrom('/deseos', '/listas/5')).toBe('/deseos?ver=listas');
+    expect(await backFrom('/listas/nueva')).toBe('/deseos?ver=listas');
   });
 
   it('una lista mía abierta desde otra sección vuelve a ella', async () => {
     expect(await backFrom('/avisos', '/listas/5')).toBe('/avisos');
   });
 
-  it('agregar un regalo vuelve a Mis regalos', async () => {
-    expect(await backFrom('/regalos/nuevo')).toBe('/regalos');
+  it('agregar un regalo vuelve a Mis deseos', async () => {
+    expect(await backFrom('/deseos/nuevo')).toBe('/deseos');
   });
 });

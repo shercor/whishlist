@@ -14,7 +14,7 @@ import { ListPicker } from './list-picker';
 
 /**
  * Un regalo mío: su ficha, en qué listas está, cómo lo llamo, las notas y la prioridad, marcarlo como
- * recibido, sacarlo de una lista o eliminarlo. Se abre desde Mis regalos y desde una lista mía. Nada
+ * recibido, sacarlo de una lista o eliminarlo. Se abre desde Mis deseos y desde una lista mía. Nada
  * aquí habla de reservas: es lo que protege la sorpresa.
  */
 @Component({
@@ -29,7 +29,7 @@ export class MyGiftSheet {
   private readonly lists = inject(WishlistsService);
 
   readonly gift = input.required<Gift>();
-  /** La lista desde la que se abrió, para poder sacarlo de ella. Sin valor en Mis regalos. */
+  /** La lista desde la que se abrió, para poder sacarlo de ella. Sin valor en Mis deseos. */
   readonly wishlist = input<Wishlist | null>(null);
   readonly changed = output<Gift>();
   /** Se eliminó: ya no está en ninguna parte. */
@@ -89,7 +89,7 @@ export class MyGiftSheet {
         ...gift,
         wishlists: gift.wishlists?.filter((list) => list.id !== wishlist.id) ?? [],
       });
-      await this.notify.toast('Ya no está en la lista. Sigue en Mis regalos.');
+      await this.notify.toast('Ya no está en la lista. Sigue en Mis deseos.');
     });
   }
 

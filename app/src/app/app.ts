@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import {
   IonApp,
   IonContent,
+  IonFooter,
   IonIcon,
   IonItem,
   IonLabel,
@@ -17,17 +18,18 @@ import {
 import { addIcons } from 'ionicons';
 import {
   bagHandleOutline,
-  compassOutline,
   giftOutline,
   notificationsOutline,
   peopleOutline,
+  personCircleOutline,
 } from 'ionicons/icons';
 import { AuthService } from './core/auth/auth.service';
 import { ThemeService } from './core/theme/theme.service';
 import { PageTransitionService } from './core/transitions/page-transition.service';
 import { AdminMenu } from './features/admin/admin-menu';
 import { CurrentSection } from './shared/current-section';
-import { SECTIONS, Section, injectCurrentPath, sectionCount } from './shared/navigation';
+import { Avatar } from './shared/avatar';
+import { PROFILE, SECTIONS, Section, injectCurrentPath, sectionCount } from './shared/navigation';
 import { TabBar } from './shared/tab-bar';
 import { TopBar } from './shared/top-bar';
 
@@ -41,10 +43,12 @@ import { TopBar } from './shared/top-bar';
   imports: [
     RouterLink,
     AdminMenu,
+    Avatar,
     TabBar,
     TopBar,
     IonApp,
     IonContent,
+    IonFooter,
     IonIcon,
     IonItem,
     IonLabel,
@@ -115,6 +119,37 @@ import { TopBar } from './shared/top-bar';
               }
             </ion-list>
           </ion-content>
+          <!--
+            Tú, al pie: en escritorio no hay barra inferior, y tu perfil es una sección más (en el
+            teléfono, tu foto al centro de la barra). La configuración es la tuerca de arriba.
+          -->
+          @if (auth.user(); as user) {
+            <ion-footer class="app-menu-footer">
+              <ion-list lines="none">
+                <ion-menu-toggle [autoHide]="false">
+                  <ion-item
+                    [routerLink]="profile.url"
+                    routerDirection="root"
+                    [detail]="false"
+                    [class.selected]="activeSection() === profile"
+                    [attr.aria-current]="activeSection() === profile ? 'page' : null"
+                  >
+                    <span slot="start" class="user-menu-avatar app-menu-avatar">
+                      <app-avatar [user]="user" class="size-8 text-xs" />
+                    </span>
+                    <ion-label>
+                      <span class="block truncate">{{ user.name || user.display_name }}</span>
+                      <span
+                        class="block truncate text-xs font-normal text-neutral-500 dark:text-neutral-400"
+                      >
+                        Mi perfil
+                      </span>
+                    </ion-label>
+                  </ion-item>
+                </ion-menu-toggle>
+              </ion-list>
+            </ion-footer>
+          }
         </ion-menu>
         <!-- El fondo de la app va aquí, detrás de todas las pantallas: al cambiar de una a otra, queda quieto. -->
         <div id="main" class="ion-page app-background">
@@ -147,6 +182,7 @@ export class App {
   protected readonly devMode = isDevMode();
   private readonly router = inject(Router);
   protected readonly sections = SECTIONS;
+  protected readonly profile = PROFILE;
   protected readonly path = injectCurrentPath();
   protected readonly activeSection = inject(CurrentSection).section;
 
@@ -166,10 +202,10 @@ export class App {
   constructor() {
     addIcons({
       bagHandleOutline,
-      compassOutline,
       giftOutline,
       notificationsOutline,
       peopleOutline,
+      personCircleOutline,
     });
 
     this.wideQuery?.addEventListener('change', (event) => this.wide.set(event.matches));

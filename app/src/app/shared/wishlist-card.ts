@@ -10,7 +10,7 @@ import { giftCount } from './format';
 import { visibilityOf } from './visibility';
 
 /**
- * Una lista como tarjeta: Mis regalos (pestaña Listas), Descubrir y el perfil de alguien la muestran
+ * Una lista como tarjeta: Mis deseos (pestaña Listas), Descubrir y el perfil de alguien la muestran
  * igual. Va dentro de una grilla con role="list" (`.wishlist-grid`), y la tarjeta entera lleva a la
  * lista.
  *
@@ -19,7 +19,7 @@ import { visibilityOf } from './visibility';
  *   6 regalos [🔒 Privada] [📅 Faltan…]   3 regalos         [📅 Faltan…]
  *
  * Con `withOwner` (Descubrir) va la foto y el usuario de la dueña, que es lo primero que mira quien
- * regala; si no, el regalo de la marca. Con `withVisibility` (Mis regalos) siempre dice si es
+ * regala; si no, el regalo de la marca. Con `withVisibility` (Mis deseos) siempre dice si es
  * privada o pública; sin él, solo marca las privadas, que en una lista ajena quiere decir que te
  * la dieron. Con `highlighted` (las de tu gente, en Descubrir) lleva el borde ámbar tenue.
  */

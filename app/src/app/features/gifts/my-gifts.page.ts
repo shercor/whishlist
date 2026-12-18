@@ -19,7 +19,7 @@ import { GiftsPanel } from './gifts-panel';
 type Tab = 'regalos' | 'listas';
 
 /**
- * Mis regalos, en dos pestañas: Regalos (todo lo que quiero) y Listas (cómo lo reparto para que otros
+ * Mis deseos (antes Mis deseos), en dos pestañas: Deseos (todo lo que quiero) y Listas (cómo lo reparto para que otros
  * lo vean). Las dos se cargan al entrar y siguen ahí aunque se vea una sola, como en Notificaciones.
  */
 @Component({
@@ -45,7 +45,7 @@ type Tab = 'regalos' | 'listas';
       <main class="@container mx-auto w-full max-w-5xl px-4 py-5 md:px-6 md:py-8">
         <div class="enter-up mb-4 flex items-start justify-between gap-4">
           <div>
-            <h1 class="mt-0 mb-1 text-2xl font-semibold tracking-tight md:text-3xl">Mis regalos</h1>
+            <h1 class="mt-0 mb-1 text-2xl font-semibold tracking-tight md:text-3xl">Mis deseos</h1>
             <p class="m-0 text-sm text-neutral-500 dark:text-neutral-400">
               Lo que pides. Quién te lo regala es sorpresa.
             </p>
@@ -62,7 +62,7 @@ type Tab = 'regalos' | 'listas';
         <app-segmented
           class="enter-up mb-4"
           style="--i: 1"
-          label="Mis regalos"
+          label="Mis deseos"
           [options]="tabs()"
           [(selected)]="tab"
         />
@@ -92,13 +92,13 @@ export class MyGiftsPage implements ViewWillEnter {
   );
 
   protected readonly tabs = computed<SegmentedOption<Tab>[]>(() => [
-    { id: 'regalos', title: withCount('Regalos', this.gifts().total()) },
+    { id: 'regalos', title: withCount('Deseos', this.gifts().total()) },
     { id: 'listas', title: withCount('Listas', this.wishlists().total()) },
   ]);
 
   protected readonly action = computed(() => {
     if (this.tab() === 'regalos') {
-      return this.gifts().total() ? { title: 'Agregar regalo', url: '/regalos/nuevo' } : null;
+      return this.gifts().total() ? { title: 'Agregar regalo', url: '/deseos/nuevo' } : null;
     }
     return this.wishlists().total() ? { title: 'Nueva lista', url: '/listas/nueva' } : null;
   });
@@ -122,7 +122,7 @@ export class MyGiftsPage implements ViewWillEnter {
   }
 }
 
-/** «Regalos · 26»; sin el número mientras no se sabe. */
+/** «Deseos · 26»; sin el número mientras no se sabe. */
 function withCount(title: string, total: number | null): string {
   return total === null ? title : `${title} · ${total}`;
 }

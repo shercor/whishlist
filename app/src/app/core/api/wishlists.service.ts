@@ -67,7 +67,7 @@ export class WishlistsService {
     await firstValueFrom(this.http.put(`${this.base}/${id}/gifts/${giftId}`, {}));
   }
 
-  /** Lo saca de esa lista; el regalo sigue en Mis regalos. */
+  /** Lo saca de esa lista; el regalo sigue en Mis deseos. */
   async removeGift(id: number, giftId: number): Promise<void> {
     await firstValueFrom(this.http.delete(`${this.base}/${id}/gifts/${giftId}`));
   }

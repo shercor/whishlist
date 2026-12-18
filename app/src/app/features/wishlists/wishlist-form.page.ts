@@ -115,7 +115,7 @@ export class WishlistFormPage implements ViewWillEnter {
 
     const confirmed = await this.notify.confirm(
       `¿Eliminar «${this.savedName()}»?`,
-      'Sus regalos no se borran: quedan en Mis regalos.',
+      'Sus regalos no se borran: quedan en Mis deseos.',
       'Eliminar',
     );
     if (!confirmed) {

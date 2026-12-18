@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   InfiniteScrollCustomEvent,
@@ -19,18 +19,21 @@ import { Page, Wishlist } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { WishlistCard } from '../../shared/wishlist-card';
+import { GivingSummary } from '../reservations/giving-summary';
 
 /** Cuántas listas de mi gente se ven antes de «Ver todas», para no mandar el resto muy abajo. */
 const FOLLOWED_AT_FIRST = 6;
 
 /**
- * Listas de otra gente, para encontrar a quién regalarle: arriba las de mi gente (todas las que puedo
- * abrir de quienes sigo y las públicas de mis grupos) y debajo las públicas del resto.
+ * Regalar (antes Descubrir): arriba lo que ya vas a regalar, resumido (giving-summary.ts), y debajo
+ * las listas de otra gente para encontrar a quién más regalarle: primero las de mi gente (todas las
+ * que puedo abrir de quienes sigo y las públicas de mis grupos) y después las públicas del resto.
  */
 @Component({
   selector: 'app-discover',
   imports: [
     RouterLink,
+    GivingSummary,
     WishlistCard,
     IonButton,
     IonContent,
@@ -45,6 +48,8 @@ const FOLLOWED_AT_FIRST = 6;
 })
 export class DiscoverPage implements ViewWillEnter {
   private readonly api = inject(WishlistsService);
+  /** Lo que vas a regalar, arriba: se recarga con la pantalla. */
+  private readonly summary = viewChild.required(GivingSummary);
 
   /** Las de quienes sigo y las de mis grupos. */
   protected readonly followed = signal<Wishlist[]>([]);
@@ -82,10 +87,11 @@ export class DiscoverPage implements ViewWillEnter {
 
   ionViewWillEnter(): void {
     void this.loadPage(1);
+    void this.summary().load();
   }
 
   protected async refresh(event: RefresherCustomEvent): Promise<void> {
-    await this.loadPage(1);
+    await Promise.all([this.loadPage(1), this.summary().load()]);
     await event.target.complete();
   }
 

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { Router, provideRouter } from '@angular/router';
 import { NavController, provideIonicAngular } from '@ionic/angular';
+import { AuthService } from '../core/auth/auth.service';
 import { SECTION_SLIDE } from '../core/transitions/page-transitions';
 import { TabBar } from './tab-bar';
 
@@ -45,11 +46,11 @@ describe('TabBar', () => {
   }
 
   it('a una sección de más a la derecha, desliza hacia ese lado', async () => {
-    expect(await tap('/descubrir', '/amigos')).toBe(SECTION_SLIDE.right);
+    expect(await tap('/regalar', '/amigos')).toBe(SECTION_SLIDE.right);
   });
 
   it('a una de más a la izquierda, al revés', async () => {
-    expect(await tap('/amigos', '/regalos')).toBe(SECTION_SLIDE.left);
+    expect(await tap('/amigos', '/deseos')).toBe(SECTION_SLIDE.left);
   });
 
   it('con ?ver= sigue contando su sección (Solicitudes, en Notificaciones)', async () => {
@@ -66,16 +67,45 @@ describe('TabBar', () => {
     await fixture.whenStable();
     const back = vi.spyOn(TestBed.inject(NavController), 'navigateBack').mockResolvedValue(true);
 
-    const item = fixture.nativeElement.querySelector('a[href="/regalos"]');
+    const item = fixture.nativeElement.querySelector('a[href="/deseos"]');
     expect(item.getAttribute('aria-current')).toBe('true');
     expect(fixture.nativeElement.querySelector('.tab-bar-indicator.is-hidden')).toBeNull();
     item.click();
 
-    expect(back).toHaveBeenCalledExactlyOnceWith('/regalos');
+    expect(back).toHaveBeenCalledExactlyOnceWith('/deseos');
+  });
+
+  it('tu foto va al centro, abre Mi perfil y ahí la barrita se apaga: la marca el aro', async () => {
+    TestBed.inject(AuthService).setUser({
+      username: 'ana',
+      handle: '@ana',
+      display_name: 'Ana Rojas',
+      avatar: null,
+      initials: 'AR',
+    });
+    const fixture = TestBed.createComponent(TabBar);
+    await fixture.whenStable();
+    const links = [...fixture.nativeElement.querySelectorAll('nav a')] as HTMLAnchorElement[];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      '/deseos',
+      '/regalar',
+      '/perfil',
+      '/amigos',
+      '/avisos',
+    ]);
+    expect(links[2].getAttribute('aria-label')).toBe('Mi perfil');
+
+    expect(await tap('/regalar', '/perfil')).toBe(SECTION_SLIDE.right);
+
+    await TestBed.inject(Router).navigateByUrl('/perfil');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(links[2].getAttribute('aria-current')).toBe('page');
+    expect(fixture.nativeElement.querySelector('.tab-bar-indicator.is-hidden')).not.toBeNull();
   });
 
   it('sin la barra a la vista o pidiendo menos movimiento no desliza', async () => {
     phone = false;
-    expect(await tap('/descubrir', '/amigos')).toBeUndefined();
+    expect(await tap('/regalar', '/amigos')).toBeUndefined();
   });
 });

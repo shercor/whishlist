@@ -27,10 +27,11 @@ import { ReservationsService } from '../../core/api/reservations.service';
 import { SecretSantasService } from '../../core/api/secret-santas.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Avatar } from '../../shared/avatar';
-import { eventCountdown, formatDay, formatPrice, releaseCountdown } from '../../shared/format';
+import { eventCountdown, formatDay, releaseCountdown } from '../../shared/format';
 import { GiftCard } from '../../shared/gift-card';
 import { EventChip } from '../../shared/event-chip';
 import { GiftSheet } from '../wishlists/gift-sheet';
+import { givingSantas, peopleIn, spendOf } from './giving-summary';
 
 /** Lo que le llevo a una persona de una de sus listas. */
 interface ReservationGroup {
@@ -106,29 +107,11 @@ export class ReservationsPage implements ViewWillEnter {
     return [...groups.values()];
   });
 
-  /** A cuántas personas les regalo, contando las reservas ya cargadas. */
-  protected readonly people = computed(
-    () => new Set(this.reservations().map((r) => r.owner.username)).size,
-  );
+  /** A cuántas personas les regalo, contando las reservas ya cargadas. Lo mismo que el resumen de Regalar. */
+  protected readonly people = computed(() => peopleIn(this.reservations()));
 
-  /**
-   * La suma de los precios de referencia, si se puede dar entera: con todas las reservas cargadas
-   * y una sola moneda. Si no, null y el resumen no la muestra.
-   */
-  protected readonly spend = computed(() => {
-    if (this.hasMore()) {
-      return null;
-    }
-    const products = this.reservations()
-      .map((r) => r.gift.product)
-      .filter((product) => product?.reference_price);
-    const currencies = new Set(products.map((product) => product?.currency ?? 'CLP'));
-    if (products.length === 0 || currencies.size > 1) {
-      return null;
-    }
-    const sum = products.reduce((acc, product) => acc + Number(product?.reference_price), 0);
-    return formatPrice(sum, [...currencies][0]);
-  });
+  /** La suma de los precios de referencia, si se puede dar entera (ver spendOf). */
+  protected readonly spend = computed(() => spendOf(this.reservations(), !this.hasMore()));
 
   constructor() {
     addIcons({
@@ -186,14 +169,7 @@ export class ReservationsPage implements ViewWillEnter {
   /** Si falla, la pantalla sigue con las reservas: el amigo secreto también está en su grupo. */
   private async loadSantas(): Promise<void> {
     try {
-      const santas = await this.santasApi.mine();
-      this.santas.set(
-        santas.filter(
-          (santa) =>
-            santa.me?.gives_to &&
-            (!santa.exchange_date || eventCountdown(santa.exchange_date).upcoming),
-        ),
-      );
+      this.santas.set(givingSantas(await this.santasApi.mine()));
     } catch {
       this.santas.set([]);
     }

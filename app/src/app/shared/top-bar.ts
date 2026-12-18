@@ -4,10 +4,10 @@ import { addIcons } from 'ionicons';
 import { arrowBackOutline } from 'ionicons/icons';
 import { CurrentSection } from './current-section';
 import { MY_GROUPS_PATH, MY_LISTS_PATH, injectCurrentPath } from './navigation';
-import { UserMenu } from './user-menu';
+import { SettingsMenu } from './settings-menu';
 
 /**
- * La barra superior: el regalito de la marca, tu foto con el menú de la cuenta y, en las pantallas
+ * La barra superior: el regalito de la marca, la tuerca de configuración y, en las pantallas
  * de más adentro, la flecha de volver. Es una sola para toda la app y la pone app.ts, como la barra
  * inferior: si cada pantalla trajera la suya, al cambiar se crearía de nuevo y la foto parpadearía.
  *
@@ -16,7 +16,7 @@ import { UserMenu } from './user-menu';
  */
 @Component({
   selector: 'app-top-bar',
-  imports: [IonButtons, IonHeader, IonIcon, IonToolbar, UserMenu],
+  imports: [IonButtons, IonHeader, IonIcon, IonToolbar, SettingsMenu],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -33,7 +33,7 @@ import { UserMenu } from './user-menu';
           </button>
           <span class="title-gift" aria-hidden="true"></span>
         </div>
-        <ion-buttons slot="end"><app-user-menu /></ion-buttons>
+        <ion-buttons slot="end"><app-settings-menu /></ion-buttons>
       </ion-toolbar>
     </ion-header>
   `,
@@ -61,12 +61,12 @@ export class TopBar {
 
 /**
  * La pantalla que está por encima de una de más adentro: de editar una lista, un grupo o un amigo
- * secreto, eso mismo; de un amigo secreto, la pestaña Amigo secreto de su grupo (o Voy a regalar,
- * si se llegó de ahí); de una lista, un perfil o un grupo, la sección encendida (de una lista mía,
- * la pestaña Listas; de un grupo, la pestaña Grupos). Las secciones, Mi perfil y las de error no
+ * secreto, eso mismo; de un amigo secreto, su grupo (o Regalar, si se llegó de ahí); de lo que vas a
+ * regalar, Regalar; de una lista, un perfil o un grupo, la sección encendida (de una lista mía, la
+ * pestaña Listas; de un grupo, la pestaña Grupos). Las secciones, Mi perfil y las de error no
  * tienen.
  */
-function parentOf(path: string, section = '/regalos'): string | undefined {
+function parentOf(path: string, section = '/deseos'): string | undefined {
   const inner =
     /^(\/listas\/[^/]+)\/(editar|acceso|regalos\/nuevo)$/.exec(path) ??
     /^(\/grupos\/[^/]+)\/(editar|invitar)$/.exec(path) ??
@@ -76,15 +76,18 @@ function parentOf(path: string, section = '/regalos'): string | undefined {
   }
   const santa = /^(\/grupos\/[^/]+)\/amigo-secreto\/[^/]+$/.exec(path);
   if (santa) {
-    return section === '/reservas' ? section : santa[1];
+    return section === '/regalar' ? section : santa[1];
   }
-  if (section === '/regalos' && /^\/listas\/[^/]+$/.test(path)) {
+  if (path === '/reservas') {
+    return '/regalar';
+  }
+  if (section === '/deseos' && /^\/listas\/[^/]+$/.test(path)) {
     return MY_LISTS_PATH;
   }
   if (section === '/amigos' && /^\/grupos\/[^/]+$/.test(path)) {
     return MY_GROUPS_PATH;
   }
-  return /^\/(listas|regalar|u|grupos)\/[^/]+$/.test(path) || path === '/regalos/nuevo'
+  return /^\/(listas|regalar|u|grupos)\/[^/]+$/.test(path) || path === '/deseos/nuevo'
     ? section
     : undefined;
 }
