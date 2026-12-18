@@ -166,7 +166,7 @@
         <div class="card mb-6 flex flex-col gap-5 p-4 md:p-5">
           <div class="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
             <label for="gift-url">
-              Link de la tienda
+              Link del producto
               <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
             </label>
             <div class="flex gap-2">
@@ -175,7 +175,7 @@
                 type="url"
                 class="control min-w-0 flex-1"
                 maxlength="2048"
-                placeholder="Pega el link y se completa solo"
+                placeholder=""
                 aria-describedby="gift-url-status"
                 [value]="url()"
                 (input)="url.set(valueOf($event))"
@@ -221,7 +221,7 @@
                 />
                 <span animate.enter="enter-down">{{ status.text }}</span>
               } @else {
-                Pégalo y completamos el nombre, la foto y el precio.
+                Adjunta el link para obtener los datos del producto automáticamente
               }
             </p>
           </div>
@@ -289,7 +289,7 @@
 
             <div class="flex min-w-0 flex-col gap-4">
               <label class="flex flex-col gap-1.5 text-sm font-medium">
-                Qué es
+                Nombre
                 <input
                   type="text"
                   class="control w-full"
@@ -336,7 +336,7 @@
 
           <label class="flex flex-col gap-1.5 text-sm font-medium">
             <span>
-              Cómo es
+              Descripción
               <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
             </span>
             <textarea
@@ -401,7 +401,7 @@
               @if (shareWithCatalog()) {
                 Cualquiera puede agregarlo a su lista, pero nadie sabe que tú lo pediste.
               } @else {
-                La ficha no sale en el catálogo: solo la ve quien vea tu regalo.
+                ¡Para que los demás también puedan añadir este producto a sus deseados!
               }
             </p>
           </div>
