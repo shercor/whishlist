@@ -158,14 +158,15 @@
       -->
       <form class="enter-up flex flex-col" (submit)="save($event)">
         <!--
-          El link va primero: pegarlo completa el nombre, la foto y el precio de más abajo. Lo que la
-          persona ya escribió no se pisa; lo que se completó solo, sí, si pega otro link.
+          Una sola tarjeta con el regalo: arriba el link, que es por donde se empieza, y justo debajo
+          lo que completa (la foto a la izquierda, a la vista apenas llega; el nombre, la categoría
+          y el precio a su lado). El precio es angosto: son unas pocas cifras.
         -->
-        <h2 class="section-title">Dónde y cuánto</h2>
-        <div class="card mb-6 grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_12rem] md:p-5">
+        <h2 class="section-title">El regalo</h2>
+        <div class="card mb-6 flex flex-col gap-5 p-4 md:p-5">
           <div class="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
             <label for="gift-url">
-              Dónde se consigue
+              Link de la tienda
               <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
             </label>
             <div class="flex gap-2">
@@ -174,7 +175,7 @@
                 type="url"
                 class="control min-w-0 flex-1"
                 maxlength="2048"
-                placeholder="Pega el link de la tienda"
+                placeholder="Pega el link y se completa solo"
                 aria-describedby="gift-url-status"
                 [value]="url()"
                 (input)="url.set(valueOf($event))"
@@ -184,7 +185,8 @@
               <ion-button
                 type="button"
                 fill="outline"
-                class="pressable m-0 shrink-0"
+                class="pressable compact-mobile m-0 shrink-0"
+                aria-label="Completar desde el link"
                 [disabled]="reading() || !url().trim()"
                 (click)="complete()"
               >
@@ -193,7 +195,7 @@
                 } @else {
                   <ion-icon slot="start" name="sparkles-outline" aria-hidden="true" />
                 }
-                Completar
+                <span class="button-label">Completar</span>
               </ion-button>
             </div>
             <!-- Una sola línea que cambia: qué se puede hacer, qué se está haciendo y cómo salió. -->
@@ -223,74 +225,18 @@
               }
             </p>
           </div>
-          <label class="flex flex-col gap-1.5 text-sm font-medium">
-            <span>
-              Precio
-              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
-            </span>
-            <input
-              type="number"
-              inputmode="numeric"
-              min="0"
-              class="control w-full"
-              placeholder="12990"
-              [value]="price()"
-              (input)="price.set(valueOf($event))"
-            />
-          </label>
-        </div>
 
-        <h2 class="section-title">El regalo</h2>
-        <div class="card mb-6 flex flex-col gap-4 p-4 md:p-5">
-          <label class="flex flex-col gap-1.5 text-sm font-medium">
-            Qué es
-            <input
-              type="text"
-              class="control w-full"
-              maxlength="200"
-              placeholder="Taza de greca de la feria de Valparaíso"
-              required
-              [value]="name()"
-              (input)="name.set(valueOf($event))"
-            />
-          </label>
-
-          <label class="flex flex-col gap-1.5 text-sm font-medium">
-            Categoría
-            <select class="control w-full md:w-72" required (change)="pickCategory($event)">
-              <option value="" [selected]="categoryId() === null">Elige una</option>
-              @for (category of categories(); track category.id) {
-                <option [value]="category.id" [selected]="category.id === categoryId()">
-                  {{ category.name }}
-                </option>
-              }
-            </select>
-          </label>
-
-          <label class="flex flex-col gap-1.5 text-sm font-medium">
-            <span>
-              Cómo es
-              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
-            </span>
-            <textarea
-              class="control w-full"
-              maxlength="1000"
-              [value]="description()"
-              (input)="description.set(valueOf($event))"
-            ></textarea>
-          </label>
-
-          <!-- La foto elegida se ve antes de guardar, completa como en las tarjetas (.photo-frame). -->
-          <div class="flex flex-col gap-1.5 text-sm font-medium">
-            <span>
-              Una foto
-              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
-            </span>
-            <div class="flex flex-wrap items-center gap-3">
-              @if (shownImage(); as src) {
+          <div
+            class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-4 md:grid-cols-[9.5rem_minmax(0,1fr)] md:gap-5"
+          >
+            <!-- La foto, cuadrada y arriba: se ve apenas llega. Mientras se lee el link, su esqueleto. -->
+            <div class="flex flex-col gap-1.5">
+              @if (reading() && !image()) {
+                <ion-skeleton-text animated class="m-0 aspect-square w-full rounded-xl" />
+              } @else if (shownImage(); as src) {
                 <div
                   animate.enter="enter-pop"
-                  class="photo-frame size-16 shrink-0 rounded-xl ring-1 ring-black/5 dark:ring-white/10"
+                  class="photo-frame aspect-square w-full rounded-xl ring-1 ring-black/5 dark:ring-white/10"
                 >
                   <img [src]="src" alt="" aria-hidden="true" />
                   <!-- Si la tienda no deja mostrar su foto en otro sitio, se quita sin avisar. -->
@@ -300,35 +246,108 @@
                     (error)="image() || storeImage.set(null)"
                   />
                 </div>
-              }
-              <label class="control pressable w-fit max-w-full">
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  class="sr-only"
-                  (change)="pickImage($event)"
-                />
-                <ion-icon name="image-outline" aria-hidden="true" />
-                {{ shownImage() ? 'Cambiar foto' : 'Elegir foto' }}
-              </label>
-              @if (shownImage()) {
-                <button
-                  type="button"
-                  class="link-button link-danger text-sm"
-                  (click)="removeImage()"
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <label class="link-button cursor-pointer text-xs">
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      class="sr-only"
+                      (change)="pickImage($event)"
+                    />
+                    Cambiar
+                  </label>
+                  <button
+                    type="button"
+                    class="link-button link-danger text-xs"
+                    (click)="removeImage()"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              } @else {
+                <label
+                  class="pressable flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-neutral-300 bg-amber-50/50 px-2 text-center text-xs text-neutral-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent-text)] dark:border-white/15 dark:bg-white/5 dark:text-neutral-400"
                 >
-                  Quitar
-                </button>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    class="sr-only"
+                    (change)="pickImage($event)"
+                  />
+                  <ion-icon
+                    name="image-outline"
+                    class="text-2xl text-[var(--accent-text)]"
+                    aria-hidden="true"
+                  />
+                  Agregar foto
+                </label>
+              }
+              @if (storeImage() && !image() && !reading()) {
+                <span class="hint text-xs">La de la tienda.</span>
               }
             </div>
-            <span class="hint font-normal">
-              @if (storeImage() && !image()) {
-                La de la tienda. Puedes cambiarla por una tuya.
-              } @else {
-                jpg, png o webp, hasta 4 MB.
-              }
-            </span>
+
+            <div class="flex min-w-0 flex-col gap-4">
+              <label class="flex flex-col gap-1.5 text-sm font-medium">
+                Qué es
+                <input
+                  type="text"
+                  class="control w-full"
+                  maxlength="200"
+                  placeholder="Taza de greca de la feria"
+                  required
+                  [value]="name()"
+                  (input)="name.set(valueOf($event))"
+                />
+              </label>
+
+              <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_9rem]">
+                <label class="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+                  Categoría
+                  <select class="control w-full" required (change)="pickCategory($event)">
+                    <option value="" [selected]="categoryId() === null">Elige una</option>
+                    @for (category of categories(); track category.id) {
+                      <option [value]="category.id" [selected]="category.id === categoryId()">
+                        {{ category.name }}
+                      </option>
+                    }
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  <span>
+                    Precio
+                    <span class="font-normal text-neutral-500 dark:text-neutral-400"
+                      >(opcional)</span
+                    >
+                  </span>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    class="control w-full tabular-nums"
+                    placeholder="12990"
+                    [value]="price()"
+                    (input)="price.set(valueOf($event))"
+                  />
+                </label>
+              </div>
+            </div>
           </div>
+
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            <span>
+              Cómo es
+              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
+            </span>
+            <textarea
+              class="control w-full"
+              rows="2"
+              maxlength="1000"
+              placeholder="Color, talla, modelo…"
+              [value]="description()"
+              (input)="description.set(valueOf($event))"
+            ></textarea>
+          </label>
         </div>
 
         <h2 class="section-title">Para quien lo compre</h2>
