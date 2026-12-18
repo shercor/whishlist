@@ -128,6 +128,104 @@ class ApiGiftsTest extends TestCase
             ->assertJsonPath('data.wishlists', []);
     }
 
+    // --- En todas mis listas -------------------------------------------------
+
+    /**
+     * Va a todas las que tengo y a las que cree después. A una lista nueva no
+     * llegan los que ya me llegaron, ni los de otra persona.
+     */
+    public function test_a_gift_in_all_my_lists_also_goes_to_the_ones_i_create_later(): void
+    {
+        [$cumple, $navidad] = [$this->lista(), $this->lista()];
+        Sanctum::actingAs($this->duenio);
+
+        // `wishlist_ids` no cuenta cuando va en todas.
+        $id = $this->postJson(route('api.v1.gifts.store'), $this->nuevo([
+            'in_all_wishlists' => true,
+            'wishlist_ids' => [$cumple->id],
+        ]))
+            ->assertCreated()
+            ->assertJsonPath('data.in_all_wishlists', true)
+            ->json('data.id');
+        $this->assertEqualsCanonicalizing(
+            [$cumple->id, $navidad->id],
+            Gift::findOrFail($id)->wishlists()->pluck('wishlists.id')->all()
+        );
+
+        $recibido = Gift::factory()->for($this->duenio)->received()->create(['in_all_wishlists' => true]);
+        $ajeno = Gift::factory()->create(['in_all_wishlists' => true]);
+
+        $nueva = $this->postJson(route('api.v1.wishlists.store'), ['name' => 'Verano', 'visibility' => 'publica'])
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->getJson(route('api.v1.wishlists.gifts.index', $nueva))
+            ->assertJsonPath('data.*.id', [$id]);
+        $this->assertFalse($recibido->wishlists()->exists());
+        $this->assertFalse($ajeno->wishlists()->whereKey($nueva)->exists());
+    }
+
+    /**
+     * Sacarlo de una lista lo deja en las demás, pero ya no en todas: la próxima
+     * lista no lo trae.
+     */
+    public function test_taking_it_out_of_one_list_means_it_is_no_longer_in_all(): void
+    {
+        [$cumple, $navidad] = [$this->lista(), $this->lista()];
+        $gift = Gift::factory()->in($cumple, $navidad)->create(['in_all_wishlists' => true]);
+        Sanctum::actingAs($this->duenio);
+
+        $this->deleteJson(route('api.v1.wishlists.gifts.destroy', [$cumple, $gift]))->assertNoContent();
+
+        $this->assertFalse($gift->fresh()->in_all_wishlists);
+        $this->assertSame([$navidad->id], $gift->wishlists()->pluck('wishlists.id')->all());
+        $this->assertFalse($this->lista()->gifts()->exists());
+    }
+
+    /**
+     * Elegir listas o mandar la marca en falso se la quita; cambiar otra cosa, no.
+     */
+    public function test_editing_takes_it_out_of_all_only_when_it_says_so(): void
+    {
+        [$cumple, $navidad] = [$this->lista(), $this->lista()];
+        $gift = Gift::factory()->in($cumple, $navidad)->create(['in_all_wishlists' => true]);
+        Sanctum::actingAs($this->duenio);
+
+        $this->patchJson(route('api.v1.gifts.update', $gift), ['notes' => 'El azul'])
+            ->assertJsonPath('data.in_all_wishlists', true);
+
+        // En falso y sin listas: quedan las que tenía, pero las nuevas no lo traen.
+        $this->patchJson(route('api.v1.gifts.update', $gift), ['in_all_wishlists' => false])
+            ->assertJsonPath('data.in_all_wishlists', false);
+        $this->assertSame(2, $gift->wishlists()->count());
+
+        $this->patchJson(route('api.v1.gifts.update', $gift), ['in_all_wishlists' => true])
+            ->assertJsonPath('data.in_all_wishlists', true);
+
+        $this->patchJson(route('api.v1.gifts.update', $gift), ['wishlist_ids' => [$navidad->id]])
+            ->assertJsonPath('data.in_all_wishlists', false)
+            ->assertJsonPath('data.wishlists.*.id', [$navidad->id]);
+    }
+
+    /**
+     * A quien mira la lista no se le dice que el regalo está en todas: sabría que
+     * hay otras.
+     */
+    public function test_only_the_owner_knows_it_is_in_all_the_lists(): void
+    {
+        $lista = $this->lista();
+        Gift::factory()->in($lista)->create(['in_all_wishlists' => true]);
+
+        Sanctum::actingAs(User::factory()->create());
+        $this->getJson(route('api.v1.wishlists.gifts.index', $lista))
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.in_all_wishlists');
+
+        Sanctum::actingAs($this->duenio);
+        $this->getJson(route('api.v1.wishlists.gifts.index', $lista))
+            ->assertJsonPath('data.0.in_all_wishlists', true);
+    }
+
     // --- Desde la lista ------------------------------------------------------
 
     public function test_a_gift_i_have_can_be_put_in_a_list_and_taken_out(): void
@@ -191,7 +289,7 @@ class ApiGiftsTest extends TestCase
 
     /**
      * Para ofrecer qué sumar a una lista: ni lo que ya está en ella ni lo que ya
-     * llegó.
+     * llegó. Lo que está en todas sí va, para poder sacarlo de ahí.
      */
     public function test_my_gifts_can_leave_out_the_ones_already_in_a_list(): void
     {
@@ -201,12 +299,13 @@ class ApiGiftsTest extends TestCase
         $deNavidad = Gift::factory()->in($navidad)->create();
         $suelto = Gift::factory()->for($this->duenio)->create();
         Gift::factory()->for($this->duenio)->received()->create();
+        $enTodas = Gift::factory()->in($cumple, $navidad)->create(['in_all_wishlists' => true]);
 
         Sanctum::actingAs($this->duenio);
 
         $this->getJson(route('api.v1.gifts.index', ['without_wishlist' => $cumple->id]))
             ->assertOk()
-            ->assertJsonPath('data.*.id', [$suelto->id, $deNavidad->id]);
+            ->assertJsonPath('data.*.id', [$enTodas->id, $suelto->id, $deNavidad->id]);
     }
 
     // --- Lo que ven los demás ------------------------------------------------

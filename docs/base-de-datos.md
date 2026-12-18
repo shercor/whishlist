@@ -1,7 +1,7 @@
 # Diagrama de la base de datos
 
 Las 16 tablas propias de la app, sacadas de la base el 4 de diciembre de 2026 y, las dos del amigo
-secreto, de su migración el 9 de diciembre. Al agregar una
+secreto, de su migración el 9 de diciembre; `gifts.in_all_wishlists`, el 18 de diciembre. Al agregar una
 migración que las cambie, hay que actualizar este archivo.
 
 No aparecen las tablas internas de Laravel (`jobs`, `cache`, `sessions`, `notifications`,
@@ -116,6 +116,7 @@ erDiagram
         varchar alias
         varchar notes
         varchar priority
+        boolean in_all_wishlists
         timestamp received_at
         timestamp deleted_at
     }
@@ -188,6 +189,9 @@ Combinaciones que la base no deja repetir:
 | `secret_santa_participants` | `gives_to_id` | a cada participante le regala una sola persona |
 | `wishlist_accesses` | `wishlist_id`, `user_id` | un solo acceso por persona y lista |
 | `product_likes` | `product_id`, `user_id` | un «me gusta» por persona y producto |
+
+`gifts.in_all_wishlists` no reemplaza a `gift_wishlist`: un regalo con la marca tiene su fila en
+cada lista de su dueño, y una lista nueva se las agrega al crearse.
 
 `gifts`, `wishlists` y `products` tienen `deleted_at`: al eliminarlos desde la app, la fila queda
 marcada y no se borra.

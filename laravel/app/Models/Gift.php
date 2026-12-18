@@ -23,6 +23,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  *
  * Quién puede verlo lo deciden las listas donde está. Uno sin lista lo ve solo su
  * dueño.
+ *
+ * Con `in_all_wishlists` está en todas las listas de su dueño, también en las que
+ * cree después. La marca no reemplaza a `gift_wishlist`: el regalo tiene su fila en
+ * cada lista, como cualquier otro, y Wishlist se la agrega a una lista nueva.
  */
 class Gift extends Model
 {
@@ -34,12 +38,14 @@ class Gift extends Model
         'alias',
         'notes',
         'priority',
+        'in_all_wishlists',
         'received_at',
     ];
 
     protected function casts(): array
     {
         return [
+            'in_all_wishlists' => 'boolean',
             'received_at' => 'datetime',
         ];
     }
@@ -106,6 +112,17 @@ class Gift extends Model
         );
 
         Wishlist::findMany($wishlistIds)->each->addGift($this);
+    }
+
+    /**
+     * Lo deja en todas las listas de su dueño y marcado para entrar en las que cree
+     * después.
+     */
+    public function putInAllWishlists(): void
+    {
+        $this->update(['in_all_wishlists' => true]);
+
+        $this->user->wishlists()->get()->each->addGift($this);
     }
 
     public function product(): BelongsTo

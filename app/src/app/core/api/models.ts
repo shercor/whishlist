@@ -242,6 +242,8 @@ export interface Gift {
   my_reservation_id?: number | null;
   /** En qué listas está. Solo en mis regalos. */
   wishlists?: Pick<Wishlist, 'id' | 'name'>[];
+  /** Si está en todas mis listas, también en las que cree después. Solo en mis regalos. */
+  in_all_wishlists?: boolean;
 }
 
 export type FollowStatus = 'pendiente' | 'aceptado';
@@ -277,6 +279,8 @@ export interface GiftChanges {
   alias?: string | null;
   notes?: string | null;
   priority?: GiftPriority;
+  /** En todas mis listas. En true, `wishlist_ids` no cuenta; en false, le quita la marca. */
+  in_all_wishlists?: boolean;
   wishlist_ids?: number[];
 }
 
@@ -295,6 +299,8 @@ export interface NewGift {
   alias?: string | null;
   notes?: string | null;
   priority: GiftPriority;
+  /** En todas mis listas, también en las que cree después. En true, `wishlist_ids` no cuenta. */
+  in_all_wishlists?: boolean;
   /** En qué listas va. Sin ninguna, lo veo solo yo. */
   wishlist_ids?: number[];
 }

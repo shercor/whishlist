@@ -9,6 +9,7 @@ use App\Models\Wishlist;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Los regalos que están en una lista: verlos, sumar uno que ya existe y sacarlo.
@@ -68,13 +69,17 @@ class WishlistGiftController extends Controller
 
     /**
      * Sacarlo de esta lista. El regalo sigue existiendo, en las demás o sin
-     * ninguna.
+     * ninguna. Si estaba en todas, deja de estarlo: las listas que se creen
+     * después ya no lo traen.
      */
     public function destroy(Wishlist $wishlist, Gift $gift): JsonResponse
     {
         $this->authorize('manageGift', [$wishlist, $gift]);
 
-        $wishlist->gifts()->detach($gift);
+        DB::transaction(function () use ($wishlist, $gift) {
+            $wishlist->gifts()->detach($gift);
+            $gift->update(['in_all_wishlists' => false]);
+        });
 
         return response()->json(status: 204);
     }

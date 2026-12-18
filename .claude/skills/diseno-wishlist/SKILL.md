@@ -358,14 +358,29 @@ Son tres recursos que se repiten y amarran la identidad:
   qué significa, y el visto en la esquina al elegirla. Para elegir un valor
   rápido (la prioridad), `label.control` con radio y la explicación debajo.
 - **Elegir en qué listas va un regalo** (`<app-list-picker>`,
-  `features/gifts/list-picker.ts`): una casilla `.control` por lista y, debajo,
-  una línea que dice quién lo verá ("Sin lista, solo tú lo ves."). Es la misma
-  en la ficha del catálogo, en Escribirlo yo y en la hoja de un regalo propio.
+  `features/gifts/list-picker.ts`): arriba, sola en su fila, la casilla "Todas
+  mis listas" (también las que cree después); debajo, una casilla `.control` por
+  lista y una línea que dice quién lo verá ("Sin lista, solo tú lo ves."). Es la
+  misma en la ficha del catálogo, en Escribirlo yo y en la hoja de un regalo
+  propio.
+  - "Todas mis listas" viene marcada al agregar desde Mis deseos o el catálogo;
+    desde una lista, viene marcada solo esa.
+  - Mientras está marcada, las de cada lista se ven **marcadas y bloqueadas**:
+    borde punteado, gris y un candado junto al nombre (`label.control:has(:disabled)`
+    en `tailwind.css`). Sebastián pidió que se notara que no se pueden tocar. Al
+    desmarcarla, quedan todas marcadas, para quitar las que no van.
+  - Guardar sin ninguna lista pregunta antes ("No está en ninguna lista", con
+    "Guardar solo para mí" y "Elegir listas", `confirmWithoutList`). En la hoja
+    de un regalo propio, solo si antes estaba en alguna.
 - **Sumar algo que ya existe** (Agregar regalo desde una lista, pestaña Mis
   regalos): filas con "Agregar", que al tocarlo pasa a "En la lista" sin salir
-  de la pantalla, porque se suelen sumar varios. Al final, "Listo".
+  de la pantalla, porque se suelen sumar varios. Al final, "Listo". Los que
+  están en todas las listas aparecen ya "En la lista"; cada fila en la lista
+  lleva una ✕ gris para sacarlo. Al crear una lista se llega aquí directo.
 - **Sacar no es eliminar.** "Sacar de esta lista" va en gris y no pregunta: se
-  deshace volviendo a agregarlo, y el aviso dice dónde quedó. "Eliminar regalo"
+  deshace volviendo a agregarlo, y el aviso dice dónde quedó. Salvo si estaba en
+  todas las listas: eso no vuelve solo, así que pregunta ("Este regalo ya no va
+  a estar en todas tus listas si lo sacas de aquí", `confirmLeavingAll`). "Eliminar regalo"
   va en rojo, pregunta y dice de cuántas listas se quita.
 - **Lo que espera respuesta** (Solicitudes, "Por responder"; Amigos, "Quieren
   seguirte" y "Te invitaron"): cada pedido entero, sin cortar, con `app-request-item`

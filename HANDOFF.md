@@ -460,7 +460,7 @@ Los tests que importan y qué vigilan:
 | `ReservationInvariantTest`         | que la base rechace una segunda reserva activa     |
 | `SurpriseProtectionTest`           | que el dueño nunca reciba datos de reserva         |
 | `GiftTest`                         | disponible/recibido, orden dentro de una lista, unidades, y que borrar una lista no borre sus regalos |
-| `Api/ApiGiftsTest`                 | **el regalo en varias listas o en ninguna**: solo listas propias, reservado en una es reservado en todas, y sin lista lo ve solo su dueño |
+| `Api/ApiGiftsTest`                 | **el regalo en varias listas o en ninguna**: solo listas propias, reservado en una es reservado en todas, sin lista lo ve solo su dueño, y «en todas» llega a las listas nuevas y se pierde al sacarlo de una |
 | `ProductVisibilityTest`            | catálogo público vs. producto privado ajeno        |
 | `ProductSearchTest`                | búsqueda fulltext acotada a lo visible             |
 | `WishlistVisibilityTest`           | las dos visibilidades, token de enlace, acceso aprobado |
@@ -519,6 +519,15 @@ está: varias, una o ninguna.
   mismos en todas. Lo único propio de cada lista es el lugar que ocupa en ella.
 - **La reserva también es del regalo.** Reservado desde una lista, aparece
   reservado en todas. `reservations.wishlist_id` solo recuerda desde cuál se hizo.
+- **«En todas mis listas»** (`gifts.in_all_wishlists`, desde el 2026-12-18): el
+  regalo está en todas las listas de su dueño y en las que cree después. No es una
+  regla aparte de `gift_wishlist`: el regalo tiene su fila en cada lista, y una lista
+  nueva se las agrega al crearse (`Wishlist::booted`, menos los que ya llegaron).
+  Así reservar, contar y el barrido de reservas no cambian. La marca se pierde al
+  sacarlo de una lista o al elegirle listas una por una. En la app es lo que viene
+  marcado al agregar desde Mis deseos o el catálogo; desde una lista, viene solo esa.
+  Al crear una lista se abre Agregar regalo en la pestaña Mis deseos, con los que
+  están en todas ya puestos, y sacar uno de ellos pregunta antes.
 - **Las listas son lo único que lo abre a los demás.** Uno sin lista lo ve solo su
   dueño, aunque su perfil sea abierto. Y a quien mira una lista nunca se le dice en
   qué otras está: pueden ser privadas.

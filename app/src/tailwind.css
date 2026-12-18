@@ -222,6 +222,30 @@ label.control:has(:checked) {
 }
 
 /*
+ * Casilla bloqueada: la decide otra (las listas de un regalo mientras «Todas mis listas» está
+ * marcada, en app-list-picker). Borde punteado, gris y con un candado al lado del nombre: tiene que
+ * notarse que no se puede tocar, no parecer una casilla que no responde. Va después de :checked
+ * para ganarle con la misma especificidad: marcada y bloqueada no se tiñe de ámbar.
+ */
+label.control:has(:disabled) {
+  cursor: not-allowed;
+  border-style: dashed;
+  border-color: var(--color-neutral-300);
+  background-color: var(--color-neutral-100);
+  color: var(--color-neutral-500);
+}
+
+label.control:has(:disabled) input {
+  opacity: 0.6;
+}
+
+:where(.ion-palette-dark) label.control:has(:disabled) {
+  border-color: rgb(255 255 255 / 0.2);
+  background-color: rgb(255 255 255 / 0.04);
+  color: var(--color-neutral-400);
+}
+
+/*
  * Opción con su explicación, para elegir una entre pocas cuando la diferencia importa (Quién puede
  * verla: Privada o Pública). Una tarjeta chica que se toca entera, con el ícono, el nombre y una
  * línea de qué significa: así se comparan las dos sin elegir primero. Es label.control de alto

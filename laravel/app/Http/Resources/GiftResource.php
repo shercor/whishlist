@@ -45,6 +45,12 @@ class GiftResource extends JsonResource
                     $this->user_id === $request->user()?->id && $this->relationLoaded('wishlists'),
                     fn () => $this->wishlists->map->only(['id', 'name'])->values(),
                 ),
+                // Como las listas, solo para el dueño: a quien mira una lista no se
+                // le dice que el regalo está también en otras.
+                'in_all_wishlists' => $this->when(
+                    $this->user_id === $request->user()?->id,
+                    fn () => (bool) $this->in_all_wishlists,
+                ),
             ];
         }
 

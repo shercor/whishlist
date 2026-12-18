@@ -8,23 +8,28 @@ import {
   IonSpinner,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { checkmark } from 'ionicons/icons';
+import { checkmark, closeOutline } from 'ionicons/icons';
 import { GiftsService } from '../../core/api/gifts.service';
 import { Gift, Page } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { giftLists } from '../../shared/format';
 import { Notify } from '../../shared/notify';
+import { confirmLeavingAll } from './list-picker';
 
 /**
  * La pestaña Mis deseos de Agregar regalo, cuando se entra desde una lista: los que ya tengo y no
  * están en ella. Cada uno se suma con su botón, sin salir, para poder sumar varios.
+ *
+ * También van los que están en todas mis listas, ya marcados «En la lista»: al crear una lista se
+ * llega aquí, y así se ve qué trae y se puede sacar lo que no va. Lo que está en la lista se saca con
+ * la ✕ de su fila.
  */
 @Component({
   selector: 'app-own-gifts',
   imports: [IonButton, IonIcon, IonInfiniteScroll, IonInfiniteScrollContent, IonSpinner],
   template: `
-    <div role="list" aria-label="Mis deseos que no están en la lista" class="card overflow-hidden">
+    <div role="list" aria-label="Mis deseos para esta lista" class="card overflow-hidden">
       @for (gift of gifts(); track gift.id) {
         <div
           role="listitem"
@@ -49,10 +54,10 @@ import { Notify } from '../../shared/notify';
           <div class="min-w-0 flex-1">
             <p class="m-0 truncate font-medium" [title]="gift.name">{{ gift.name }}</p>
             <p class="m-0 truncate text-sm text-neutral-500 dark:text-neutral-400">
-              {{ giftLists(gift.wishlists) }}
+              {{ giftLists(gift) }}
             </p>
           </div>
-          @if (added().has(gift.id)) {
+          @if (inList(gift)) {
             <span
               animate.enter="enter-pop"
               class="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
@@ -60,6 +65,20 @@ import { Notify } from '../../shared/notify';
               <ion-icon name="checkmark" aria-hidden="true" />
               En la lista
             </span>
+            <ion-button
+              fill="clear"
+              color="medium"
+              class="m-0 shrink-0"
+              [disabled]="adding() !== null"
+              [attr.aria-label]="'Sacar de la lista: ' + gift.name"
+              (click)="takeOut(gift)"
+            >
+              @if (adding() === gift.id) {
+                <ion-spinner name="crescent" aria-label="Sacando" />
+              } @else {
+                <ion-icon slot="icon-only" name="close-outline" aria-hidden="true" />
+              }
+            </ion-button>
           } @else {
             <ion-button
               fill="outline"
@@ -83,7 +102,7 @@ import { Notify } from '../../shared/notify';
       <ion-infinite-scroll-content />
     </ion-infinite-scroll>
 
-    @if (added().size > 0) {
+    @if (anyInList()) {
       <div animate.enter="enter-up" class="mt-4 flex justify-end">
         <ion-button class="pressable m-0 w-full md:w-auto" (click)="done.emit()">Listo</ion-button>
       </div>
@@ -104,16 +123,26 @@ export class OwnGifts {
   private readonly total = linkedSignal(() => this.first().meta.total);
   /** Los que se sumaron aquí: siguen a la vista, pero la API ya no los cuenta entre los que faltan. */
   protected readonly added = signal<ReadonlySet<number>>(new Set());
+  /** El que se está sumando o sacando. */
   protected readonly adding = signal<number | null>(null);
+  /**
+   * Los que la API todavía devuelve: los que no se sumaron aquí y los que están en todas mis listas,
+   * que vienen aunque ya estén en esta.
+   */
   private readonly pending = computed(
-    () => this.gifts().filter((gift) => !this.added().has(gift.id)).length,
+    () => this.gifts().filter((gift) => gift.in_all_wishlists || !this.added().has(gift.id)).length,
   );
+  protected readonly anyInList = computed(() => this.gifts().some((gift) => this.inList(gift)));
   protected readonly hasMore = computed(() => this.pending() < this.total());
 
   protected readonly giftLists = giftLists;
 
   constructor() {
-    addIcons({ checkmark });
+    addIcons({ checkmark, closeOutline });
+  }
+
+  protected inList(gift: Gift): boolean {
+    return gift.in_all_wishlists === true || this.added().has(gift.id);
   }
 
   protected async add(gift: Gift): Promise<void> {
@@ -124,6 +153,46 @@ export class OwnGifts {
       this.total.update((total) => total - 1);
     } catch (error) {
       await this.notify.toast(errorMessage(error, 'No se pudo agregar. Intenta de nuevo.'));
+    } finally {
+      this.adding.set(null);
+    }
+  }
+
+  /**
+   * Si estaba en todas mis listas, deja de estarlo: se pregunta antes. La fila queda a la vista, con
+   * su «Agregar» por si fue sin querer.
+   */
+  protected async takeOut(gift: Gift): Promise<void> {
+    const wasInAll = gift.in_all_wishlists === true;
+    if (wasInAll && !(await confirmLeavingAll(this.notify))) {
+      return;
+    }
+    this.adding.set(gift.id);
+    try {
+      await this.lists.removeGift(this.wishlistId(), gift.id);
+      const id = this.wishlistId();
+      this.gifts.update((list) =>
+        list.map((one) =>
+          one.id === gift.id
+            ? {
+                ...one,
+                in_all_wishlists: false,
+                wishlists: one.wishlists?.filter((wishlist) => wishlist.id !== id),
+              }
+            : one,
+        ),
+      );
+      this.added.update((ids) => {
+        const next = new Set(ids);
+        next.delete(gift.id);
+        return next;
+      });
+      // Uno sumado aquí vuelve a ser de los que faltan; uno que estaba en todas ya se contaba.
+      if (!wasInAll) {
+        this.total.update((total) => total + 1);
+      }
+    } catch (error) {
+      await this.notify.toast(errorMessage(error, 'No se pudo sacar. Intenta de nuevo.'));
     } finally {
       this.adding.set(null);
     }

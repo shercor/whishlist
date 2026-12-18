@@ -93,7 +93,7 @@
   }
 
   <form class="flex flex-col gap-4" (submit)="save($event)">
-    <app-list-picker [(selected)]="wishlistIds" />
+    <app-list-picker [(selected)]="wishlistIds" [(all)]="allLists" />
 
     <label class="flex flex-col gap-1.5 text-sm font-medium">
       <span>

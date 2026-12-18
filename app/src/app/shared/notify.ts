@@ -26,4 +26,22 @@ export class Notify {
     const { role } = await alert.onDidDismiss();
     return role === 'destructive';
   }
+
+  /**
+   * Pregunta cuando las dos salidas valen y ninguna borra nada (guardar un regalo sin lista o
+   * elegirle una). Sin el rojo de confirm(). Resuelve true si eligió `yes`.
+   */
+  async ask(header: string, message: string, yes: string, no: string): Promise<boolean> {
+    const alert = await this.alerts.create({
+      header,
+      message,
+      buttons: [
+        { text: no, role: 'cancel' },
+        { text: yes, role: 'confirm' },
+      ],
+    });
+    await alert.present();
+    const { role } = await alert.onDidDismiss();
+    return role === 'confirm';
+  }
 }

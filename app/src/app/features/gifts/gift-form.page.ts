@@ -38,7 +38,7 @@ import { errorMessage } from '../../core/http/api-error';
 import { Notify } from '../../shared/notify';
 import { PRIORITIES, priorityOf } from '../../shared/priority';
 import { Segmented, SegmentedOption } from '../../shared/segmented';
-import { ListPicker } from './list-picker';
+import { ListPicker, confirmWithoutList } from './list-picker';
 import { OwnGifts } from './own-gifts';
 import { ProductSheet } from './product-sheet';
 
@@ -88,6 +88,11 @@ export class GiftFormPage implements ViewWillEnter {
     const id = this.wishlistId();
     return id === null ? [] : [id];
   });
+  /**
+   * Desde Mis deseos, en todas mis listas; desde una lista, solo en ella: si no, agregar a «Navidad»
+   * lo pondría también en las demás sin pedirlo.
+   */
+  protected readonly allLists = linkedSignal(() => this.wishlistId() === null);
 
   /** Los míos que no están en la lista. Hasta saber si hay, no se muestran las pestañas. */
   protected readonly own = signal<{ wishlistId: number; page: Page<Gift> } | null>(null);
@@ -345,7 +350,10 @@ export class GiftFormPage implements ViewWillEnter {
 
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
-    if (!this.canSave()) {
+    if (
+      !this.canSave() ||
+      !(await confirmWithoutList(this.notify, this.allLists(), this.wishlistIds()))
+    ) {
       return;
     }
 
@@ -353,7 +361,8 @@ export class GiftFormPage implements ViewWillEnter {
     this.saveError.set(null);
     try {
       await this.gifts.create({
-        wishlist_ids: this.wishlistIds(),
+        in_all_wishlists: this.allLists(),
+        wishlist_ids: this.allLists() ? [] : this.wishlistIds(),
         name: this.name().trim(),
         category_id: this.categoryId() ?? undefined,
         description: this.description().trim() || null,

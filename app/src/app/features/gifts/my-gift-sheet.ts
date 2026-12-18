@@ -10,7 +10,7 @@ import { errorMessage } from '../../core/http/api-error';
 import { formatPrice } from '../../shared/format';
 import { Notify } from '../../shared/notify';
 import { PRIORITIES, priorityOf } from '../../shared/priority';
-import { ListPicker } from './list-picker';
+import { ListPicker, confirmLeavingAll, confirmWithoutList } from './list-picker';
 
 /**
  * Un regalo mío: su ficha, en qué listas está, cómo lo llamo, las notas y la prioridad, marcarlo como
@@ -39,6 +39,7 @@ export class MyGiftSheet {
   protected readonly wishlistIds = linkedSignal(() =>
     (this.gift().wishlists ?? []).map((list) => list.id),
   );
+  protected readonly allLists = linkedSignal(() => this.gift().in_all_wishlists ?? false);
   /** Vacío si usa el nombre del producto. */
   protected readonly alias = linkedSignal(() => {
     const gift = this.gift();
@@ -59,14 +60,24 @@ export class MyGiftSheet {
     addIcons({ checkmarkCircleOutline, closeOutline, imageOutline, openOutline });
   }
 
+  /**
+   * Avisa si queda sin lista, pero solo si antes estaba en alguna: a uno que ya era solo mío no se
+   * le pregunta cada vez que le cambio las notas.
+   */
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
+    const before = this.gift();
+    const hadLists = before.in_all_wishlists || (before.wishlists?.length ?? 0) > 0;
+    if (hadLists && !(await confirmWithoutList(this.notify, this.allLists(), this.wishlistIds()))) {
+      return;
+    }
     await this.run(async () => {
       const gift = await this.api.update(this.gift().id, {
         alias: this.alias().trim() || null,
         notes: this.notes().trim() || null,
         priority: this.priority(),
-        wishlist_ids: this.wishlistIds(),
+        in_all_wishlists: this.allLists(),
+        ...(this.allLists() ? {} : { wishlist_ids: this.wishlistIds() }),
       });
       this.changed.emit(gift);
       await this.notify.toast('Regalo guardado.');
@@ -80,13 +91,20 @@ export class MyGiftSheet {
     });
   }
 
-  /** Sin preguntar: se deshace volviendo a agregarlo. */
+  /**
+   * Sin preguntar: se deshace volviendo a agregarlo. Salvo si está en todas mis listas, porque eso
+   * no vuelve solo: las listas que cree después ya no lo van a traer.
+   */
   protected async takeOut(wishlist: Wishlist): Promise<void> {
+    if (this.gift().in_all_wishlists && !(await confirmLeavingAll(this.notify))) {
+      return;
+    }
     await this.run(async () => {
       const gift = this.gift();
       await this.lists.removeGift(wishlist.id, gift.id);
       this.changed.emit({
         ...gift,
+        in_all_wishlists: false,
         wishlists: gift.wishlists?.filter((list) => list.id !== wishlist.id) ?? [],
       });
       await this.notify.toast('Ya no está en la lista. Sigue en Mis deseos.');

@@ -10,6 +10,7 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { checkmarkCircle, globeOutline, lockClosedOutline, trashOutline } from 'ionicons/icons';
+import { GiftsService } from '../../core/api/gifts.service';
 import { WishlistVisibility } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
@@ -25,6 +26,7 @@ import { VISIBILITIES } from '../../shared/visibility';
 })
 export class WishlistFormPage implements ViewWillEnter {
   private readonly api = inject(WishlistsService);
+  private readonly gifts = inject(GiftsService);
   private readonly nav = inject(NavController);
   private readonly notify = inject(Notify);
 
@@ -51,6 +53,21 @@ export class WishlistFormPage implements ViewWillEnter {
 
   constructor() {
     addIcons({ checkmarkCircle, globeOutline, lockClosedOutline, trashOutline });
+  }
+
+  /**
+   * Una lista recién creada abre eligiendo qué regalos míos van en ella, con los que están en todas
+   * ya puestos. Debajo queda la lista, para que la flecha de volver lleve a ella. Sin regalos que
+   * elegir, se abre la lista vacía, que ofrece el catálogo y escribir uno.
+   */
+  private async openCreated(id: number): Promise<void> {
+    const mine = await this.gifts.mine(1, id).catch(() => null);
+    if (!mine?.data.length) {
+      await this.nav.navigateForward(['/listas', id], { replaceUrl: true });
+      return;
+    }
+    await this.nav.navigateForward(['/listas', id], { replaceUrl: true, animated: false });
+    await this.nav.navigateForward(['/listas', id, 'regalos', 'nuevo']);
   }
 
   async ionViewWillEnter(): Promise<void> {
@@ -94,7 +111,7 @@ export class WishlistFormPage implements ViewWillEnter {
       if (id === undefined) {
         const created = await this.api.create(input);
         await this.notify.toast('Lista creada. Ahora agrégale regalos.');
-        await this.nav.navigateForward(['/listas', created.id], { replaceUrl: true });
+        await this.openCreated(created.id);
       } else {
         await this.api.update(Number(id), input);
         await this.notify.toast('Lista guardada.');

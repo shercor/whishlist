@@ -26,7 +26,9 @@ class GiftController extends Controller
      * Lo último que agregué va primero, y al final lo que ya me llegó.
      *
      * Con `without_wishlist`, solo los que no están en esa lista y todavía no
-     * llegan: son los que tiene sentido ofrecer para sumarle.
+     * llegan: son los que tiene sentido ofrecer para sumarle. También van los que
+     * están en todas mis listas, aunque ya estén en ella: así, al armar una lista
+     * nueva, se ven y se pueden sacar.
      */
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -39,7 +41,9 @@ class GiftController extends Controller
             ->with(['product.category', 'wishlists'])
             ->when($datos['without_wishlist'] ?? null, fn ($query, $lista) => $query
                 ->whereNull('received_at')
-                ->whereDoesntHave('wishlists', fn ($query) => $query->whereKey($lista)))
+                ->where(fn ($query) => $query
+                    ->where('in_all_wishlists', true)
+                    ->orWhereDoesntHave('wishlists', fn ($query) => $query->whereKey($lista))))
             ->orderByRaw('received_at is not null')
             ->latest('id');
 
@@ -67,7 +71,7 @@ class GiftController extends Controller
                 'priority' => $request->priority()->label(),
             ]);
 
-            $gift->moveToWishlists($request->wishlistIds() ?? []);
+            $request->placeInWishlists($gift);
 
             return $gift;
         });
@@ -77,7 +81,7 @@ class GiftController extends Controller
 
     /**
      * Cambia lo que viene y deja el resto como está. Con `wishlist_ids`, el regalo
-     * queda en esas listas y en ninguna otra.
+     * queda en esas listas y en ninguna otra; con `in_all_wishlists`, en todas.
      */
     public function update(UpdateGiftRequest $request, Gift $gift): JsonResponse
     {
@@ -86,9 +90,7 @@ class GiftController extends Controller
         DB::transaction(function () use ($request, $gift) {
             $gift->update($request->safe()->only(['alias', 'notes', 'priority']));
 
-            if (($listas = $request->wishlistIds()) !== null) {
-                $gift->moveToWishlists($listas);
-            }
+            $request->placeInWishlists($gift);
         });
 
         return response()->json(['data' => $this->paraSuDuenio($gift, $request)]);

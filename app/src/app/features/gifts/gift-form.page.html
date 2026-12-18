@@ -391,6 +391,7 @@
           class="card mb-6 p-4 md:p-5"
           [withTitle]="false"
           [(selected)]="wishlistIds"
+          [(all)]="allLists"
         />
 
         <!-- Un ajuste que se prende o se apaga: interruptor, con lo que cambia a su izquierda. -->
@@ -449,6 +450,7 @@
         <app-product-sheet
           [product]="product"
           [(wishlistIds)]="wishlistIds"
+          [(allLists)]="allLists"
           (added)="onAdded()"
           (productChanged)="onProductChanged($event)"
           (closed)="modalOpen.set(false)"

@@ -28,9 +28,14 @@ describe('giftCount', () => {
 
 describe('giftLists', () => {
   it('nombra la lista si es una, y las cuenta si son más', () => {
-    expect(giftLists([])).toBe('Sin lista');
-    expect(giftLists([{ name: 'Navidad' }])).toBe('Navidad');
-    expect(giftLists([{ name: 'Navidad' }, { name: 'Cumpleaños' }])).toBe('En 2 listas');
+    const lists = (...names: string[]) => names.map((name, id) => ({ id, name }));
+    expect(giftLists({ wishlists: [] })).toBe('Sin lista');
+    expect(giftLists({ wishlists: lists('Navidad') })).toBe('Navidad');
+    expect(giftLists({ wishlists: lists('Navidad', 'Cumpleaños') })).toBe('En 2 listas');
+  });
+
+  it('dice que está en todas, aunque todavía no haya listas', () => {
+    expect(giftLists({ wishlists: [], in_all_wishlists: true })).toBe('En todas tus listas');
   });
 });
 

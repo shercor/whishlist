@@ -21,19 +21,31 @@ describe('MyGiftSheet', () => {
     wishlists: [cumple],
   };
 
-  async function render(wishlist: Wishlist | null) {
+  /** `answer` es lo que se responde a lo que pregunte; `asked`, lo que preguntó. */
+  async function render(wishlist: Wishlist | null, shown: Gift = gift, answer = true) {
+    const asked: string[] = [];
     await TestBed.configureTestingModule({
       imports: [MyGiftSheet],
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
         provideIonicAngular(),
-        { provide: Notify, useValue: { toast: async () => undefined, confirm: async () => true } },
+        {
+          provide: Notify,
+          useValue: {
+            toast: async () => undefined,
+            confirm: async () => true,
+            ask: async (header: string) => {
+              asked.push(header);
+              return answer;
+            },
+          },
+        },
       ],
     }).compileComponents();
     const backend = TestBed.inject(HttpTestingController);
     const fixture = TestBed.createComponent(MyGiftSheet);
-    fixture.componentRef.setInput('gift', gift);
+    fixture.componentRef.setInput('gift', shown);
     fixture.componentRef.setInput('wishlist', wishlist);
     const changed: Gift[] = [];
     fixture.componentInstance.changed.subscribe((one) => changed.push(one));
@@ -52,24 +64,75 @@ describe('MyGiftSheet', () => {
     const root: HTMLElement = fixture.nativeElement;
     const button = (title: string) =>
       [...root.querySelectorAll('button')].find((one) => one.textContent?.trim() === title);
-    return { backend, root, changed, button, settle };
+    const boxes = () => [...root.querySelectorAll<HTMLInputElement>('app-list-picker input')];
+    const submit = async () => {
+      root.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle();
+    };
+    return { backend, root, changed, button, settle, boxes, submit, asked };
   }
 
   it('guarda en qué listas va junto con lo demás', async () => {
     const view = await render(null);
-    const boxes = [...view.root.querySelectorAll<HTMLInputElement>('app-list-picker input')];
-    expect(boxes.map((box) => box.checked)).toEqual([true, false]);
+    // «Todas mis listas», Cumpleaños y Navidad.
+    expect(view.boxes().map((box) => box.checked)).toEqual([false, true, false]);
 
-    boxes[0].click();
-    boxes[1].click();
-    view.root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    view.boxes()[1].click();
+    view.boxes()[2].click();
+    await view.submit();
 
     const request = view.backend.expectOne(`${api}/gifts/1`);
     expect(request.request.method).toBe('PATCH');
-    expect(request.request.body).toMatchObject({ notes: 'En español', wishlist_ids: [9] });
+    expect(request.request.body).toMatchObject({
+      notes: 'En español',
+      in_all_wishlists: false,
+      wishlist_ids: [9],
+    });
     request.flush({ data: { ...gift, wishlists: [navidad] } });
     await view.settle();
     expect(view.changed.at(-1)?.wishlists).toEqual([navidad]);
+    expect(view.asked).toEqual([]);
+  });
+
+  it('en todas mis listas, las listas se ven marcadas y bloqueadas', async () => {
+    const view = await render(null, {
+      ...gift,
+      wishlists: [cumple, navidad],
+      in_all_wishlists: true,
+    });
+    expect(view.boxes().map((box) => box.checked)).toEqual([true, true, true]);
+    expect(view.boxes().map((box) => box.disabled)).toEqual([false, true, true]);
+    expect(view.root.querySelectorAll('app-list-picker ion-icon')).toHaveLength(2);
+
+    await view.submit();
+    const body = view.backend.expectOne(`${api}/gifts/1`).request.body;
+    expect(body.in_all_wishlists).toBe(true);
+    expect(body).not.toHaveProperty('wishlist_ids');
+  });
+
+  it('desmarcar «Todas mis listas» deja las listas marcadas, para quitar las que no van', async () => {
+    const view = await render(null, { ...gift, in_all_wishlists: true });
+    view.boxes()[0].click();
+    await view.settle();
+    expect(view.boxes().map((box) => box.checked)).toEqual([false, true, true]);
+    expect(view.boxes()[1].disabled).toBe(false);
+  });
+
+  it('dejarlo sin lista pregunta antes, y si prefiere elegir, no guarda', async () => {
+    const view = await render(null, gift, false);
+    view.boxes()[1].click();
+    await view.submit();
+
+    expect(view.asked).toEqual(['No está en ninguna lista']);
+    view.backend.expectNone(`${api}/gifts/1`);
+  });
+
+  it('a uno que ya era solo mío no le pregunta al guardar', async () => {
+    const view = await render(null, { ...gift, wishlists: [] }, false);
+    await view.submit();
+
+    expect(view.asked).toEqual([]);
+    view.backend.expectOne(`${api}/gifts/1`);
   });
 
   it('abierta desde una lista, sacarlo de ella no lo elimina', async () => {
@@ -81,6 +144,18 @@ describe('MyGiftSheet', () => {
     request.flush(null);
     await view.settle();
     expect(view.changed.at(-1)?.wishlists).toEqual([]);
+    expect(view.asked).toEqual([]);
+  });
+
+  it('si está en todas, pregunta antes de sacarlo, porque deja de estarlo', async () => {
+    const view = await render(cumple, { ...gift, in_all_wishlists: true });
+    view.button('Sacar de esta lista')!.click();
+    await view.settle();
+
+    expect(view.asked).toEqual(['¿Sacarlo de esta lista?']);
+    view.backend.expectOne(`${api}/wishlists/7/gifts/1`).flush(null);
+    await view.settle();
+    expect(view.changed.at(-1)?.in_all_wishlists).toBe(false);
   });
 
   it('en Mis regalos solo ofrece eliminarlo', async () => {

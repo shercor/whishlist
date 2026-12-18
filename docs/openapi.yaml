@@ -492,7 +492,19 @@ components:
           description: Cómo quieres llamarlo tú. Le gana al nombre del catálogo.
         notes:    { type: [string, "null"], maxLength: 500 }
         priority: { $ref: '#/components/schemas/Priority' }
+        in_all_wishlists: { $ref: '#/components/schemas/InAllWishlists' }
         wishlist_ids: { $ref: '#/components/schemas/WishlistIds' }
+
+    InAllWishlists:
+      type: boolean
+      description: |
+        En todas tus listas, **también en las que crees después**. En `true`,
+        `wishlist_ids` no cuenta. Elegir listas con `wishlist_ids`, o mandar esto
+        en `false`, le quita la marca; en `false` y sin `wishlist_ids`, el regalo
+        sigue en las listas donde estaba.
+
+        Sacarlo de una lista (`DELETE /wishlists/{id}/gifts/{id}`) también le quita
+        la marca. A una lista nueva no llegan los que ya te llegaron.
 
     WishlistIds:
       type: array
@@ -543,7 +555,12 @@ components:
                   id:   { type: integer }
                   name: { type: string }
                 required: [id, name]
-          required: [wishlists]
+            in_all_wishlists:
+              type: boolean
+              description: |
+                Si está en todas tus listas, también en las que crees después. Solo
+                para su dueño: a quien mira una lista no se le dice que hay otras.
+          required: [wishlists, in_all_wishlists]
 
     GiftForViewer:
       description: |
@@ -1276,6 +1293,9 @@ paths:
       description: |
         Una lista `privada` nace con su `share_token` ya puesto. Una `publica`
         no tiene enlace secreto, porque no le hace falta.
+
+        Nace con tus regalos que están en todas tus listas (`in_all_wishlists`),
+        menos los que ya te llegaron.
       requestBody:
         required: true
         content:
@@ -1486,6 +1506,8 @@ paths:
           description: |
             El id de una lista. Deja fuera los que ya están en ella y los que ya
             te llegaron: lo que queda es lo que tiene sentido ofrecer para sumarle.
+            Los que están en todas tus listas sí vienen, aunque ya estén en ella,
+            para poder sacarlos.
           schema: { type: integer }
       responses:
         '200':
@@ -1516,7 +1538,8 @@ paths:
         - **Escrito a mano**: manda `name` y `category_id`. Nace como ficha
           privada tuya, salvo que marques `share_with_catalog`.
 
-        En `wishlist_ids` van las listas donde quieres que esté.
+        En `wishlist_ids` van las listas donde quieres que esté, o
+        `in_all_wishlists` para todas, también las que crees después.
 
         Acepta `multipart/form-data` para poder subir la foto.
       requestBody:
@@ -1638,8 +1661,8 @@ paths:
       summary: Editar un regalo
       description: |
         Cambia lo que mandas y deja el resto como está. Con `wishlist_ids`, el
-        regalo queda **en esas listas y en ninguna otra**; sin mandarlo, sus listas
-        no cambian.
+        regalo queda **en esas listas y en ninguna otra**; con `in_all_wishlists`,
+        en todas. Sin mandar ninguno de los dos, sus listas no cambian.
 
         **El producto no se cambia.** Si el regalo pasa a ser otro, se borra y se
         crea uno nuevo: cambiarlo por debajo confundiría a quien ya lo hubiera
@@ -1659,6 +1682,7 @@ paths:
                   description: Cómo quieres llamarlo tú. Le gana al nombre del catálogo.
                 notes:    { type: [string, "null"], maxLength: 500 }
                 priority: { $ref: '#/components/schemas/Priority' }
+                in_all_wishlists: { $ref: '#/components/schemas/InAllWishlists' }
                 wishlist_ids: { $ref: '#/components/schemas/WishlistIds' }
       responses:
         '200':
@@ -1789,9 +1813,10 @@ paths:
       tags: [Regalos]
       summary: Sacar un regalo de una lista
       description: |
-        El regalo no se borra: sigue en sus otras listas, o sin ninguna. Quien lo
-        tenía reservado y ya no lo alcanza por otra pierde la reserva dentro de la
-        hora siguiente, con un aviso.
+        El regalo no se borra: sigue en sus otras listas, o sin ninguna. Si estaba
+        en todas tus listas, deja de estarlo: las que crees después no lo traen.
+        Quien lo tenía reservado y ya no lo alcanza por otra pierde la reserva
+        dentro de la hora siguiente, con un aviso.
       parameters:
         - $ref: '#/components/parameters/wishlistId'
         - $ref: '#/components/parameters/giftId'

@@ -1,4 +1,4 @@
-import { GroupSummary, SecretSanta, User } from '../core/api/models';
+import { Gift, GroupSummary, SecretSanta, User } from '../core/api/models';
 
 const eventDate = new Intl.DateTimeFormat('es-CL', {
   day: 'numeric',
@@ -50,8 +50,15 @@ export function eventCountdown(
   return { text: days === -1 ? 'Fue ayer' : `Fue hace ${-days} días`, upcoming: false };
 }
 
-/** En qué listas está un regalo: «Sin lista», el nombre si es una, «En 3 listas» si son más. */
-export function giftLists(lists: { name: string }[] | undefined): string {
+/**
+ * En qué listas está un regalo: «En todas tus listas», «Sin lista», el nombre si es una, «En 3
+ * listas» si son más.
+ */
+export function giftLists(gift: Pick<Gift, 'wishlists' | 'in_all_wishlists'>): string {
+  if (gift.in_all_wishlists) {
+    return 'En todas tus listas';
+  }
+  const lists = gift.wishlists;
   if (!lists?.length) {
     return 'Sin lista';
   }

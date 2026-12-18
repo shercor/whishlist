@@ -4,6 +4,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { NavController, provideIonicAngular } from '@ionic/angular';
 import { environment } from '../../../environments/environment';
+import { Notify } from '../../shared/notify';
 import { GiftFormPage } from './gift-form.page';
 
 const api = environment.apiUrl;
@@ -66,6 +67,9 @@ describe('GiftFormPage', () => {
   const tabs = () =>
     [...root.querySelectorAll('.segmented-item')].map((tab) => tab.textContent?.trim());
 
+  /** «Todas mis listas» y después una por lista. */
+  const boxes = () => [...root.querySelectorAll<HTMLInputElement>('app-list-picker input')];
+
   async function tap(element: Element | null | undefined) {
     (element as HTMLElement).click();
     await settle();
@@ -87,24 +91,26 @@ describe('GiftFormPage', () => {
     backend.expectOne(({ url }) => url === `${api}/wishlists`).flush(page([cumple, navidad]));
     await settle();
 
-    const boxes = [...root.querySelectorAll<HTMLInputElement>('app-list-picker input')];
-    expect(boxes.map((box) => box.checked)).toEqual([true, false]);
-    await tap(boxes[1]);
+    // Solo esa, no «Todas mis listas»: agregar desde Cumpleaños no lo pone en las demás.
+    expect(boxes().map((box) => box.checked)).toEqual([false, true, false]);
+    await tap(boxes()[2]);
 
     await write('input[required]', 'Juguete');
     await write('select', '3', 'change');
     root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle();
 
     const request = backend.expectOne(`${api}/gifts`);
     expect(request.request.body).toMatchObject({
       name: 'Juguete',
       category_id: 3,
+      in_all_wishlists: false,
       wishlist_ids: [7, 9],
     });
     request.flush({ data: {} });
   });
 
-  it('desde Mis deseos, sin listas marcadas', async () => {
+  it('desde Mis deseos, en todas mis listas', async () => {
     await open();
     expect(tabs()).toEqual(['Del catálogo', 'Escribirlo yo']);
 
@@ -112,8 +118,39 @@ describe('GiftFormPage', () => {
     backend.expectOne(({ url }) => url === `${api}/wishlists`).flush(page([cumple]));
     await settle();
 
-    expect(root.querySelector<HTMLInputElement>('app-list-picker input')!.checked).toBe(false);
+    expect(boxes().map((box) => box.checked)).toEqual([true, true]);
+    expect(boxes()[1].disabled).toBe(true);
+    expect(root.querySelector('app-list-picker')!.textContent).toContain('las que crees después');
+
+    await write('input[required]', 'Juguete');
+    await write('select', '3', 'change');
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle();
+
+    expect(backend.expectOne(`${api}/gifts`).request.body).toMatchObject({
+      in_all_wishlists: true,
+      wishlist_ids: [],
+    });
+  });
+
+  it('sin ninguna lista avisa antes de guardar, y si prefiere elegir, no guarda', async () => {
+    const ask = vi.spyOn(TestBed.inject(Notify), 'ask').mockResolvedValue(false);
+    await open();
+    await tap(root.querySelectorAll('.segmented-item')[1]);
+    backend.expectOne(({ url }) => url === `${api}/wishlists`).flush(page([cumple]));
+    await settle();
+
+    await tap(boxes()[0]);
+    await tap(boxes()[1]);
     expect(root.querySelector('app-list-picker')!.textContent).toContain('solo tú lo ves');
+
+    await write('input[required]', 'Juguete');
+    await write('select', '3', 'change');
+    root.querySelector('form')!.dispatchEvent(new Event('submit'));
+    await settle();
+
+    expect(ask).toHaveBeenCalledOnce();
+    backend.expectNone(`${api}/gifts`);
   });
 
   describe('completar desde el link', () => {
@@ -163,6 +200,7 @@ describe('GiftFormPage', () => {
 
       await write('select', '3', 'change');
       root.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle();
       const request = backend.expectOne(`${api}/gifts`);
       expect(request.request.body).toMatchObject({
         name: 'Consola Nintendo Switch 2',
@@ -217,6 +255,7 @@ describe('GiftFormPage', () => {
       expect(root.querySelector('.photo-frame')).toBeNull();
       await write('select', '3', 'change');
       root.querySelector('form')!.dispatchEvent(new Event('submit'));
+      await settle();
       const request = backend.expectOne(`${api}/gifts`);
       expect(request.request.body.image_url).toBeUndefined();
       request.flush({ data: {} });
@@ -253,5 +292,32 @@ describe('GiftFormPage', () => {
 
     await tap([...root.querySelectorAll('app-own-gifts ion-button')].at(-1));
     expect(back).toHaveBeenCalledExactlyOnceWith(['/listas', '7']);
+  });
+
+  it('los que están en todas ya vienen en la lista, y sacarlos pregunta antes', async () => {
+    const ask = vi.spyOn(TestBed.inject(Notify), 'ask').mockResolvedValue(true);
+    const gift = { name: 'Lego', notes: null, priority: 'media', received: false };
+    await open('7', [{ ...gift, id: 3, wishlists: [cumple, navidad], in_all_wishlists: true }]);
+
+    const row = () =>
+      root
+        .querySelector('app-own-gifts [role="listitem"]')!
+        .textContent?.replace(/\s+/g, ' ')
+        .trim();
+    expect(row()).toBe('Lego En todas tus listas En la lista');
+    // Ya hay algo en la lista: se puede terminar sin sumar nada.
+    expect(root.querySelector('app-own-gifts')!.textContent).toContain('Listo');
+
+    // Por su ícono: ion-button se lleva el aria-label a su botón interno.
+    await tap(
+      root.querySelector('app-own-gifts ion-icon[name="close-outline"]')!.closest('ion-button'),
+    );
+    expect(ask).toHaveBeenCalledOnce();
+    const request = backend.expectOne(`${api}/wishlists/7/gifts/3`);
+    expect(request.request.method).toBe('DELETE');
+    request.flush(null);
+    await settle();
+
+    expect(row()).toBe('Lego Navidad Agregar');
   });
 });

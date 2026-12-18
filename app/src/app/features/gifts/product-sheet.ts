@@ -9,7 +9,7 @@ import { errorMessage } from '../../core/http/api-error';
 import { formatPrice } from '../../shared/format';
 import { Notify } from '../../shared/notify';
 import { PRIORITIES, priorityOf } from '../../shared/priority';
-import { ListPicker } from './list-picker';
+import { ListPicker, confirmWithoutList } from './list-picker';
 
 /** Una ficha del catálogo: verla, votarla y agregarla a mis regalos, en las listas que elija. */
 @Component({
@@ -25,6 +25,8 @@ export class ProductSheet {
   readonly product = input.required<Product>();
   /** Las listas elegidas. Las guarda la pantalla: son las mismas para toda ficha que se abra. */
   readonly wishlistIds = model.required<number[]>();
+  /** «Todas mis listas». También la guarda la pantalla. */
+  readonly allLists = model.required<boolean>();
   readonly added = output<Gift>();
   /** Cambió el voto o se retiró del catálogo. */
   readonly productChanged = output<Product>();
@@ -44,9 +46,13 @@ export class ProductSheet {
 
   protected async add(event: Event): Promise<void> {
     event.preventDefault();
+    if (!(await confirmWithoutList(this.notify, this.allLists(), this.wishlistIds()))) {
+      return;
+    }
     await this.run(async () => {
       const gift = await this.gifts.create({
-        wishlist_ids: this.wishlistIds(),
+        in_all_wishlists: this.allLists(),
+        wishlist_ids: this.allLists() ? [] : this.wishlistIds(),
         product_id: this.product().id,
         notes: this.notes().trim() || null,
         priority: this.priority(),

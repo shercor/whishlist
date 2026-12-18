@@ -34,6 +34,24 @@ class Wishlist extends Model
         ];
     }
 
+    /**
+     * Una lista nueva trae los regalos que su dueño tiene en todas sus listas.
+     *
+     * Los que ya le llegaron, no: en una lista nueva solo ocuparían lugar.
+     */
+    protected static function booted(): void
+    {
+        static::created(function (self $wishlist) {
+            Gift::query()
+                ->where('user_id', $wishlist->user_id)
+                ->where('in_all_wishlists', true)
+                ->whereNull('received_at')
+                ->orderBy('id')
+                ->get()
+                ->each(fn (Gift $gift) => $wishlist->addGift($gift));
+        });
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
