@@ -231,7 +231,7 @@ components:
             `@` inicial se quita y se pasa a minúsculas.
           examples: ["marta_t"]
         email: { type: string, format: email, maxLength: 255 }
-        password: { type: string, format: password, minLength: 8 }
+        password: { type: string, format: password, minLength: 8, maxLength: 255 }
         password_confirmation: { type: string, format: password }
         device_name:
           type: string
@@ -466,7 +466,11 @@ components:
           type: [integer, "null"]
           description: Obligatorio si no mandas `product_id`.
         description:     { type: [string, "null"], maxLength: 1000 }
-        url:             { type: [string, "null"], format: uri, maxLength: 2048 }
+        url:
+          type: [string, "null"]
+          format: uri
+          maxLength: 2048
+          description: El link a la tienda. Solo http o https.
         image_url:
           type: [string, "null"]
           format: uri
@@ -887,8 +891,8 @@ paths:
               type: object
               required: [email, password, device_name]
               properties:
-                email:    { type: string, format: email }
-                password: { type: string, format: password }
+                email:    { type: string, format: email, maxLength: 255 }
+                password: { type: string, format: password, maxLength: 255 }
                 device_name:
                   type: string
                   maxLength: 100
@@ -1167,7 +1171,7 @@ paths:
           in: query
           required: false
           description: El arroba o parte de él. El `@` inicial se ignora.
-          schema: { type: string, examples: ["ana"] }
+          schema: { type: string, maxLength: 100, examples: ["ana"] }
         - $ref: '#/components/parameters/page'
       responses:
         '200':
@@ -1235,7 +1239,7 @@ paths:
         - name: q
           in: query
           description: Letras del nombre de la lista o del usuario de su dueño (con o sin `@`).
-          schema: { type: string }
+          schema: { type: string, maxLength: 100 }
         - name: people
           in: query
           description: Solo las de tu gente (la que sigues y la de tus grupos), o solo las del resto.
@@ -1973,7 +1977,7 @@ paths:
           description: |
             Qué buscar. Sin esto, devuelve el catálogo entero paginado. Las
             palabras de menos de tres letras se ignoran.
-          schema: { type: string }
+          schema: { type: string, maxLength: 100 }
         - $ref: '#/components/parameters/page'
       responses:
         '200':
@@ -2484,7 +2488,7 @@ paths:
               type: object
               required: [username]
               properties:
-                username: { type: string, description: "Sin el `@`.", examples: ["bruno"] }
+                username: { type: string, maxLength: 30, description: "Sin el `@`.", examples: ["bruno"] }
       responses:
         '201':
           description: La invitación, o lo que ya había.
@@ -2730,6 +2734,7 @@ paths:
               properties:
                 username:
                   type: string
+                  maxLength: 30
                   description: El usuario de un seguidor tuyo **ya aceptado**, sin arroba.
       responses:
         '201':

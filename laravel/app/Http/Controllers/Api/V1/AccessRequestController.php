@@ -128,7 +128,7 @@ class AccessRequestController extends Controller
 
         // Por usuario y no por id: la API nunca entrega ids de personas.
         $datos = $request->validate([
-            'username' => ['required', 'string'],
+            'username' => ['required', 'string', 'max:30'],
         ], [], ['username' => 'persona']);
 
         // Solo un seguidor aceptado: si no, bastaría con nombrar a cualquiera

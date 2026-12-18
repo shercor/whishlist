@@ -45,7 +45,8 @@ class StoreGiftRequest extends FormRequest
             'name' => ['required_without:product_id', 'nullable', 'string', 'max:200'],
             'category_id' => ['required_without:product_id', 'nullable', 'exists:categories,id'],
             'description' => ['nullable', 'string', 'max:1000'],
-            'url' => ['nullable', 'url', 'max:2048'],
+            // Solo http y https: es un link que otros van a tocar.
+            'url' => ['nullable', 'url:http,https', 'max:2048'],
             'reference_price' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
 
             // 'image' valida que sea una imagen de verdad y no un ejecutable
@@ -86,6 +87,7 @@ class StoreGiftRequest extends FormRequest
             'priority' => 'prioridad',
             'notes' => 'notas',
             'image' => 'imagen',
+            'url' => 'link del producto',
             'image_url' => 'foto de la tienda',
             'share_with_catalog' => 'compartir con el catálogo',
             ...$this->wishlistAttributes(),

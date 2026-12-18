@@ -27,7 +27,7 @@ class GroupMemberController extends Controller
         $this->authorize('administer', $group);
 
         $datos = $request->validate([
-            'username' => ['required', 'string'],
+            'username' => ['required', 'string', 'max:30'],
         ], [], ['username' => 'persona']);
 
         $invitado = User::where('username', $datos['username'])->first();

@@ -54,6 +54,7 @@ import { PersonRow } from '../../shared/person-row';
       <input
         #field
         type="search"
+        maxlength="100"
         aria-labelledby="people-search-title"
         class="control w-full"
         placeholder="Su usuario, como @ana_perez"

@@ -30,8 +30,8 @@ class TokenController extends Controller
     public function store(Request $request): JsonResponse
     {
         $datos = $request->validate([
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string', 'max:255'],
             // Con qué se identifica el token en la lista de sesiones: «iPhone
             // de Ana». Sin esto todos los tokens se llaman igual y revocar el
             // de un teléfono perdido es adivinar.

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SearchTerm;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\WishlistResource;
 use App\Models\User;
@@ -23,6 +24,7 @@ class UserController extends Controller
 
     public function index(Request $request): AnonymousResourceCollection
     {
+        $request->validate(SearchTerm::rules(), [], SearchTerm::attributes());
         $termino = trim($request->string('q')->toString());
 
         // Sin término no se lista a nadie: el directorio completo de la

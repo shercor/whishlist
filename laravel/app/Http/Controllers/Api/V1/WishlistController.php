@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Enums\FollowStatus;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SearchTerm;
 use App\Http\Requests\WishlistRequest;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\WishlistResource;
@@ -62,11 +63,12 @@ class WishlistController extends Controller
     {
         $yo = $request->user();
         $hoy = now()->toDateString();
-        $termino = trim($request->string('q')->toString());
         $filtros = $request->validate([
+            ...SearchTerm::rules(),
             'people' => ['sometimes', 'in:following,others'],
             'group' => ['sometimes', 'integer'],
-        ]);
+        ], [], SearchTerm::attributes());
+        $termino = trim($request->string('q')->toString());
         $gente = $filtros['people'] ?? null;
         $sigo = $yo->following()->select('users.id');
         $deMisGrupos = $yo->groupmateLinks()->select('user_id');

@@ -27,7 +27,7 @@ class RegisterUserRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'username' => User::usernameRules(),
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
-            'password' => ['required', 'confirmed', Password::defaults()],
+            'password' => ['required', 'confirmed', 'max:255', Password::defaults()],
             // Mismo criterio que la foto de un producto: se valida por
             // contenido y no por extensión, y sin svg, que es xml y puede
             // traer scripts dentro.
