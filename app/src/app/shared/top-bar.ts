@@ -2,12 +2,13 @@ import { Component, computed, inject } from '@angular/core';
 import { IonButtons, IonHeader, IonIcon, IonToolbar, NavController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { arrowBackOutline } from 'ionicons/icons';
+import { ThemeService } from '../core/theme/theme.service';
 import { CurrentSection } from './current-section';
 import { MY_GROUPS_PATH, MY_LISTS_PATH, injectCurrentPath } from './navigation';
 import { SettingsMenu } from './settings-menu';
 
 /**
- * La barra superior: el regalito de la marca, la tuerca de configuración y, en las pantallas
+ * La barra superior: el ícono del logo, la tuerca de configuración y, en las pantallas
  * de más adentro, la flecha de volver. Es una sola para toda la app y la pone app.ts, como la barra
  * inferior: si cada pantalla trajera la suya, al cambiar se crearía de nuevo y la foto parpadearía.
  *
@@ -31,7 +32,18 @@ import { SettingsMenu } from './settings-menu';
           >
             <ion-icon name="arrow-back-outline" aria-hidden="true" />
           </button>
-          <span class="title-gift" aria-hidden="true"></span>
+          <!--
+            Antes, el regalo de patron-regalos.svg (.title-gift). Ahora, el ícono del logo: el regalo
+            con su cinta y los destellos, sin el nombre. Como en el logo, la cinta es blanca en
+            el modo oscuro y negra en el claro. Decorativo: el nombre de la pantalla está en su h1.
+          -->
+          <img
+            class="top-bar-icon"
+            [src]="
+              theme.isDark() ? 'icono-wishlist-sobre-oscuro.png' : 'icono-wishlist-sobre-claro.png'
+            "
+            alt=""
+          />
         </div>
         <ion-buttons slot="end"><app-settings-menu /></ion-buttons>
       </ion-toolbar>
@@ -39,6 +51,7 @@ import { SettingsMenu } from './settings-menu';
   `,
 })
 export class TopBar {
+  protected readonly theme = inject(ThemeService);
   private readonly nav = inject(NavController);
   private readonly path = injectCurrentPath();
   private readonly section = inject(CurrentSection).section;

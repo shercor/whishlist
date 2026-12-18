@@ -75,7 +75,7 @@ describe('TabBar', () => {
     expect(back).toHaveBeenCalledExactlyOnceWith('/deseos');
   });
 
-  it('tu foto va al centro, abre Mi perfil y ahí la barrita se apaga: la marca el aro', async () => {
+  it('tu foto va al centro, abre Mi perfil y la barrita se va detrás de ella', async () => {
     TestBed.inject(AuthService).setUser({
       username: 'ana',
       handle: '@ana',
@@ -97,11 +97,29 @@ describe('TabBar', () => {
 
     expect(await tap('/regalar', '/perfil')).toBe(SECTION_SLIDE.right);
 
-    await TestBed.inject(Router).navigateByUrl('/perfil');
+    const router = TestBed.inject(Router);
+    const nav = fixture.nativeElement.querySelector('nav') as HTMLElement;
+    await router.navigateByUrl('/regalar');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await router.navigateByUrl('/perfil');
     fixture.detectChanges();
     await fixture.whenStable();
     expect(links[2].getAttribute('aria-current')).toBe('page');
-    expect(fixture.nativeElement.querySelector('.tab-bar-indicator.is-hidden')).not.toBeNull();
+    // Se desliza hasta el centro, como a cualquier sección, y ahí se esconde tras la foto, que
+    // espera a que llegue para brillar.
+    expect(nav.style.getPropertyValue('--tab-index')).toBe('2');
+    expect(fixture.nativeElement.querySelector('.tab-bar-indicator.is-behind')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.tab-bar-indicator.no-slide')).toBeNull();
+    expect(links[2].classList).toContain('after-slide');
+
+    // Al salir, sale de detrás de la foto deslizándose.
+    await router.navigateByUrl('/amigos');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(nav.style.getPropertyValue('--tab-index')).toBe('3');
+    expect(fixture.nativeElement.querySelector('.tab-bar-indicator.is-behind')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.tab-bar-indicator.no-slide')).toBeNull();
   });
 
   it('sin la barra a la vista o pidiendo menos movimiento no desliza', async () => {

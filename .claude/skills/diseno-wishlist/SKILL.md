@@ -71,8 +71,9 @@ El usuario confía en ella para **la estructura y las ideas**, no para el
 |---|---|
 | `app/src/tailwind.css` | Color de marca y variables, y todas las clases de componente (`.card`, `.control`, `.gift-card`, `.photo-frame`, menús, barra...). Cada bloque trae un comentario con su porqué |
 | `app/src/animations.css` | Curvas, keyframes y clases de animación |
-| `app/src/patron-regalos.svg` | El patrón de regalos del fondo |
+| `app/src/patron-regalos.svg` | El fondo del modo oscuro: muchas cosas distintas que se regalan. Lo genera `scripts/patron-fondo.py` (no editarlo a mano) |
 | `app/public/logo-wishlist-sobre-*.png` | El logo en sus dos versiones (texto claro u oscuro) |
+| `app/public/icono-wishlist-sobre-*.png` | Solo el regalo del logo, con sus destellos (cinta blanca u oscura), para la barra superior |
 | `app/src/app/shared/` | Piezas compartidas: `avatar.ts`, `settings-menu.ts` (la tuerca de configuración), `tab-bar.ts`, `top-bar.ts`, `sign-out.ts` |
 | `app/src/app/core/theme/theme.service.ts` | Modo claro u oscuro, por clase (`.ion-palette-dark` en `<html>`) y elegible |
 
@@ -100,7 +101,7 @@ casillas y el foco de Ionic. Úsalo con significado:
 
 - **Sí:** la acción principal de una zona (`ion-button` sólido), lo elegido o la
   pantalla actual, lo que se está por tocar (hover o foco), los contadores, la
-  prioridad "Alta" y las marcas de la marca (logo, regalito del título).
+  prioridad "Alta" y las marcas de la marca (el logo y su ícono en la barra superior).
 - **No:** decorar. Si todo brilla, nada se lee como activo.
 
 Contraste, porque el ámbar puro sobre blanco se lee mal (2:1):
@@ -128,8 +129,18 @@ y solo sirve para algo que de verdad pide atención.
 ## 2. Vidrio en modo oscuro, sobre el fondo de regalos
 
 - **El fondo es uno solo para toda la app** (`.app-background`, en el `#main` de
-  `app.ts`), detrás de todas las pantallas: gris en claro y con los regalos en
-  oscuro. Queda quieto al cambiar de pantalla y al desplazar el contenido.
+  `app.ts`), detrás de todas las pantallas: gris en claro y, en oscuro, un
+  patrón ámbar apagado de **cosas que se regalan**, todas distintas (un control
+  de juegos, una aspiradora, audífonos, un peluche, un libro...) y algunos
+  regalos de la marca. Con todas iguales se veía repetitivo (a Sebastián no le
+  gustó). Queda quieto al cambiar de pantalla y al desplazar el contenido.
+  - Lo arma `scripts/patron-fondo.py`: íconos rellenos de ionicons (los de la
+    app) y, dibujados ahí con el mismo estilo, la aspiradora, el peluche, la
+    guitarra y el regalo. Las reparte sin que se toquen, giradas al azar, en un
+    cuadro de 640 px que se repite sin costuras; las que más dicen "aquí hay
+    de todo" (`DESTACADAS`) van arriba a la izquierda, a la vista en un
+    teléfono. Para cambiar qué cosas salen, se edita la lista `ICONOS` y se
+    vuelve a correr.
 - Toda página lleva `<ion-content>` a secas: transparente, sin fondo propio ni
   `ion-header`. Deja solo el espacio de las barras y pasa por debajo de su
   vidrio. Un fondo puesto en la página se movería y se apagaría con ella.
@@ -430,11 +441,18 @@ Son tres recursos que se repiten y amarran la identidad:
     (`TAB_ORDER`). Tu foto va sin texto, más grande y sobresaliendo un poco,
     como el botón central de Tenpo, y abre Mi perfil. Lleva el aro con
     separación, tenue, que se enciende de ámbar cuando estás en tu perfil.
-    Ahí la barrita se apaga **donde estaba** (no viaja hasta la foto) y la
-    foto se ilumina: un halo ámbar que **sube desde abajo** y queda vivo, con
-    puntos más y menos intensos que cambian de lugar (dos capas cónicas
-    borrosas que giran a distinto ritmo, pedido por Sebastián). Al volver a
-    una sección, su barrita aparece ahí mismo, sin cruzar la barra.
+    Al ir a tu perfil, la barrita **se desliza hasta el centro** como a
+    cualquier sección y **pasa por detrás de tu foto**; justo cuando llega, se
+    apaga y la foto se ilumina: el aro se enciende y un halo ámbar **sube
+    desde abajo** y queda vivo. Al salir, la barrita sale de detrás de la foto
+    hacia la sección elegida. Así lo pidió Sebastián.
+    - El halo son dos capas cónicas borrosas con luces **desparejas** (una
+      ancha, una chispa angosta, una tenue, a distancias distintas), que giran
+      en sentido contrario a tirones (frenan y aceleran) y respiran a ritmos que
+      no calzan. Con tres luces iguales y parejas se notaba el dibujo y no
+      gustaba.
+    - Si la barrita llegó deslizándose, el brillo la espera (`.after-slide`,
+      `--halo-wait`); al entrar directo a tu perfil, brilla de una.
   - La sección actual lleva la barrita encendida en el borde de arriba, y su
     ícono y texto en ámbar, sin negrita: en negrita el texto salta y no cabe.
   - El globito suma los contadores de la sección.
@@ -472,7 +490,7 @@ Son tres recursos que se repiten y amarran la identidad:
   - Nunca `.control` en una pestaña (le vuelve a poner caja) ni
     `ion-segment`: sus mayúsculas y su raya son de Android.
 - **Flecha de volver:** la muestra la barra superior en las pantallas de más
-  adentro. Aparece con suavidad mientras el regalito se corre para dejarle
+  adentro. Aparece con suavidad mientras el ícono del logo se corre para dejarle
   espacio, y al salir vuelve a su lugar (a Sebastián le gustó así). Vuelve a la
   pantalla anterior, tal como quedó; al recargar, a la que está por encima
   (`parentOf` en `top-bar.ts`). Una pantalla nueva de más adentro se agrega ahí.
@@ -487,7 +505,7 @@ Son tres recursos que se repiten y amarran la identidad:
   Aclaraciones: `.hint`. Texto secundario:
   `text-sm text-neutral-500 dark:text-neutral-400`.
 
-## 7. Marca: logo, regalito y avatares
+## 7. Marca: logo, ícono y avatares
 
 - **Logo** (un regalo ámbar con destellos y el nombre) en el menú lateral, al
   entrar y al crear cuenta. Hay dos archivos, uno con el texto y la cinta del
@@ -497,8 +515,14 @@ Son tres recursos que se repiten y amarran la identidad:
   El texto alternativo es `alt="wishlist"`.
   - El nombre de la app es **wishlist**. "whishlist", con h, es un error
     heredado en el código: no lo propagues a textos nuevos.
-- **Regalito en la barra superior, sin el nombre de la pantalla**: ese va en el
-  `h1` del contenido, que toda pantalla tiene que llevar.
+- **El ícono del logo en la barra superior, sin el nombre de la pantalla**: el
+  regalo con su cinta y los destellos (`.top-bar-icon`, `icono-wishlist-sobre-*.png`,
+  elegido con `theme.isDark()` como el logo). Reemplazó al regalo plano del
+  patrón, a pedido de Sebastián. El nombre de la pantalla va en el `h1` del
+  contenido, que toda pantalla tiene que llevar.
+  - Si cambia el logo, el ícono se recorta de nuevo de los dos
+    `logo-wishlist-sobre-*.png`: es la parte de la izquierda, hasta la columna
+    vacía antes del nombre.
 - **Fuentes, redondeadas como el logo** (definidas en `tailwind.css`, junto
   al color de marca):
   - **Nunito** para todo el texto: es la `--ion-font-family` y `font-sans`.

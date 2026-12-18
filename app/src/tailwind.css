@@ -802,8 +802,8 @@ ion-header ion-toolbar {
   top: calc(var(--top-bar-height) + var(--ion-safe-area-top, 0px));
 }
 
-/* El regalito y la flecha de volver. La flecha está siempre, escondida: en una pantalla de más
-   adentro aparece y el regalito se corre para dejarle espacio. */
+/* El ícono del logo y la flecha de volver. La flecha está siempre, escondida: en una pantalla de
+   más adentro aparece y el ícono se corre para dejarle espacio. */
 .top-bar-start {
   position: relative;
   display: flex;
@@ -812,12 +812,18 @@ ion-header ion-toolbar {
   font-size: 1.25rem;
 }
 
-.top-bar-start .title-gift {
-  margin: 0 0 0 1.25rem;
+/* El ícono del logo (top-bar.ts): el regalo con sus destellos, del alto de un botón para que se
+   lea la cinta. Los destellos le dan aire a la izquierda, así que va algo más pegado al borde que
+   el regalito de antes. */
+.top-bar-icon {
+  display: block;
+  width: auto;
+  height: 2.1rem;
+  margin: 0 0 0 1rem;
   transition: transform 0.25s var(--ease-out);
 }
 
-.top-bar-start.has-back .title-gift {
+.top-bar-start.has-back .top-bar-icon {
   transform: translateX(3rem);
 }
 
@@ -862,7 +868,8 @@ ion-header ion-toolbar {
   mask: var(--gift-icon) center / contain no-repeat;
 }
 
-/* El mismo regalo, chico, antes del título de la barra: la marca en cada pantalla. */
+/* El mismo regalo, chico, antes de un texto (era el de la barra superior, que hoy lleva el ícono
+   del logo; queda para el logo anterior, comentado en app.ts). */
 .title-gift {
   display: inline-block;
   width: 1.1em;
@@ -1591,10 +1598,20 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
     opacity 0.2s var(--ease-out);
 }
 
-/* Sin sección actual, o en tu perfil (que lo marca el brillo de tu foto): la barrita se apaga donde
-   estaba. Al ir a una sección, se enciende ahí mismo (.no-slide). */
+/* Sin sección actual (una pantalla de error): la barrita se apaga donde estaba. Al ir a una
+   sección, se enciende ahí mismo (.no-slide). */
 .tab-bar-indicator.is-hidden {
   opacity: 0;
+}
+
+/* En tu perfil: la barrita se desliza hasta el centro como a cualquier sección, pasa por detrás de
+   tu foto (la tapa: el enlace de la foto se pinta después) y, al llegar, se apaga mientras la foto
+   empieza a brillar. Al salir del perfil, sale de detrás de la foto ya encendida. */
+.tab-bar-indicator.is-behind {
+  opacity: 0;
+  transition:
+    transform 0.45s var(--ease-spring),
+    opacity 0.3s var(--ease-out) 0.28s;
 }
 
 .tab-bar-indicator::before {
@@ -1854,7 +1871,7 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
  * Tu foto al centro de la barra inferior (tab-bar.ts), en el lugar del botón destacado de Tenpo:
  * más grande que los íconos y sobresaliendo un poco por arriba, con el aro con separación de las
  * fotos que son tuyas. El aro es tenue y se enciende de ámbar cuando estás en tu perfil; ahí la
- * barrita de la barra se apaga, porque la marca el aro. El fondo del aro es el de la barra, así la
+ * barrita pasa por detrás de la foto y se apaga, y la foto brilla en su lugar. El fondo del aro es el de la barra, así la
  * separación se ve como un corte en el vidrio.
  */
 .tab-bar-profile {
@@ -1880,27 +1897,41 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
     0 6px 16px rgb(0 0 0 / 0.45);
 }
 
+/* El aro se enciende junto con el brillo: si la barrita viene deslizándose, cuando llega. */
 .tab-bar-profile[aria-current] .tab-bar-avatar {
   box-shadow: 0 0 0 2px var(--gift-amber);
+  transition-delay: var(--halo-wait);
 }
 
 /*
  * El brillo de tu foto cuando estás en tu perfil: un halo de luz ámbar que **sube desde abajo** y se
- * va encendiendo, y después queda vivo, con puntos más y menos intensos que cambian de lugar. Son
- * dos capas borrosas detrás de la foto, cada una con su degradado cónico (zonas de luz y de sombra
- * alrededor del aro), girando a distinto ritmo y en sentido contrario, y la segunda además
- * respirando: donde coinciden sus luces brilla más, y eso se va moviendo sin repetirse igual.
+ * va encendiendo justo cuando la barrita llega detrás de la foto, y después queda vivo, con puntos
+ * más y menos intensos que cambian de lugar sin un orden que se adivine.
+ *
+ * Son dos capas borrosas detrás de la foto, cada una con un degradado cónico de luces **desparejas**:
+ * una ancha y suave, una chispa angosta y clara y alguna tenue, a distancias distintas (con tres
+ * luces iguales y a la misma distancia se notaba el dibujo). Giran en sentido contrario, cada una
+ * con su propio vaivén de velocidad (halo-drift-*: avanza, casi se detiene, acelera), y respiran a
+ * ritmos que no calzan entre sí (4,3 s y 2,9 s): donde se cruzan sus luces brilla más, y eso no se
+ * repite igual en mucho rato.
  *
  * Van en el enlace (.tab-bar-profile) y no en la foto, centradas donde está ella: dentro de la foto,
  * el halo taparía la separación entre la foto y su aro. Con z-index -1 quedan sobre el vidrio de la
- * barra y bajo la foto. La subida usa `translate` y `scale`, y el giro `rotate`: son propiedades
- * distintas, así que las animaciones se suman en vez de pisarse. Con menos movimiento, queda el
- * halo quieto y encendido (animations.css deja cada animación en su final).
+ * barra y bajo la foto. La subida usa `translate` y `scale`, el giro `rotate` y el respiro
+ * `opacity` (y `scale` en la segunda, cuando la subida ya terminó): las animaciones se suman en vez
+ * de pisarse. Con menos movimiento, queda el halo quieto y encendido (animations.css deja cada
+ * animación en su final).
  */
 .tab-bar-profile {
   --halo-size: calc(3.125rem + 0.9rem);
   /* El centro de la foto: sobresale 1.1rem de la barra y mide 3.125rem con su aro. */
   --halo-top: calc(-1.1rem + 3.125rem / 2);
+  /* Si llegó la barrita deslizándose, el brillo la espera (tab-bar.ts pone .after-slide). */
+  --halo-wait: 0s;
+}
+
+.tab-bar-profile.after-slide {
+  --halo-wait: 0.3s;
 }
 
 .tab-bar-profile::before,
@@ -1920,35 +1951,43 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
   filter: blur(7px);
 }
 
+/* Una luz ancha y suave, una chispa clara y angosta, y una tenue: a 120°, 94° y 146° entre sí. */
 .tab-bar-profile[aria-current]::before {
   background: conic-gradient(
-    from 200deg,
-    var(--gift-amber),
-    transparent 22%,
-    var(--color-amber-300) 38%,
-    transparent 56%,
-    var(--gift-amber) 74%,
-    transparent 88%,
-    var(--gift-amber)
+    transparent 0deg,
+    color-mix(in srgb, var(--gift-amber) 60%, transparent) 18deg,
+    var(--gift-amber) 48deg,
+    color-mix(in srgb, var(--gift-amber) 55%, transparent) 82deg,
+    transparent 116deg,
+    transparent 152deg,
+    var(--color-amber-200) 168deg,
+    transparent 184deg,
+    transparent 238deg,
+    color-mix(in srgb, var(--gift-amber) 40%, transparent) 262deg,
+    transparent 298deg
   );
   animation:
-    halo-rise 0.9s var(--ease-out) both,
-    halo-spin 7s linear 0.9s infinite;
+    halo-rise 0.9s var(--ease-out) var(--halo-wait) both,
+    halo-drift-a 9.3s cubic-bezier(0.45, 0.1, 0.55, 0.9) calc(var(--halo-wait) + 0.9s) infinite,
+    halo-breathe-a 4.3s ease-in-out calc(var(--halo-wait) + 0.9s) infinite alternate;
 }
 
+/* Una luz naranja muy ancha y una chispa angosta, lejos de ella. */
 .tab-bar-profile[aria-current]::after {
   background: conic-gradient(
-    from 20deg,
-    var(--color-amber-400),
-    transparent 30%,
-    var(--color-orange-400) 52%,
-    transparent 78%,
-    var(--color-amber-400)
+    transparent 0deg,
+    color-mix(in srgb, var(--color-orange-400) 45%, transparent) 28deg,
+    var(--color-orange-400) 74deg,
+    color-mix(in srgb, var(--color-amber-400) 70%, transparent) 118deg,
+    transparent 164deg,
+    transparent 252deg,
+    var(--color-amber-300) 270deg,
+    transparent 288deg
   );
   animation:
-    halo-rise 1.2s var(--ease-out) 0.15s both,
-    halo-spin 11s linear 1.35s infinite reverse,
-    halo-breathe 3.4s ease-in-out 1.35s infinite alternate;
+    halo-rise 1.2s var(--ease-out) calc(var(--halo-wait) + 0.15s) both,
+    halo-drift-b 13.7s cubic-bezier(0.4, 0.15, 0.6, 0.85) calc(var(--halo-wait) + 1.35s) infinite,
+    halo-breathe-b 2.9s ease-in-out calc(var(--halo-wait) + 1.35s) infinite alternate;
 }
 
 /* Sube desde abajo de la foto, chico y apagado, hasta rodearla entera. */
@@ -1965,18 +2004,68 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
   }
 }
 
-@keyframes halo-spin {
-  to {
+/* Una vuelta por ciclo, pero a tirones: tramos largos y cortos, cada uno frenando y acelerando. */
+@keyframes halo-drift-a {
+  0% {
+    rotate: 0turn;
+  }
+  19% {
+    rotate: 0.09turn;
+  }
+  38% {
+    rotate: 0.44turn;
+  }
+  61% {
+    rotate: 0.52turn;
+  }
+  77% {
+    rotate: 0.86turn;
+  }
+  100% {
     rotate: 1turn;
   }
 }
 
-@keyframes halo-breathe {
+/* Al revés, con otros tramos. */
+@keyframes halo-drift-b {
+  0% {
+    rotate: 0turn;
+  }
+  27% {
+    rotate: -0.31turn;
+  }
+  44% {
+    rotate: -0.36turn;
+  }
+  70% {
+    rotate: -0.79turn;
+  }
+  83% {
+    rotate: -0.84turn;
+  }
+  100% {
+    rotate: -1turn;
+  }
+}
+
+/* Parten donde terminó la subida (0.9), para que no salten al empezar. */
+@keyframes halo-breathe-a {
   from {
-    opacity: 0.35;
+    opacity: 0.9;
   }
   to {
-    opacity: 0.85;
+    opacity: 0.6;
+  }
+}
+
+@keyframes halo-breathe-b {
+  from {
+    opacity: 0.9;
+    scale: 1;
+  }
+  to {
+    opacity: 0.3;
+    scale: 1.08;
   }
 }
 
@@ -2053,8 +2142,9 @@ ion-menu.app-menu ion-item.selected .app-menu-avatar {
   box-shadow: 0 0 0 2px var(--gift-amber);
 }
 
-/* Al volver de tu perfil a una sección (o al encenderse por primera vez), la barrita aparece
-   directo en su lugar, sin cruzar la barra: solo se enciende. tab-bar.ts pone .no-slide. */
+/* Al volver a una sección desde una pantalla sin sección (o al encenderse por primera vez), la
+   barrita aparece directo en su lugar, sin cruzar la barra: solo se enciende. tab-bar.ts pone
+   .no-slide. Desde tu perfil, en cambio, sale deslizándose de detrás de la foto. */
 .tab-bar-indicator.no-slide {
   transition: opacity 0.25s var(--ease-out);
 }

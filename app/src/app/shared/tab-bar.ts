@@ -29,7 +29,8 @@ const SLIDES = '(max-width: 47.99rem) and (prefers-reduced-motion: no-preference
     <nav class="tab-bar" aria-label="Secciones" [style.--tab-index]="bar().index">
       <span
         class="tab-bar-indicator"
-        [class.is-hidden]="bar().hidden"
+        [class.is-hidden]="bar().mode === 'off'"
+        [class.is-behind]="bar().mode === 'behind'"
         [class.no-slide]="bar().jump"
         aria-hidden="true"
       ></span>
@@ -40,6 +41,7 @@ const SLIDES = '(max-width: 47.99rem) and (prefers-reduced-motion: no-preference
           @if (auth.user(); as user) {
             <a
               class="tab-bar-item tab-bar-profile pressable"
+              [class.after-slide]="bar().arriving"
               [href]="section.url"
               aria-label="Mi perfil"
               [attr.aria-current]="current ? (isAt(section) ? 'page' : 'true') : null"
@@ -86,30 +88,36 @@ export class TabBar {
     const active = this.active();
     return active ? this.sections.indexOf(active) : -1;
   });
-  /** En tu perfil la barrita se apaga: lo marca el aro de tu foto, que sobresale de la barra. */
+  /** En tu perfil la barrita se esconde detrás de tu foto, que brilla en su lugar. */
   protected readonly onProfile = computed(() => this.active() === PROFILE);
   /**
-   * La barrita: dónde está, si se ve y si aparece sin deslizarse.
-   * - Sin sección, o en tu perfil, se apaga **donde estaba**: no viaja hasta tu foto, que tiene su
-   *   propio brillo (sube desde abajo, tailwind.css). Antes se deslizaba hacia el centro y el brillo
-   *   parecía llegar de un lado.
-   * - Al volver a una sección desde ahí, aparece directo en ella (`jump`), sin cruzar la barra.
+   * La barrita: dónde está, cómo se ve y si aparece sin deslizarse.
    * - Entre dos secciones, se desliza hasta la nueva.
+   * - Hacia tu perfil también se desliza, desde cualquier sección, y **pasa por detrás de tu foto**
+   *   (`behind`): ahí se apaga y la foto empieza a brillar (tailwind.css). `arriving` dice que llegó
+   *   deslizándose, para que el brillo espere a que llegue; al entrar directo a tu perfil, brilla
+   *   de una.
+   * - Al salir de tu perfil sale de detrás de la foto hacia la sección elegida.
+   * - Sin sección (una pantalla de error), se apaga donde estaba (`off`), y al volver a una sección
+   *   aparece directo en ella (`jump`), sin cruzar la barra.
    */
   protected readonly bar = linkedSignal<
-    { index: number; hidden: boolean },
-    { index: number; hidden: boolean; jump: boolean }
+    { index: number; onProfile: boolean },
+    { index: number; mode: 'shown' | 'behind' | 'off'; jump: boolean; arriving: boolean }
   >({
-    source: () => ({
-      index: this.activeIndex(),
-      hidden: this.activeIndex() < 0 || this.onProfile(),
-    }),
+    source: () => ({ index: this.activeIndex(), onProfile: this.onProfile() }),
     computation: (now, previous) => {
       const last = previous?.value;
-      if (now.hidden) {
-        return { index: last?.index ?? 0, hidden: true, jump: false };
+      if (now.index < 0) {
+        return { index: last?.index ?? 0, mode: 'off', jump: false, arriving: false };
       }
-      return { index: now.index, hidden: false, jump: !last || last.hidden };
+      const jump = !last || last.mode === 'off';
+      return {
+        index: now.index,
+        mode: now.onProfile ? 'behind' : 'shown',
+        jump,
+        arriving: now.onProfile && !jump && last?.index !== now.index,
+      };
     },
   });
 
