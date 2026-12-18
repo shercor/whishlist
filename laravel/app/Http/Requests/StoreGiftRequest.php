@@ -55,6 +55,10 @@ class StoreGiftRequest extends FormRequest
             // de celular sin tocar.
             'image' => ['nullable', 'image', 'mimes:jpeg,png,webp', 'max:4096'],
 
+            // La foto de la tienda, enlazada y no copiada: la que trae
+            // POST /link-previews. Si además sube una, manda la subida.
+            'image_url' => ['nullable', 'url:http,https', 'max:2048'],
+
             // Compartir la ficha con el catálogo público. Solo tiene sentido
             // con un producto escrito a mano: si eligió uno del catálogo, ya
             // está publicado.
@@ -82,6 +86,7 @@ class StoreGiftRequest extends FormRequest
             'priority' => 'prioridad',
             'notes' => 'notas',
             'image' => 'imagen',
+            'image_url' => 'foto de la tienda',
             'share_with_catalog' => 'compartir con el catálogo',
             ...$this->wishlistAttributes(),
         ];

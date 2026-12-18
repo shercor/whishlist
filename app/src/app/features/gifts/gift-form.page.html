@@ -157,6 +157,89 @@
         ficha, que es un ajuste que se prende o se apaga, y la acción principal.
       -->
       <form class="enter-up flex flex-col" (submit)="save($event)">
+        <!--
+          El link va primero: pegarlo completa el nombre, la foto y el precio de más abajo. Lo que la
+          persona ya escribió no se pisa; lo que se completó solo, sí, si pega otro link.
+        -->
+        <h2 class="section-title">Dónde y cuánto</h2>
+        <div class="card mb-6 grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_12rem] md:p-5">
+          <div class="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+            <label for="gift-url">
+              Dónde se consigue
+              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
+            </label>
+            <div class="flex gap-2">
+              <input
+                id="gift-url"
+                type="url"
+                class="control min-w-0 flex-1"
+                maxlength="2048"
+                placeholder="Pega el link de la tienda"
+                aria-describedby="gift-url-status"
+                [value]="url()"
+                (input)="url.set(valueOf($event))"
+                (paste)="pasted($event)"
+                (keydown.enter)="$event.preventDefault(); complete()"
+              />
+              <ion-button
+                type="button"
+                fill="outline"
+                class="pressable m-0 shrink-0"
+                [disabled]="reading() || !url().trim()"
+                (click)="complete()"
+              >
+                @if (reading()) {
+                  <ion-spinner slot="start" name="crescent" aria-hidden="true" />
+                } @else {
+                  <ion-icon slot="start" name="sparkles-outline" aria-hidden="true" />
+                }
+                Completar
+              </ion-button>
+            </div>
+            <!-- Una sola línea que cambia: qué se puede hacer, qué se está haciendo y cómo salió. -->
+            <p
+              id="gift-url-status"
+              aria-live="polite"
+              class="m-0 flex items-start gap-1.5 text-sm font-normal"
+              [class]="statusTone()"
+            >
+              @if (reading()) {
+                Leyendo la página de la tienda…
+              } @else if (linkStatus(); as status) {
+                <ion-icon
+                  class="mt-0.5 shrink-0"
+                  aria-hidden="true"
+                  [name]="
+                    status.kind === 'ok'
+                      ? 'checkmark-circle-outline'
+                      : status.kind === 'error'
+                        ? 'alert-circle-outline'
+                        : 'information-circle-outline'
+                  "
+                />
+                <span animate.enter="enter-down">{{ status.text }}</span>
+              } @else {
+                Pégalo y completamos el nombre, la foto y el precio.
+              }
+            </p>
+          </div>
+          <label class="flex flex-col gap-1.5 text-sm font-medium">
+            <span>
+              Precio
+              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
+            </span>
+            <input
+              type="number"
+              inputmode="numeric"
+              min="0"
+              class="control w-full"
+              placeholder="12990"
+              [value]="price()"
+              (input)="price.set(valueOf($event))"
+            />
+          </label>
+        </div>
+
         <h2 class="section-title">El regalo</h2>
         <div class="card mb-6 flex flex-col gap-4 p-4 md:p-5">
           <label class="flex flex-col gap-1.5 text-sm font-medium">
@@ -204,13 +287,18 @@
               <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
             </span>
             <div class="flex flex-wrap items-center gap-3">
-              @if (imagePreview(); as src) {
+              @if (shownImage(); as src) {
                 <div
                   animate.enter="enter-pop"
                   class="photo-frame size-16 shrink-0 rounded-xl ring-1 ring-black/5 dark:ring-white/10"
                 >
                   <img [src]="src" alt="" aria-hidden="true" />
-                  <img [src]="src" alt="La foto elegida" />
+                  <!-- Si la tienda no deja mostrar su foto en otro sitio, se quita sin avisar. -->
+                  <img
+                    [src]="src"
+                    [alt]="image() ? 'La foto elegida' : 'La foto de la tienda'"
+                    (error)="image() || storeImage.set(null)"
+                  />
                 </div>
               }
               <label class="control pressable w-fit max-w-full">
@@ -221,53 +309,26 @@
                   (change)="pickImage($event)"
                 />
                 <ion-icon name="image-outline" aria-hidden="true" />
-                {{ image() ? 'Cambiar foto' : 'Elegir foto' }}
+                {{ shownImage() ? 'Cambiar foto' : 'Elegir foto' }}
               </label>
-              @if (image()) {
+              @if (shownImage()) {
                 <button
                   type="button"
                   class="link-button link-danger text-sm"
-                  (click)="setImage(null)"
+                  (click)="removeImage()"
                 >
                   Quitar
                 </button>
               }
             </div>
-            <span class="hint font-normal">jpg, png o webp, hasta 4 MB.</span>
+            <span class="hint font-normal">
+              @if (storeImage() && !image()) {
+                La de la tienda. Puedes cambiarla por una tuya.
+              } @else {
+                jpg, png o webp, hasta 4 MB.
+              }
+            </span>
           </div>
-        </div>
-
-        <h2 class="section-title">Dónde y cuánto</h2>
-        <div class="card mb-6 grid gap-4 p-4 md:grid-cols-[minmax(0,1fr)_12rem] md:p-5">
-          <label class="flex flex-col gap-1.5 text-sm font-medium">
-            <span>
-              Dónde se consigue
-              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
-            </span>
-            <input
-              type="url"
-              class="control w-full"
-              maxlength="2048"
-              placeholder="https://..."
-              [value]="url()"
-              (input)="url.set(valueOf($event))"
-            />
-          </label>
-          <label class="flex flex-col gap-1.5 text-sm font-medium">
-            <span>
-              Precio
-              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
-            </span>
-            <input
-              type="number"
-              inputmode="numeric"
-              min="0"
-              class="control w-full"
-              placeholder="12990"
-              [value]="price()"
-              (input)="price.set(valueOf($event))"
-            />
-          </label>
         </div>
 
         <h2 class="section-title">Para quien lo compre</h2>

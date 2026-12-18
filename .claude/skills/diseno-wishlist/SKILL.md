@@ -337,9 +337,17 @@ Son tres recursos que se repiten y amarran la identidad:
   y, en Mi perfil, el botón de cámara pegado a ella (`label.avatar-edit` con
   el `input type="file"` adentro).
 - **Formularios:** los campos por tema, cada grupo en su tarjeta con un
-  `.section-title` arriba (Mi perfil; Agregar regalo: El regalo, Dónde y
-  cuánto, Para quien lo compre). La acción principal al final, a todo el
-  ancho en el teléfono (`w-full md:w-auto`). Lo que borra o saca (Eliminar
+  `.section-title` arriba (Mi perfil; Agregar regalo: Dónde y cuánto, El
+  regalo, Para quien lo compre). La acción principal al final, a todo el
+  ancho en el teléfono (`w-full md:w-auto`).
+- **Completar desde un link** (Escribirlo yo): el link de la tienda va
+  primero, porque pegarlo llena lo de abajo. Al pegarlo se lee solo; el botón
+  "Completar" (con contorno y `sparkles-outline`) es para el link escrito.
+  Debajo, una sola línea que cambia: qué se puede hacer, "Leyendo la
+  página…", y cómo salió, en esmeralda si completó algo (ya está hecho), gris
+  si la tienda no deja leer su página y rojo si falló. Nunca pisa lo que la
+  persona escribió. La foto de la tienda se ve en el mismo campo de la foto,
+  con "La de la tienda. Puedes cambiarla por una tuya.". Lo que borra o saca (Eliminar
   lista, Cerrar sesión) va aparte al fondo, con su propio título, en una
   tarjeta con una línea de qué pasa y el botón `fill="outline" color="danger"`.
 - **Elegir entre pocas opciones cuya diferencia importa** (Quién puede verla):

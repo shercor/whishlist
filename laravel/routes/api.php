@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\V1\GroupController;
 use App\Http\Controllers\Api\V1\GroupLinkController;
 use App\Http\Controllers\Api\V1\GroupMemberController;
 use App\Http\Controllers\Api\V1\GroupMembershipController;
+use App\Http\Controllers\Api\V1\LinkPreviewController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProductImageController;
@@ -88,6 +89,14 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         Route::post('gifts', [GiftController::class, 'store'])->name('gifts.store');
         Route::patch('gifts/{gift}', [GiftController::class, 'update'])->name('gifts.update');
         Route::delete('gifts/{gift}', [GiftController::class, 'destroy'])->name('gifts.destroy');
+
+        // Pegar el link de una tienda y recibir el nombre, la foto y el precio
+        // para completar el formulario. POST y no GET porque el servidor sale a
+        // leer otra página, y para que el link no quede en los registros de
+        // acceso. El tope es por persona: cada llamada es una visita a una tienda.
+        Route::post('link-previews', [LinkPreviewController::class, 'store'])
+            ->name('link-previews.store')
+            ->middleware('throttle:20,1');
 
         // «Ya me llegó» como sub-recurso que se pone y se quita.
         Route::put('gifts/{gift}/receipt', [GiftController::class, 'markReceived'])->name('gifts.receipt.store');

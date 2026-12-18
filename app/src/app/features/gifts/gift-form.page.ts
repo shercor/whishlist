@@ -19,10 +19,20 @@ import {
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { createOutline, heart, imageOutline, searchOutline } from 'ionicons/icons';
+import {
+  alertCircleOutline,
+  checkmarkCircleOutline,
+  createOutline,
+  heart,
+  informationCircleOutline,
+  imageOutline,
+  searchOutline,
+  sparklesOutline,
+} from 'ionicons/icons';
 import { CatalogService } from '../../core/api/catalog.service';
 import { GiftsService } from '../../core/api/gifts.service';
-import { Category, Gift, GiftPriority, Page, Product } from '../../core/api/models';
+import { LinkPreviewService, findLink } from '../../core/api/link-preview.service';
+import { Category, Gift, GiftPriority, LinkPreview, Page, Product } from '../../core/api/models';
 import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Notify } from '../../shared/notify';
@@ -33,6 +43,12 @@ import { OwnGifts } from './own-gifts';
 import { ProductSheet } from './product-sheet';
 
 type Mode = 'propios' | 'catalogo' | 'manual';
+
+/** Cómo terminó la lectura del link: completó algo, no pudo leer la página, o falló. */
+interface LinkStatus {
+  kind: 'ok' | 'partial' | 'error';
+  text: string;
+}
 
 /**
  * Agregar un regalo: elegido del catálogo o escrito a mano, y en qué listas va. Si se entra desde una
@@ -58,6 +74,7 @@ type Mode = 'propios' | 'catalogo' | 'manual';
 export class GiftFormPage implements ViewWillEnter {
   private readonly catalog = inject(CatalogService);
   private readonly gifts = inject(GiftsService);
+  private readonly linkPreview = inject(LinkPreviewService);
   private readonly wishlists = inject(WishlistsService);
   private readonly nav = inject(NavController);
   private readonly notify = inject(Notify);
@@ -114,11 +131,32 @@ export class GiftFormPage implements ViewWillEnter {
   protected readonly image = signal<File | null>(null);
   /** La foto elegida, para verla antes de guardar. Se libera al cambiarla o al salir. */
   protected readonly imagePreview = signal<string | null>(null);
+  /** La foto de la tienda, enlazada. Una subida le gana. */
+  protected readonly storeImage = signal<string | null>(null);
+  /** Lo que se ve en el campo de la foto: la subida o, si no hay, la de la tienda. */
+  protected readonly shownImage = computed(() => this.imagePreview() ?? this.storeImage());
   protected readonly shareWithCatalog = signal(false);
   protected readonly notes = signal('');
   protected readonly priority = signal<GiftPriority>('media');
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
+
+  // --- Completar desde el link ------------------------------------------------
+  protected readonly reading = signal(false);
+  protected readonly linkStatus = signal<LinkStatus | null>(null);
+  /** Esmeralda si se completó algo (ya está hecho), rojo si falló y gris lo demás. */
+  protected readonly statusTone = computed(() => {
+    const kind = this.reading() ? null : this.linkStatus()?.kind;
+    return kind === 'ok'
+      ? 'text-emerald-700 dark:text-emerald-300'
+      : kind === 'error'
+        ? 'text-red-600 dark:text-red-400'
+        : 'hint';
+  });
+  /** Lo último que se completó solo: eso se puede volver a pisar; lo que escribió la persona, no. */
+  private filled = { name: '', price: '' };
+  /** Si se pega otro link antes de que llegue la respuesta del anterior, esa se descarta. */
+  private linkRequest = 0;
   protected readonly canSave = computed(
     () => this.name().trim() !== '' && this.categoryId() !== null && !this.saving(),
   );
@@ -128,7 +166,16 @@ export class GiftFormPage implements ViewWillEnter {
   protected readonly skeletonRows = ['55%', '40%', '62%', '48%'];
 
   constructor() {
-    addIcons({ createOutline, heart, imageOutline, searchOutline });
+    addIcons({
+      alertCircleOutline,
+      checkmarkCircleOutline,
+      createOutline,
+      heart,
+      imageOutline,
+      informationCircleOutline,
+      searchOutline,
+      sparklesOutline,
+    });
     inject(DestroyRef).onDestroy(() => this.setImage(null));
   }
 
@@ -204,6 +251,98 @@ export class GiftFormPage implements ViewWillEnter {
     this.imagePreview.set(file ? URL.createObjectURL(file) : null);
   }
 
+  /** Al pegar un link se completa solo, sin tener que tocar nada más. */
+  protected pasted(event: ClipboardEvent): void {
+    const link = findLink(event.clipboardData?.getData('text') ?? '');
+    if (!link) {
+      return;
+    }
+    // Se pega solo el link, aunque venga con texto alrededor («Mira esto: https://...»).
+    event.preventDefault();
+    this.url.set(link);
+    void this.complete();
+  }
+
+  /** Lee el link y completa lo que esté vacío o lo que se haya completado solo antes. */
+  protected async complete(): Promise<void> {
+    const link = findLink(this.url());
+    if (!link) {
+      this.linkStatus.set({ kind: 'error', text: 'Pega un link que empiece con https://' });
+      return;
+    }
+
+    const request = ++this.linkRequest;
+    this.reading.set(true);
+    this.linkStatus.set(null);
+    try {
+      const preview = await this.linkPreview.read(link);
+      if (request === this.linkRequest) {
+        this.apply(preview);
+      }
+    } catch (error) {
+      if (request === this.linkRequest) {
+        this.linkStatus.set({
+          kind: 'error',
+          text: errorMessage(error, 'No se pudo leer el link. Completa los datos a mano.'),
+        });
+      }
+    } finally {
+      if (request === this.linkRequest) {
+        this.reading.set(false);
+      }
+    }
+  }
+
+  private apply(preview: LinkPreview): void {
+    this.url.set(preview.url);
+    const done: string[] = [];
+
+    if (preview.name && [this.filled.name, ''].includes(this.name().trim())) {
+      this.name.set(preview.name);
+      this.filled.name = preview.name;
+      done.push('el nombre');
+    }
+    if (preview.image_url) {
+      this.storeImage.set(preview.image_url);
+      done.push('la foto');
+    }
+    // Solo en pesos: un precio en dólares en el campo se leería como pesos.
+    const price =
+      preview.price !== null && (preview.currency ?? 'CLP') === 'CLP'
+        ? String(Math.round(preview.price))
+        : '';
+    if (price && [this.filled.price, ''].includes(this.price())) {
+      this.price.set(price);
+      this.filled.price = price;
+      done.push('el precio');
+    }
+
+    if (!preview.page_read) {
+      this.linkStatus.set({
+        kind: 'partial',
+        text: done.length
+          ? `La tienda no deja leer su página, pero conseguimos ${listed(done)}. Completa lo demás.`
+          : 'La tienda no deja leer su página. Completa los datos a mano.',
+      });
+    } else if (done.length) {
+      this.linkStatus.set({
+        kind: 'ok',
+        text: `Completamos ${listed(done)}. Revísalo antes de guardar.`,
+      });
+    } else {
+      this.linkStatus.set({
+        kind: 'partial',
+        text: 'No encontramos los datos del producto en esa página. Completa lo que falte.',
+      });
+    }
+  }
+
+  /** Quitar la foto quita también la de la tienda: si no, volvería a aparecer. */
+  protected removeImage(): void {
+    this.setImage(null);
+    this.storeImage.set(null);
+  }
+
   protected async save(event: Event): Promise<void> {
     event.preventDefault();
     if (!this.canSave()) {
@@ -221,6 +360,7 @@ export class GiftFormPage implements ViewWillEnter {
         url: this.url().trim() || null,
         reference_price: this.price() ? Number(this.price()) : null,
         image: this.image(),
+        image_url: this.image() ? null : this.storeImage(),
         share_with_catalog: this.shareWithCatalog(),
         notes: this.notes().trim() || null,
         priority: this.priority(),
@@ -267,4 +407,9 @@ export class GiftFormPage implements ViewWillEnter {
     const id = this.id();
     await this.nav.navigateBack(id ? ['/listas', id] : '/deseos');
   }
+}
+
+/** «el nombre, la foto y el precio». */
+function listed(items: string[]): string {
+  return items.length > 1 ? `${items.slice(0, -1).join(', ')} y ${items.at(-1)}` : items[0];
 }

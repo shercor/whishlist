@@ -289,12 +289,26 @@ export interface NewGift {
   url?: string | null;
   reference_price?: number | null;
   image?: File | null;
+  /** La foto de la tienda, enlazada: la que trae LinkPreviewService. Si también va `image`, manda esa. */
+  image_url?: string | null;
   share_with_catalog?: boolean;
   alias?: string | null;
   notes?: string | null;
   priority: GiftPriority;
   /** En qué listas va. Sin ninguna, lo veo solo yo. */
   wishlist_ids?: number[];
+}
+
+/** Lo que se supo de un producto con solo su link. Todo puede faltar menos el link. */
+export interface LinkPreview {
+  /** El link sin el rastreo de los anuncios: el que conviene guardar. */
+  url: string;
+  name: string | null;
+  image_url: string | null;
+  price: number | null;
+  currency: string | null;
+  /** Si se pudo leer la página. En false, lo que hay salió solo del link. */
+  page_read: boolean;
 }
 
 export interface WishlistInput {

@@ -54,7 +54,7 @@ class GiftController extends Controller
         // regalo creado en algunas de las listas elegidas.
         $gift = DB::transaction(function () use ($request, $productos) {
             $product = $request->chosenProduct() ?? $productos->create(
-                $request->safe()->only(['category_id', 'name', 'description', 'url', 'reference_price']),
+                $request->safe()->only(['category_id', 'name', 'description', 'url', 'image_url', 'reference_price']),
                 $request->file('image'),
                 $request->user(),
                 $request->boolean('share_with_catalog'),

@@ -467,6 +467,14 @@ components:
           description: Obligatorio si no mandas `product_id`.
         description:     { type: [string, "null"], maxLength: 1000 }
         url:             { type: [string, "null"], format: uri, maxLength: 2048 }
+        image_url:
+          type: [string, "null"]
+          format: uri
+          maxLength: 2048
+          description: |
+            La foto de la tienda, **enlazada y no copiada**: la que trae
+            `POST /link-previews`. Solo http o https. Si además subes `image`,
+            manda la subida.
         reference_price: { type: [number, "null"], minimum: 0, maximum: 99999999 }
         share_with_catalog:
           type: boolean
@@ -1547,6 +1555,82 @@ paths:
                   data: { $ref: '#/components/schemas/Gift' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '422': { $ref: '#/components/responses/ValidationError' }
+
+  /link-previews:
+    post:
+      tags: [Regalos]
+      summary: Completar un regalo desde el link de la tienda
+      description: |
+        Pegar el link de un producto y recibir su nombre, su foto y su precio,
+        para completar el formulario de un regalo escrito a mano. **No guarda
+        nada**: el regalo se crea después con `POST /gifts`.
+
+        El servidor lee la página una vez, porque la persona la pegó. Busca en
+        orden el JSON-LD de schema.org (`Product`), Open Graph
+        (`og:title`, `og:image`, `product:price:amount`), microdata y el
+        `<title>`. Un link pegado dos veces en seis horas no vuelve a visitar
+        la tienda.
+
+        **Si la tienda no deja leer su página** (Falabella, Travel y
+        MercadoLibre responden 403 a los servidores), no es un error: llega
+        `page_read: false` con el nombre que trae el link mismo, si lo trae. No
+        se reintenta ni se disfraza de navegador.
+
+        Algunas tiendas grandes tienen una **excepción** que consigue algo más
+        por otra puerta abierta. Falabella: la foto, desde su servidor de
+        imágenes, sin pedir la página. Lo de la excepción solo completa lo que
+        falta.
+
+        **Nunca abre la red interna**: un link a `localhost`, a una dirección
+        privada o reservada, a otro puerto que el 80 o el 443, o que redirige a
+        algo así, da 422 sin conectarse.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string, format: uri, maxLength: 2048, description: "http o https." }
+            example: { url: "https://www.todojuegos.cl/Productos/NS2/Consola-Nintendo-Switch-2--Preventa-/?srsltid=AY6E961m" }
+      responses:
+        '200':
+          description: Lo que se supo. Todo puede faltar menos `url`.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    required: [url, name, image_url, price, currency, page_read]
+                    properties:
+                      url:
+                        type: string
+                        format: uri
+                        description: |
+                          El link sin los parámetros de rastreo de los anuncios
+                          (`utm_*`, `gclid`, `srsltid`...). Los demás se quedan:
+                          `country=cl` o el que elige la variante importan.
+                      name:      { type: [string, "null"], maxLength: 200 }
+                      image_url: { type: [string, "null"], format: uri, description: "La foto, en el servidor de la tienda." }
+                      price:     { type: [number, "null"] }
+                      currency:  { type: [string, "null"], examples: ["CLP"] }
+                      page_read:
+                        type: boolean
+                        description: Si se leyó la página. En false, lo que hay salió solo del link.
+              example:
+                data:
+                  url: https://www.todojuegos.cl/Productos/NS2/Consola-Nintendo-Switch-2--Preventa-/
+                  name: Consola Nintendo Switch 2 [Consola Switch 2]
+                  image_url: https://www.todojuegos.cl/Productos/_mediaProd/32714/consola-switch2-1.jpg
+                  price: 629900
+                  currency: CLP
+                  page_read: true
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { description: "Más de veinte links por minuto de la misma persona." }
 
   /gifts/{gift}:
     patch:
