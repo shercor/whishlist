@@ -194,7 +194,7 @@ export class FollowsPage implements ViewWillEnter, ViewDidEnter {
     const user = this.auth.user();
     if (user) {
       await this.shareLink.share(
-        `${user.display_name} en wishlist`,
+        `${user.display_name} en mimo`,
         new URL(`/u/${user.username}`, location.origin).href,
         'Enlace a tu perfil copiado.',
       );

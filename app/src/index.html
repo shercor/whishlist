@@ -2,11 +2,17 @@
 <html lang="es">
   <head>
     <meta charset="utf-8" />
-    <title>whishlist</title>
+    <title>mimo</title>
     <base href="/" />
+    <meta name="description" content="Tus listas de deseos, sin arruinar la sorpresa." />
     <meta name="color-scheme" content="light dark" />
+    <!-- El color de la barra del navegador en el teléfono: el fondo de la app en cada modo. -->
+    <meta name="theme-color" content="#f5f5f5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)" />
     <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1" />
+    <!-- El regalo, sin destellos (los saca del logo .claude/skills/diseno-wishlist/scripts/marca.py). -->
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
     <!--
       Tema elegido, antes de dibujar nada: así no se ve un destello del tema contrario al cargar.
       Sin elección guardada manda el sistema. Después lo mantiene ThemeService.

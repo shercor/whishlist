@@ -39,9 +39,7 @@ import { SettingsMenu } from './settings-menu';
           -->
           <img
             class="top-bar-icon"
-            [src]="
-              theme.isDark() ? 'icono-wishlist-sobre-oscuro.png' : 'icono-wishlist-sobre-claro.png'
-            "
+            [src]="theme.isDark() ? 'icono-sobre-oscuro.png' : 'icono-sobre-claro.png'"
             alt=""
           />
         </div>

@@ -1,7 +1,7 @@
 ---
 name: diseno-wishlist
 description: >-
-  Sistema visual de la app wishlist (Angular + Ionic + Tailwind en app/): el ámbar de los regalos
+  Sistema visual de la app mimo, antes wishlist (Angular + Ionic + Tailwind en app/): el ámbar de los regalos
   como color de marca y de "lo encendido", vidrio translúcido en modo oscuro sobre el fondo de
   regalos, la barrita encendida para lo elegido, línea ámbar tenue en los bordes, resplandor
   ámbar, tarjetas de regalo con foto, botones, chips, menús, hojas, avatares y logo. Usar SIEMPRE
@@ -72,8 +72,10 @@ El usuario confía en ella para **la estructura y las ideas**, no para el
 | `app/src/tailwind.css` | Color de marca y variables, y todas las clases de componente (`.card`, `.control`, `.gift-card`, `.photo-frame`, menús, barra...). Cada bloque trae un comentario con su porqué |
 | `app/src/animations.css` | Curvas, keyframes y clases de animación |
 | `app/src/patron-regalos.svg` | El fondo del modo oscuro: muchas cosas distintas que se regalan. Lo genera `scripts/patron-fondo.py` (no editarlo a mano) |
-| `app/public/logo-wishlist-sobre-*.png` | El logo en sus dos versiones (texto claro u oscuro) |
-| `app/public/icono-wishlist-sobre-*.png` | Solo el regalo del logo, con sus destellos (cinta blanca u oscura), para la barra superior |
+| `app/public/mimo-sobre-*.png` | El nombre de la marca, «mimo», en sus dos versiones (letras blancas o casi negras) |
+| `app/public/icono-sobre-*.png` | El ícono: el regalo con sus destellos (cinta blanca u oscura), para la barra superior |
+| `app/public/favicon.ico`, `apple-touch-icon.png` | El regalo sin destellos, para la pestaña del navegador y la pantalla de inicio del iPhone |
+| `.claude/skills/diseno-wishlist/marca/` | Las fuentes de la marca: el nombre original y el logo anterior, de donde sale el regalo. `scripts/marca.py` saca de ahí los archivos de arriba |
 | `app/src/app/shared/` | Piezas compartidas: `avatar.ts`, `settings-menu.ts` (la tuerca de configuración), `tab-bar.ts`, `top-bar.ts`, `sign-out.ts` |
 | `app/src/app/core/theme/theme.service.ts` | Modo claro u oscuro, por clase (`.ion-palette-dark` en `<html>`) y elegible |
 
@@ -250,7 +252,7 @@ Son tres recursos que se repiten y amarran la identidad:
   crema (`bg-amber-50 dark:bg-amber-500/10`, sobre blanco), sin bajarle la
   opacidad. Son dos imágenes, como el logo: cinta oscura sobre fondo claro y
   blanca sobre oscuro, y la clase elige sola. Las saca del logo
-  `scripts/regalo-sin-destellos.py`; si cambia el logo, se vuelve a correr. Nunca una inicial gris.
+  `scripts/marca.py`; si cambia el logo, se vuelve a correr. Nunca una inicial gris.
   Una lista lleva el mismo regalo en un recuadro redondeado
   (`rounded-xl bg-amber-50 dark:bg-amber-500/15`). Las iniciales quedan solo
   para las personas (`app-avatar`).
@@ -575,22 +577,33 @@ Son tres recursos que se repiten y amarran la identidad:
 
 ## 7. Marca: logo, ícono y avatares
 
-- **Logo** (un regalo ámbar con destellos y el nombre) en el menú lateral, al
-  entrar y al crear cuenta. Hay dos archivos, uno con el texto y la cinta del
-  regalo en blanco y otro con los dos en negro, y se elige con
-  `theme.isDark()`:
-  `[src]="theme.isDark() ? 'logo-wishlist-sobre-oscuro.png' : 'logo-wishlist-sobre-claro.png'"`.
-  El texto alternativo es `alt="wishlist"`.
-  - El nombre de la app es **wishlist**. "whishlist", con h, es un error
-    heredado en el código: no lo propagues a textos nuevos.
-- **El ícono del logo en la barra superior, sin el nombre de la pantalla**: el
-  regalo con su cinta y los destellos (`.top-bar-icon`, `icono-wishlist-sobre-*.png`,
-  elegido con `theme.isDark()` como el logo). Reemplazó al regalo plano del
+- **La marca se llama mimo** (por ahora), en minúsculas. Son dos piezas
+  distintas, que no van juntas:
+  - **El nombre** («mimo», con el punto de la i y un trazo debajo en ámbar):
+    en el menú lateral (`.app-logo`), al entrar y al crear cuenta
+    (`.login-logo`). Dos archivos, con las letras blancas o casi negras
+    (`neutral-900`), elegidos con `theme.isDark()`:
+    `[src]="theme.isDark() ? 'mimo-sobre-oscuro.png' : 'mimo-sobre-claro.png'"`,
+    con `alt="mimo"`.
+  - **El ícono** (el regalo ámbar con su cinta): en la barra superior, con
+    destellos; sin ellos, en la pestaña del navegador, la pantalla de inicio
+    del iPhone y lo que no tiene foto (`.gift-mark`).
+  - En los textos de la interfaz, «mimo» (“Únete a «Navidad» en mimo”).
+    "wishlist" y "whishlist" quedan solo en el código (carpetas, clases, claves
+    guardadas, `APP_NAME`, que nombra los contenedores de Docker): no los
+    propagues a textos nuevos.
+  - Todo lo que sale de una fuente lo genera
+    `scripts/marca.py` (el nombre para cada fondo, el regalo sin destellos, el
+    favicon y el ícono del iPhone): si cambia una fuente en `marca/`, se vuelve
+    a correr.
+- **El ícono en la barra superior, sin el nombre de la pantalla**: el
+  regalo con su cinta y los destellos (`.top-bar-icon`, `icono-sobre-*.png`,
+  elegido con `theme.isDark()`). Reemplazó al regalo plano del
   patrón, a pedido de Sebastián. El nombre de la pantalla va en el `h1` del
   contenido, que toda pantalla tiene que llevar.
-  - Si cambia el logo, el ícono se recorta de nuevo de los dos
-    `logo-wishlist-sobre-*.png`: es la parte de la izquierda, hasta la columna
-    vacía antes del nombre.
+  - Si cambia el ícono, este se recorta a mano de los dos
+    `marca/logo-wishlist-sobre-*.png`: es la parte de la izquierda, hasta la
+    columna vacía antes del nombre.
 - **Fuentes, redondeadas como el logo** (definidas en `tailwind.css`, junto
   al color de marca):
   - **Nunito** para todo el texto: es la `--ion-font-family` y `font-sans`.

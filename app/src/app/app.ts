@@ -73,18 +73,14 @@ import { TopBar } from './shared/top-bar';
                 </p>
               -->
               <!--
-                El logo en imagen (public/). Dos versiones: con el texto y la cinta del regalo en
-                blanco para el modo oscuro, y en negro para el claro. En el color contrario no se
-                ven contra el fondo. La caja y los destellos son iguales en las dos.
+                El nombre de la marca en imagen (public/). Dos versiones: con las letras blancas
+                para el modo oscuro y casi negras para el claro. En el color contrario no se ven
+                contra el fondo. El punto y el trazo ámbar son iguales en las dos.
               -->
               <img
                 class="app-logo"
-                [src]="
-                  theme.isDark()
-                    ? 'logo-wishlist-sobre-oscuro.png'
-                    : 'logo-wishlist-sobre-claro.png'
-                "
-                alt="wishlist"
+                [src]="theme.isDark() ? 'mimo-sobre-oscuro.png' : 'mimo-sobre-claro.png'"
+                alt="mimo"
               />
             </div>
             <ion-list lines="none">

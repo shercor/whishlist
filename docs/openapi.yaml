@@ -1,7 +1,7 @@
 openapi: 3.1.0
 
 info:
-  title: Whishlist API
+  title: mimo API
   version: "1.0.0"
   summary: Listas de deseos con reservas que el dueño no puede ver.
   description: |
