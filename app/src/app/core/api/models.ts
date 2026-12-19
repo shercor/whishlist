@@ -14,6 +14,8 @@ export interface User {
   email?: string;
   show_name?: boolean;
   is_private?: boolean;
+  /** Solo en el perfil propio: el cumpleaños como «mm-dd», sin año, o null si no lo dio. */
+  birthday?: string | null;
 }
 
 /** Lo que el menú cuenta: avisos sin leer y solicitudes o invitaciones por responder. */
@@ -27,6 +29,8 @@ export interface ProfileChanges {
   username?: string;
   show_name?: boolean;
   is_private?: boolean;
+  /** «mm-dd», sin año; null lo borra. */
+  birthday?: string | null;
 }
 
 export interface AppNotification {
@@ -260,6 +264,8 @@ export interface UserProfile extends User {
   follow_status: FollowStatus | null;
   /** Si veo su perfil entero o está cerrado para mí. */
   profile_open: boolean;
+  /** Su cumpleaños («mm-dd», sin año): null si no lo dio o si su perfil está cerrado para mí. */
+  birthday: string | null;
   wishlists: Wishlist[];
 }
 

@@ -52,6 +52,7 @@ class UserController extends Controller
     public function show(Request $request, User $user): JsonResponse
     {
         $yo = $request->user();
+        $abierto = $user->profileIsVisibleTo($yo);
 
         return response()->json([
             'data' => [
@@ -60,7 +61,10 @@ class UserController extends Controller
                 'is_private' => (bool) $user->is_private,
                 // null si no lo sigo ni se lo pedí; si no, `pendiente` o `aceptado`.
                 'follow_status' => $user->id === $yo->id ? null : $yo->followTo($user)?->status,
-                'profile_open' => $user->profileIsVisibleTo($yo),
+                'profile_open' => $abierto,
+                // «mm-dd», sin año. Lo ve quien ve su perfil entero, igual que sus
+                // listas: a un perfil cerrado no se le ve ni eso.
+                'birthday' => $abierto ? $user->birthday() : null,
                 'wishlists' => WishlistResource::collection(
                     tap($user->visibleWishlistsFor($yo), Wishlist::loadCovers(...))
                 )->resolve($request),

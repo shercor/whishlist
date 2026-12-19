@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -59,16 +60,33 @@ class ProfileController extends Controller
             'username' => ['sometimes', ...User::usernameRules($usuario)],
             'show_name' => ['sometimes', 'boolean'],
             'is_private' => ['sometimes', 'boolean'],
+            // «mm-dd», sin año; null lo borra. El año 2000 es bisiesto: así el 29
+            // de febrero es una fecha válida.
+            'birthday' => [
+                'bail', 'sometimes', 'nullable', 'string', 'regex:/^\d{2}-\d{2}$/',
+                function (string $campo, mixed $valor, Closure $falla) {
+                    [$mes, $dia] = array_map('intval', explode('-', (string) $valor));
+                    if (! checkdate($mes, $dia, 2000)) {
+                        $falla('Ese día no existe en ese mes.');
+                    }
+                },
+            ],
         ], [
+            'birthday.regex' => 'El cumpleaños va como mes y día: 03-14.',
             'username.regex' => 'El usuario empieza con una letra y sigue con letras, números o guion bajo. Sin espacios ni tildes.',
             'username.unique' => 'Ese usuario ya está tomado. Prueba con otro.',
             'username.not_in' => 'Ese usuario está reservado por el sistema. Prueba con otro.',
         ], [
             'name' => 'nombre',
             'username' => 'usuario',
+            'birthday' => 'cumpleaños',
         ]);
 
-        $usuario->update($datos);
+        if (array_key_exists('birthday', $datos)) {
+            $usuario->setBirthday($datos['birthday']);
+            unset($datos['birthday']);
+        }
+        $usuario->fill($datos)->save();
 
         return response()->json([
             'data' => UserResource::make($usuario->fresh())->resolve($request),

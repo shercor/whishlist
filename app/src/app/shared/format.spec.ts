@@ -3,10 +3,12 @@ import {
   eventCountdown,
   followRequestDetail,
   formatAgo,
+  formatBirthday,
   formatEventDate,
   formatShortEventDate,
   giftCount,
   giftLists,
+  nextBirthday,
   releaseCountdown,
 } from './format';
 
@@ -54,17 +56,49 @@ describe('eventCountdown', () => {
   const today = new Date(2026, 10, 25, 23, 30);
 
   it('cuenta los días que faltan, con hoy y mañana por su nombre', () => {
-    expect(eventCountdown('2026-11-25', today)).toEqual({ text: 'Hoy', upcoming: true });
-    expect(eventCountdown('2026-11-26', today)).toEqual({ text: 'Mañana', upcoming: true });
-    expect(eventCountdown('2026-12-24', today)).toEqual({ text: 'Faltan 29 días', upcoming: true });
+    expect(eventCountdown('2026-11-25', today)).toEqual({ text: 'Hoy', upcoming: true, days: 0 });
+    expect(eventCountdown('2026-11-26', today)).toEqual({
+      text: 'Mañana',
+      upcoming: true,
+      days: 1,
+    });
+    expect(eventCountdown('2026-12-24', today)).toEqual({
+      text: 'Faltan 29 días',
+      upcoming: true,
+      days: 29,
+    });
   });
 
   it('dice hace cuánto fue si ya pasó', () => {
-    expect(eventCountdown('2026-11-24', today)).toEqual({ text: 'Fue ayer', upcoming: false });
+    expect(eventCountdown('2026-11-24', today)).toEqual({
+      text: 'Fue ayer',
+      upcoming: false,
+      days: -1,
+    });
     expect(eventCountdown('2026-11-20', today)).toEqual({
       text: 'Fue hace 5 días',
       upcoming: false,
+      days: -5,
     });
+  });
+});
+
+describe('cumpleaños', () => {
+  it('escribe el día y el mes, sin año', () => {
+    expect(formatBirthday('03-14')).toBe('14 de marzo');
+    expect(formatBirthday('12-01')).toBe('1 de diciembre');
+  });
+
+  it('el próximo es este año si todavía no pasa, hoy incluido, y si no, el que viene', () => {
+    const today = new Date(2026, 10, 25, 23, 30);
+    expect(nextBirthday('11-25', today)).toBe('2026-11-25');
+    expect(nextBirthday('12-24', today)).toBe('2026-12-24');
+    expect(nextBirthday('03-14', today)).toBe('2027-03-14');
+  });
+
+  it('un 29 de febrero se celebra el 28 en los años no bisiestos', () => {
+    expect(nextBirthday('02-29', new Date(2026, 5, 1))).toBe('2027-02-28');
+    expect(nextBirthday('02-29', new Date(2027, 5, 1))).toBe('2028-02-29');
   });
 });
 

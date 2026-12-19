@@ -293,6 +293,11 @@ Son tres recursos que se repiten y amarran la identidad:
   12 días" en ámbar mientras falta y en gris cuando pasó, con la fecha completa
   en el `title` (o a la vista con `[withDate]="true"`, en el detalle). Es el
   mismo chip en todas las pantallas: no armar otro con utilidades.
+  - El cumpleaños de alguien va en `<app-birthday-chip [birthday]>`
+    (`shared/birthday-chip.ts`), con la misma forma y un globo: "14 de marzo ·
+    Faltan 85 días". En ámbar solo el último mes (un cumpleaños siempre falta,
+    y ámbar todo el año no apura a nadie); el mismo día, "¡Hoy está de
+    cumpleaños!".
 - Lo que ya no está disponible (recibido, o reservado por otro) va con
   `opacity-60`.
 - **En una lista ajena**, cada regalo disponible lleva al pie el botón
@@ -349,7 +354,10 @@ Son tres recursos que se repiten y amarran la identidad:
   grande (`size-24`), el nombre en `font-display` y el usuario debajo. En el
   de otra persona, la acción (Seguir, Pedir seguirlo) va dentro, a todo el
   ancho hasta `max-w-xs`; si sus listas están cerradas, un estado vacío con el
-  candado. Si la foto es la tuya, lleva el aro encendido (`.user-menu-avatar`)
+  candado. Bajo el usuario, el chip del cumpleaños si lo dio y su perfil está
+  abierto para ti (la API no lo manda si no). En Mi perfil se elige con dos
+  selects `.control`, día y mes, sin año, opcional y con "Quitar".
+  Si la foto es la tuya, lleva el aro encendido (`.user-menu-avatar`)
   y, en Mi perfil, el botón de cámara pegado a ella (`label.avatar-edit` con
   el `input type="file"` adentro).
 - **Formularios:** los campos por tema, cada grupo en su tarjeta con un

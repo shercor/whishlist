@@ -25,29 +25,58 @@ export function formatShortEventDate(date: string): string {
   return shortEventDate.format(new Date(`${date}T00:00:00Z`));
 }
 
+const birthdayDate = new Intl.DateTimeFormat('es-CL', {
+  day: 'numeric',
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+/** «14 de marzo»: un cumpleaños («mm-dd»), sin año. */
+export function formatBirthday(birthday: string): string {
+  const [month, day] = birthday.split('-').map(Number);
+  return birthdayDate.format(new Date(Date.UTC(2000, month - 1, day)));
+}
+
+/**
+ * La fecha («aaaa-mm-dd») del próximo cumpleaños, contando hoy. Un 29 de febrero se celebra el 28
+ * en los años que no son bisiestos.
+ */
+export function nextBirthday(birthday: string, today = new Date()): string {
+  const [month, day] = birthday.split('-').map(Number);
+  const on = (year: number) => {
+    const leap = new Date(Date.UTC(year, 1, 29)).getUTCMonth() === 1;
+    const realDay = month === 2 && day === 29 && !leap ? 28 : day;
+    return `${year}-${String(month).padStart(2, '0')}-${String(realDay).padStart(2, '0')}`;
+  };
+  const year = today.getFullYear();
+  const todayKey = `${year}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  return on(year) >= todayKey ? on(year) : on(year + 1);
+}
+
 /**
  * Cuántos días faltan para el evento, contados en días del calendario de quien mira: «Hoy»,
- * «Mañana», «Faltan 12 días», «Fue ayer», «Fue hace 3 días». `upcoming` dice si todavía no pasa.
+ * «Mañana», «Faltan 12 días», «Fue ayer», «Fue hace 3 días». `upcoming` dice si todavía no pasa, y
+ * `days`, cuántos días faltan (negativo si ya pasó).
  */
 export function eventCountdown(
   date: string,
   today = new Date(),
-): { text: string; upcoming: boolean } {
+): { text: string; upcoming: boolean; days: number } {
   const [year, month, day] = date.split('-').map(Number);
   const event = Date.UTC(year, month - 1, day);
   const now = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   const days = Math.round((event - now) / 86_400_000);
 
   if (days === 0) {
-    return { text: 'Hoy', upcoming: true };
+    return { text: 'Hoy', upcoming: true, days };
   }
   if (days === 1) {
-    return { text: 'Mañana', upcoming: true };
+    return { text: 'Mañana', upcoming: true, days };
   }
   if (days > 1) {
-    return { text: `Faltan ${days} días`, upcoming: true };
+    return { text: `Faltan ${days} días`, upcoming: true, days };
   }
-  return { text: days === -1 ? 'Fue ayer' : `Fue hace ${-days} días`, upcoming: false };
+  return { text: days === -1 ? 'Fue ayer' : `Fue hace ${-days} días`, upcoming: false, days };
 }
 
 /**

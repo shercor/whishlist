@@ -33,6 +33,9 @@ class UserResource extends JsonResource
             'name' => $this->when($esElMismo, fn () => $this->name),
             'show_name' => $this->when($esElMismo, fn () => (bool) $this->show_name),
             'is_private' => $this->when($esElMismo, fn () => (bool) $this->is_private),
+            // A otros se lo da su perfil (UserController::show), que sabe si
+            // pueden verlo; aquí, en una lista de gente, no se pregunta por cada una.
+            'birthday' => $this->when($esElMismo, fn () => $this->birthday()),
         ];
     }
 }

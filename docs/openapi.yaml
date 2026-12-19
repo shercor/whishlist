@@ -369,6 +369,14 @@ components:
           description: |
             Solo en el perfil propio. Un perfil privado aprueba a mano a quien
             quiere seguirlo; uno público acepta solo.
+        birthday:
+          type: [string, "null"]
+          pattern: '^\d{2}-\d{2}$'
+          description: |
+            El cumpleaños como `mm-dd`, sin año, o `null` si no lo dio. **En el
+            perfil propio** siempre; de otra persona solo llega en su perfil
+            (`UserProfile`), nunca en una lista de gente.
+          examples: ["03-14"]
       required: [username, handle, display_name, avatar, initials]
 
     UserProfile:
@@ -393,6 +401,12 @@ components:
               description: |
                 Si puedes ver sus listas públicas: su perfil es público, te aceptó
                 como seguidor o comparten un grupo.
+            birthday:
+              type: [string, "null"]
+              description: |
+                Su cumpleaños (`mm-dd`, sin año). `null` si no lo dio o si su
+                perfil está cerrado para ti (`profile_open: false`).
+              examples: ["07-02"]
             wishlists:
               type: array
               description: |
@@ -1021,7 +1035,13 @@ paths:
                   type: boolean
                   description: |
                     Un perfil privado aprueba a mano a quien quiere seguirlo.
-            example: { name: "Ana Rojas", show_name: true }
+                birthday:
+                  type: [string, "null"]
+                  pattern: '^\d{2}-\d{2}$'
+                  description: |
+                    Tu cumpleaños como `mm-dd`, sin año (el `02-29` vale); `null`
+                    lo borra. Lo ve quien ve tu perfil entero.
+            example: { name: "Ana Rojas", show_name: true, birthday: "03-14" }
       responses:
         '200':
           description: Perfil actualizado.

@@ -19,7 +19,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'username', 'show_name', 'is_private', 'avatar_path', 'email', 'password'])]
+#[Fillable(['name', 'username', 'show_name', 'is_private', 'birthday_month', 'birthday_day', 'avatar_path', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -38,7 +38,33 @@ class User extends Authenticatable
             'password' => 'hashed',
             'show_name' => 'boolean',
             'is_private' => 'boolean',
+            'birthday_month' => 'integer',
+            'birthday_day' => 'integer',
         ];
+    }
+
+    /**
+     * El cumpleaños como «mm-dd» (sin año), o null si no lo dio. Es como viaja en
+     * json, y como llega al guardarlo.
+     */
+    public function birthday(): ?string
+    {
+        if ($this->birthday_month === null || $this->birthday_day === null) {
+            return null;
+        }
+
+        return sprintf('%02d-%02d', $this->birthday_month, $this->birthday_day);
+    }
+
+    /**
+     * Guarda el cumpleaños desde «mm-dd», o lo borra con null. La validación ya
+     * comprobó que el día existe en ese mes (el 29 de febrero vale).
+     */
+    public function setBirthday(?string $birthday): void
+    {
+        [$mes, $dia] = $birthday === null ? [null, null] : array_map('intval', explode('-', $birthday));
+        $this->birthday_month = $mes;
+        $this->birthday_day = $dia;
     }
 
     /**

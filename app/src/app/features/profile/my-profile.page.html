@@ -108,6 +108,57 @@
             />
           </label>
 
+          <!--
+            El cumpleaños, sin año: día y mes en dos selects, como se dice («14 de marzo»). El día
+            solo ofrece los que tiene ese mes (el 29 de febrero sí). Es opcional y se quita entero.
+          -->
+          <fieldset class="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
+            <legend class="mb-1.5 p-0 text-sm font-medium">
+              Tu cumpleaños
+              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
+            </legend>
+            <div class="flex flex-wrap items-center gap-2">
+              <select
+                class="control w-24"
+                aria-label="Día"
+                [value]="birthdayDay()"
+                (change)="birthdayDay.set(valueOf($event))"
+              >
+                <option value="">Día</option>
+                @for (day of days(); track day.value) {
+                  <option [value]="day.value" [selected]="day.value === birthdayDay()">
+                    {{ day.label }}
+                  </option>
+                }
+              </select>
+              <select
+                class="control w-40"
+                aria-label="Mes"
+                [value]="birthdayMonth()"
+                (change)="pickMonth(valueOf($event))"
+              >
+                <option value="">Mes</option>
+                @for (month of months; track month.value) {
+                  <option [value]="month.value" [selected]="month.value === birthdayMonth()">
+                    {{ month.name }}
+                  </option>
+                }
+              </select>
+              @if (birthdayDay() || birthdayMonth()) {
+                <button type="button" class="link-button text-sm" (click)="clearBirthday()">
+                  Quitar
+                </button>
+              }
+            </div>
+            @if (birthdayIncomplete()) {
+              <span class="hint text-[var(--accent-text)]">
+                Falta {{ birthdayDay() ? 'el mes' : 'el día' }}.
+              </span>
+            } @else {
+              <span class="hint">Lo ven quienes ven tu perfil entero, sin el año.</span>
+            }
+          </fieldset>
+
           <p class="hint m-0">Tu correo, {{ user.email }}, no lo ve nadie más.</p>
         </div>
 

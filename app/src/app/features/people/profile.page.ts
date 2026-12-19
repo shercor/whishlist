@@ -28,6 +28,7 @@ import { PeopleService } from '../../core/api/people.service';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Avatar } from '../../shared/avatar';
+import { BirthdayChip } from '../../shared/birthday-chip';
 import { Notify } from '../../shared/notify';
 import { WishlistCard } from '../../shared/wishlist-card';
 
@@ -37,6 +38,7 @@ import { WishlistCard } from '../../shared/wishlist-card';
   imports: [
     RouterLink,
     Avatar,
+    BirthdayChip,
     WishlistCard,
     IonButton,
     IonContent,
