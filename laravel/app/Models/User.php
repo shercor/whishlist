@@ -400,7 +400,7 @@ class User extends Authenticatable
     public const USERNAMES_RESERVADOS = [
         'admin', 'administrador', 'root', 'api', 'login', 'logout', 'register',
         'wishlists', 'discover', 'reservations', 'access', 'products', 'users',
-        'perfil', 'profile', 'whishlist', 'tinamo', 'soporte', 'ayuda', 'null', 'undefined',
+        'perfil', 'profile', 'whishlist', 'tinamo', 'starwish', 'soporte', 'ayuda', 'null', 'undefined',
     ];
 
     /**

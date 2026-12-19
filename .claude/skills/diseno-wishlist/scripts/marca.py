@@ -1,12 +1,15 @@
 """
-Las piezas de la marca que salen de otras: el nombre «tinamo» para cada fondo, el regalo sin destellos
-y los íconos del navegador. Las fuentes están en .claude/skills/diseno-wishlist/marca/:
+Las piezas de la marca que salen de otras: el nombre «starwish» para cada fondo, el regalo sin
+destellos y los íconos del navegador. Las fuentes están en .claude/skills/diseno-wishlist/marca/:
 
-- kit-de-marca.png: la guía de la marca. No se lee de aquí, pero de ahí salen el crema y la
-  proporción del ícono de la app y del favicon («símbolo principal»: el regalo sobre crema).
-- logotipo-sobre-oscuro.png y logotipo-sobre-claro.png: el nombre oficial del kit (la «n» unida a
-  la «a» con un trazo ámbar), con las letras claras o casi negras, en 1024 px y sobre transparente.
-  Salen recortados y achicados.
+- kit-de-marca.png: la guía de la marca, de cuando se llamaba tinamo. No se lee de aquí, pero de ahí
+  salen el crema y la proporción del ícono de la app y del favicon («símbolo principal»: el regalo
+  sobre crema), que siguen valiendo.
+- logotipo-sobre-oscuro.png: el nombre, «starwish», con las letras crema (para fondos oscuros), la
+  «a» con un trazo ámbar, una estrella ámbar sobre la «i» y un trazo ámbar debajo, en 1024 px y
+  sobre transparente. Sale recortado y achicado. La versión para fondos claros sale de la misma:
+  las letras crema pasan a casi negras y lo ámbar queda igual.
+- logotipo-tinamo-sobre-*.png: el nombre anterior, «tinamo». No se usa.
 - simbolo-regalo.png: el símbolo principal del kit, el regalo con su cinta oscura, en 1024 px. Sin
   su estrella, es el ícono de la app (el del iPhone) y el de la pestaña del navegador.
 - simbolo-t.png: la «t» con cinta, la alternativa del kit. No se usa.
@@ -33,6 +36,8 @@ ESTILOS = RAIZ / 'app' / 'src'
 VISIBLE = 10  # Alfa desde el que un píxel cuenta como parte del dibujo.
 # El «crema cálido» del kit de marca (#FBF9F4): el fondo del ícono de la app y del favicon.
 CREMA = (251, 249, 244)
+# Las letras del nombre sobre fondos claros: el neutral 900 de la app (#1c1917).
+TINTA = (28, 25, 23)
 # Aire alrededor del regalo en el ícono, como en el kit: el regalo ocupa cerca de tres cuartos.
 MARGEN_ICONO = 0.13
 # Alto del nombre en el archivo: el doble de lo más grande que se muestra (en la pantalla de entrar).
@@ -140,13 +145,37 @@ def guardar(imagen: Image.Image, ruta: Path) -> None:
     print(ruta.relative_to(RAIZ), imagen.size)
 
 
-# El nombre, para cada fondo.
-for fondo in ('oscuro', 'claro'):
-    nombre = recortado(Image.open(FUENTES / f'logotipo-sobre-{fondo}.png').convert('RGBA'))
-    nombre = nombre.resize(
-        (round(nombre.width * ALTO_NOMBRE / nombre.height), ALTO_NOMBRE), Image.LANCZOS
-    )
-    guardar(nombre, PUBLICO / f'tinamo-sobre-{fondo}.png')
+def sobre_claro(nombre: Image.Image) -> Image.Image:
+    """
+    Las letras crema, casi negras (el neutral 900 de la app); lo ámbar, igual. Lo que tiene color
+    (el ámbar) se distingue por su croma, y los bordes entre los dos se mezclan en proporción.
+    """
+    salida = nombre.copy()
+    px = salida.load()
+    for y in range(salida.height):
+        for x in range(salida.width):
+            r, g, b, a = px[x, y]
+            if not a:
+                continue
+            ambar = min(max((max(r, g, b) - min(r, g, b) - 30) / 90, 0), 1)
+            px[x, y] = (
+                round(r * ambar + TINTA[0] * (1 - ambar)),
+                round(g * ambar + TINTA[1] * (1 - ambar)),
+                round(b * ambar + TINTA[2] * (1 - ambar)),
+                a,
+            )
+    return salida
+
+
+# El nombre, para cada fondo. Los píxeles casi invisibles del original (restos sueltos) se borran.
+nombre = Image.open(FUENTES / 'logotipo-sobre-oscuro.png').convert('RGBA')
+nombre.putalpha(nombre.getchannel('A').point(lambda a: a if a >= VISIBLE else 0))
+nombre = recortado(nombre)
+nombre = nombre.resize(
+    (round(nombre.width * ALTO_NOMBRE / nombre.height), ALTO_NOMBRE), Image.LANCZOS
+)
+guardar(nombre, PUBLICO / 'starwish-sobre-oscuro.png')
+guardar(sobre_claro(nombre), PUBLICO / 'starwish-sobre-claro.png')
 
 # El símbolo principal, sin su estrella: a 16 px sería un punto suelto.
 simbolo = sin_piezas_sueltas(Image.open(FUENTES / 'simbolo-regalo.png').convert('RGBA'))
