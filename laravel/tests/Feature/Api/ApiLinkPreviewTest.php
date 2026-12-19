@@ -190,6 +190,36 @@ class ApiLinkPreviewTest extends TestCase
             ->assertJsonPath('data.currency', 'USD');
     }
 
+    /**
+     * Un ProductGroup (el modelo, sin foto ni precio) y un Product por color, como
+     * decathlon.cl: vale la variante del link pegado, no el grupo ni otro color.
+     */
+    public function test_with_one_product_per_variant_the_one_from_the_link_wins(): void
+    {
+        $this->dns['www.decathlon.cl'] = ['18.2.2.2'];
+        $this->tienda(['www.decathlon.cl/*' => [<<<'HTML'
+            <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [
+              {"@type": "ProductGroup", "@id": "#ItemGroup-352638", "name": "Bermudas Surf 100 Hendaia MW", "productGroupID": "352638"},
+              {"@type": "Product", "isVariantOf": {"@id": "#ItemGroup-352638"}, "name": "Bermudas Surf 100 Hendaia MW Hombre Turquesa",
+               "image": "https://contents.mediadecathlon.com/p2915294/turquesa.jpg",
+               "offers": {"@type": "Offer", "url": "https://www.decathlon.cl/p/bermudas-turquesa/352638/c41m8871346", "price": 12990, "priceCurrency": "CLP"}},
+              {"@type": "Product", "isVariantOf": {"@id": "#ItemGroup-352638"}, "name": "Bermudas Surf 100 Hendaia MW Hombre Azul Marino",
+               "image": "https://contents.mediadecathlon.com/p2915292/azul.jpg",
+               "offers": {"@type": "Offer", "url": "https://www.decathlon.cl/p/bermudas-azul-marino/352638/c195m8871345", "price": 9990, "priceCurrency": "CLP"}}
+            ]}</script>
+            HTML]]);
+
+        $this->vistaPrevia('https://www.decathlon.cl/p/bermudas-azul-marino/352638/c195m8871345?utm_source=google&gclid=Cj0')
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Bermudas Surf 100 Hendaia MW Hombre Azul Marino')
+            ->assertJsonPath('data.image_url', 'https://contents.mediadecathlon.com/p2915292/azul.jpg')
+            ->assertJsonPath('data.price', 9990);
+
+        // Un link del modelo sin variante: la primera que tenga foto y precio.
+        $this->vistaPrevia('https://www.decathlon.cl/p/bermudas/352638')
+            ->assertJsonPath('data.image_url', 'https://contents.mediadecathlon.com/p2915294/turquesa.jpg');
+    }
+
     public function test_a_store_that_does_not_let_servers_in_still_gives_the_name_from_the_link(): void
     {
         $this->tienda(['tienda.travel.cl/*' => ['Access Denied', 403]]);

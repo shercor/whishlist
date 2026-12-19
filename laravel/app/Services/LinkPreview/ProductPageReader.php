@@ -135,7 +135,7 @@ class ProductPageReader
     public function parse(string $html, string $pageUrl, ?string $charset = null): array
     {
         $documento = $this->document($html, $charset);
-        $producto = $this->productFromJsonLd($documento);
+        $producto = $this->productFromJsonLd($documento, $pageUrl);
         $meta = $this->metaTags($documento);
 
         $nombre = self::text($producto['name'] ?? null);
@@ -182,10 +182,19 @@ class ProductPageReader
     // --- JSON-LD ---------------------------------------------------------------
 
     /**
-     * @return array<string, mixed> El primer Product que aparezca, o vacío.
+     * El producto de la página, o vacío.
+     *
+     * Muchas tiendas publican un ProductGroup (el modelo) y un Product por
+     * variante (cada color o talla, con su foto, su precio y su link), como
+     * decathlon.cl. El grupo casi nunca trae foto ni precio: se elige la variante
+     * cuyo link es el que se pegó, o si no, la primera que tenga algo, y lo que
+     * le falte se toma del grupo.
+     *
+     * @return array<string, mixed>
      */
-    private function productFromJsonLd(HTMLDocument $documento): array
+    private function productFromJsonLd(HTMLDocument $documento, string $pageUrl): array
     {
+        $productos = [];
         foreach ($documento->querySelectorAll('script[type="application/ld+json"]') as $script) {
             // Hay tiendas que dejan saltos de línea dentro de los textos, y eso
             // no es JSON válido. Como espacios, sí.
@@ -195,26 +204,41 @@ class ProductPageReader
             } catch (Throwable) {
                 continue;
             }
-            if (is_array($datos) && ($producto = $this->findProduct($datos))) {
-                return $producto;
+            if (is_array($datos)) {
+                $this->collectProducts($datos, $productos);
             }
         }
 
-        return [];
+        if ($productos === []) {
+            return [];
+        }
+
+        $ruta = rtrim((string) parse_url($pageUrl, PHP_URL_PATH), '/');
+        $tieneAlgo = fn (array $producto) => isset($producto['offers']) || isset($producto['image']);
+        $elegido = collect($productos)->first(function (array $producto) use ($ruta) {
+            $oferta = $producto['offers'] ?? [];
+            $link = is_array($oferta) ? ($oferta['url'] ?? $oferta[0]['url'] ?? null) : null;
+            $link ??= $producto['url'] ?? null;
+
+            return is_string($link) && $ruta !== '' && rtrim((string) parse_url($link, PHP_URL_PATH), '/') === $ruta;
+        }) ?? collect($productos)->first($tieneAlgo) ?? $productos[0];
+
+        // Lo que le falte a la variante, del primero (casi siempre el grupo).
+        return $elegido + $productos[0];
     }
 
     /**
-     * Lo busca también dentro de @graph o del mainEntity de la página, pero no en
-     * una lista de productos: en la página de una categoría, el primero de la
-     * lista no es el producto que se pegó.
+     * Junta los productos de un JSON-LD, también dentro de @graph, del
+     * mainEntity o de las variantes de un grupo, pero no los de una lista: en la
+     * página de una categoría, esos no son el producto que se pegó.
      *
      * @param  array<mixed>  $nodo
-     * @return array<string, mixed>|null
+     * @param  list<array<string, mixed>>  $productos
      */
-    private function findProduct(array $nodo, int $profundidad = 0): ?array
+    private function collectProducts(array $nodo, array &$productos, int $profundidad = 0): void
     {
         if ($profundidad > 6) {
-            return null;
+            return;
         }
 
         $tipos = array_map(
@@ -223,16 +247,14 @@ class ProductPageReader
             (array) ($nodo['@type'] ?? []),
         );
         if (array_intersect($tipos, ['Product', 'ProductGroup', 'IndividualProduct', 'ProductModel'])) {
-            return $nodo;
+            $productos[] = $nodo;
         }
 
         foreach ($nodo as $clave => $valor) {
-            if ($clave !== 'itemListElement' && is_array($valor) && ($producto = $this->findProduct($valor, $profundidad + 1))) {
-                return $producto;
+            if ($clave !== 'itemListElement' && is_array($valor)) {
+                $this->collectProducts($valor, $productos, $profundidad + 1);
             }
         }
-
-        return null;
     }
 
     /** La imagen puede venir como texto, como lista o como un ImageObject. */
