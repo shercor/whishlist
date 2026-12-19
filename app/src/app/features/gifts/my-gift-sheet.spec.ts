@@ -110,12 +110,24 @@ describe('MyGiftSheet', () => {
     expect(body).not.toHaveProperty('wishlist_ids');
   });
 
-  it('desmarcar «Todas mis listas» deja las listas marcadas, para quitar las que no van', async () => {
+  it('desmarcar «Todas mis listas» deja las listas sin marcar, para elegirlas', async () => {
     const view = await render(null, { ...gift, in_all_wishlists: true });
     view.boxes()[0].click();
     await view.settle();
-    expect(view.boxes().map((box) => box.checked)).toEqual([false, true, true]);
+    expect(view.boxes().map((box) => box.checked)).toEqual([false, false, false]);
     expect(view.boxes()[1].disabled).toBe(false);
+  });
+
+  it('marcar todas las listas una por una vuelve a marcar «Todas mis listas»', async () => {
+    const view = await render(null);
+    view.boxes()[2].click();
+    await view.settle();
+    expect(view.boxes().map((box) => box.checked)).toEqual([true, true, true]);
+    expect(view.boxes()[1].disabled).toBe(true);
+
+    await view.submit();
+    const body = view.backend.expectOne(`${api}/gifts/1`).request.body;
+    expect(body.in_all_wishlists).toBe(true);
   });
 
   it('dejarlo sin lista pregunta antes, y si prefiere elegir, no guarda', async () => {

@@ -344,9 +344,11 @@ Son tres recursos que se repiten y amarran la identidad:
   ancho en el teléfono (`w-full md:w-auto`).
 - **Completar desde un link** (Escribirlo yo): todo el regalo en una sola
   tarjeta. Arriba el link de la tienda, porque pegarlo llena lo de abajo; justo
-  debajo, la foto cuadrada a la izquierda (con su esqueleto mientras se lee, y
-  si no hay, un recuadro punteado "Agregar foto") y a su lado el nombre, la
-  categoría y el precio, que es angosto: son pocas cifras. Al pegarlo se lee solo; el botón
+  debajo, el nombre, la categoría y el precio (angosto: son pocas cifras) a la
+  izquierda, y a su derecha la foto cuadrada (con su esqueleto mientras se lee,
+  y si no hay, un recuadro punteado "Agregar foto"). La foto va alineada con
+  las cajas, no con sus títulos: de la caja del nombre a la de la categoría
+  (`.field-photo`); empezando en el título se veía corrida hacia arriba. Al pegarlo se lee solo; el botón
   "Completar" (con contorno y `sparkles-outline`) es para el link escrito, y va
   pegado al campo, como un botón de copiar (`.input-group`: un solo contorno,
   una línea entre los dos y el botón con un fondo apenas más oscuro;
@@ -355,7 +357,8 @@ Son tres recursos que se repiten y amarran la identidad:
   página…", y cómo salió, en esmeralda si completó algo (ya está hecho), gris
   si la tienda no deja leer su página y rojo si falló. Nunca pisa lo que la
   persona escribió. La foto de la tienda se ve en el mismo campo de la foto,
-  con "La de la tienda. Puedes cambiarla por una tuya.". Lo que borra o saca (Eliminar
+  sin leyenda. Sin textos que no aportan (Sebastián lo pidió): los mensajes
+  dicen qué pasó y nada más ("Completamos el nombre y la foto."). Lo que borra o saca (Eliminar
   lista, Cerrar sesión) va aparte al fondo, con su propio título, en una
   tarjeta con una línea de qué pasa y el botón `fill="outline" color="danger"`.
 - **Elegir entre pocas opciones cuya diferencia importa** (Quién puede verla):
@@ -373,7 +376,9 @@ Son tres recursos que se repiten y amarran la identidad:
   - Mientras está marcada, las de cada lista se ven **marcadas y bloqueadas**:
     borde punteado, gris y un candado junto al nombre (`label.control:has(:disabled)`
     en `tailwind.css`). Sebastián pidió que se notara que no se pueden tocar. Al
-    desmarcarla, quedan todas marcadas, para quitar las que no van.
+    desmarcarla, quedan todas sin marcar, para elegirlas; y si se marcan todas
+    una por una, «Todas mis listas» se vuelve a marcar sola. Así nunca se ven
+    las dos cosas a la vez, que no se distinguen (Sebastián lo pidió así).
   - Guardar sin ninguna lista pregunta antes ("No está en ninguna lista", con
     "Guardar solo para mí" y "Elegir listas", `confirmWithoutList`). En la hoja
     de un regalo propio, solo si antes estaba en alguna.

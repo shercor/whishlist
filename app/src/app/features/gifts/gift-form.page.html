@@ -160,8 +160,8 @@
       <form class="enter-up flex flex-col" (submit)="save($event)">
         <!--
           Una sola tarjeta con el regalo: arriba el link, que es por donde se empieza, y justo debajo
-          lo que completa (la foto a la izquierda, a la vista apenas llega; el nombre, la categoría
-          y el precio a su lado). El precio es angosto: son unas pocas cifras.
+          lo que completa (el nombre, la categoría y el precio a la izquierda; la foto a la derecha,
+          a la vista apenas llega). El precio es angosto: son unas pocas cifras.
         -->
         <h2 class="section-title">El regalo</h2>
         <div class="card mb-6 flex flex-col gap-5 p-4 md:p-5">
@@ -227,11 +227,57 @@
             </p>
           </div>
 
-          <div
-            class="grid grid-cols-[6.5rem_minmax(0,1fr)] items-start gap-4 md:grid-cols-[9.5rem_minmax(0,1fr)] md:gap-5"
-          >
-            <!-- La foto, cuadrada y arriba: se ve apenas llega. Mientras se lee el link, su esqueleto. -->
-            <div class="flex flex-col gap-1.5">
+          <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 md:gap-5">
+            <div class="flex min-w-0 flex-col gap-4">
+              <label class="flex flex-col gap-1.5 text-sm font-medium">
+                Nombre
+                <input
+                  type="text"
+                  class="control w-full"
+                  maxlength="200"
+                  placeholder="Taza de greca de la feria"
+                  required
+                  [value]="name()"
+                  (input)="name.set(valueOf($event))"
+                />
+              </label>
+
+              <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_9rem]">
+                <label class="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
+                  Categoría
+                  <select class="control w-full" required (change)="pickCategory($event)">
+                    <option value="" [selected]="categoryId() === null">Elige una</option>
+                    @for (category of categories(); track category.id) {
+                      <option [value]="category.id" [selected]="category.id === categoryId()">
+                        {{ category.name }}
+                      </option>
+                    }
+                  </select>
+                </label>
+                <label class="flex flex-col gap-1.5 text-sm font-medium">
+                  <span>
+                    Precio de referencia
+                    <span class="font-normal text-neutral-500 dark:text-neutral-400"
+                      >(opcional)</span
+                    >
+                  </span>
+                  <input
+                    type="number"
+                    inputmode="numeric"
+                    min="0"
+                    class="control w-full tabular-nums"
+                    placeholder="12990"
+                    [value]="price()"
+                    (input)="price.set(valueOf($event))"
+                  />
+                </label>
+              </div>
+            </div>
+            <!--
+              La foto, cuadrada y a la derecha: se ve apenas llega. Mientras se lee el link, su esqueleto.
+              Va de la caja del nombre a la de la categoría (.field-photo), no desde su título.
+            -->
+            <div class="field-photo flex flex-col gap-1.5">
               @if (reading() && !image()) {
                 <ion-skeleton-text animated class="m-0 aspect-square w-full rounded-xl" />
               } @else if (shownImage(); as src) {
@@ -283,55 +329,6 @@
                   Agregar foto
                 </label>
               }
-              @if (storeImage() && !image() && !reading()) {
-                <span class="hint text-xs">La de la tienda.</span>
-              }
-            </div>
-
-            <div class="flex min-w-0 flex-col gap-4">
-              <label class="flex flex-col gap-1.5 text-sm font-medium">
-                Nombre
-                <input
-                  type="text"
-                  class="control w-full"
-                  maxlength="200"
-                  placeholder="Taza de greca de la feria"
-                  required
-                  [value]="name()"
-                  (input)="name.set(valueOf($event))"
-                />
-              </label>
-
-              <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_9rem]">
-                <label class="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
-                  Categoría
-                  <select class="control w-full" required (change)="pickCategory($event)">
-                    <option value="" [selected]="categoryId() === null">Elige una</option>
-                    @for (category of categories(); track category.id) {
-                      <option [value]="category.id" [selected]="category.id === categoryId()">
-                        {{ category.name }}
-                      </option>
-                    }
-                  </select>
-                </label>
-                <label class="flex flex-col gap-1.5 text-sm font-medium">
-                  <span>
-                    Precio
-                    <span class="font-normal text-neutral-500 dark:text-neutral-400"
-                      >(opcional)</span
-                    >
-                  </span>
-                  <input
-                    type="number"
-                    inputmode="numeric"
-                    min="0"
-                    class="control w-full tabular-nums"
-                    placeholder="12990"
-                    [value]="price()"
-                    (input)="price.set(valueOf($event))"
-                  />
-                </label>
-              </div>
             </div>
           </div>
 

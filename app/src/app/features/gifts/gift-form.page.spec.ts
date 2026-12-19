@@ -34,6 +34,7 @@ describe('GiftFormPage', () => {
 
   const cumple = { id: 7, name: 'Cumpleaños' };
   const navidad = { id: 9, name: 'Navidad' };
+  const casa = { id: 11, name: 'Casa' };
 
   async function settle() {
     await new Promise((resolve) => setTimeout(resolve));
@@ -88,11 +89,11 @@ describe('GiftFormPage', () => {
     expect(tabs()).toEqual(['Del catálogo', 'Escribirlo yo']);
 
     await tap(root.querySelectorAll('.segmented-item')[1]);
-    backend.expectOne(({ url }) => url === `${api}/wishlists`).flush(page([cumple, navidad]));
+    backend.expectOne(({ url }) => url === `${api}/wishlists`).flush(page([cumple, navidad, casa]));
     await settle();
 
     // Solo esa, no «Todas mis listas»: agregar desde Cumpleaños no lo pone en las demás.
-    expect(boxes().map((box) => box.checked)).toEqual([false, true, false]);
+    expect(boxes().map((box) => box.checked)).toEqual([false, true, false, false]);
     await tap(boxes()[2]);
 
     await write('input[required]', 'Juguete');
@@ -140,8 +141,9 @@ describe('GiftFormPage', () => {
     backend.expectOne(({ url }) => url === `${api}/wishlists`).flush(page([cumple]));
     await settle();
 
+    // Desmarcar «Todas mis listas» deja las listas sin marcar.
     await tap(boxes()[0]);
-    await tap(boxes()[1]);
+    expect(boxes().map((box) => box.checked)).toEqual([false, false]);
     expect(root.querySelector('app-list-picker')!.textContent).toContain('solo tú lo ves');
 
     await write('input[required]', 'Juguete');
@@ -194,9 +196,7 @@ describe('GiftFormPage', () => {
       expect(root.querySelector('img[alt="La foto de la tienda"]')?.getAttribute('src')).toBe(
         preview.image_url,
       );
-      expect(status()).toBe(
-        'Completamos el nombre, la foto y el precio. Revísalo antes de guardar.',
-      );
+      expect(status()).toBe('Completamos el nombre, la foto y el precio.');
 
       await write('select', '3', 'change');
       root.querySelector('form')!.dispatchEvent(new Event('submit'));
@@ -218,7 +218,7 @@ describe('GiftFormPage', () => {
 
       expect(value('input[required]')).toBe('La Switch para Tomás');
       expect(value('input[type="number"]')).toBe('');
-      expect(status()).toBe('Completamos la foto. Revísalo antes de guardar.');
+      expect(status()).toBe('Completamos la foto.');
     });
 
     it('si la tienda no deja leer su página, dice qué se consiguió igual', async () => {
@@ -232,9 +232,7 @@ describe('GiftFormPage', () => {
       });
 
       expect(value('input[required]')).toBe('Consola Nintendo Switch 2');
-      expect(status()).toBe(
-        'La tienda no deja leer su página, pero conseguimos el nombre. Completa lo demás.',
-      );
+      expect(status()).toBe('La tienda no deja leer su página. Conseguimos el nombre.');
     });
 
     it('con la excepción de una tienda grande, también la foto', async () => {
@@ -242,9 +240,7 @@ describe('GiftFormPage', () => {
       await completeWith({ ...preview, price: null, currency: null, page_read: false });
 
       expect(root.querySelector('img[alt="La foto de la tienda"]')).not.toBeNull();
-      expect(status()).toBe(
-        'La tienda no deja leer su página, pero conseguimos el nombre y la foto. Completa lo demás.',
-      );
+      expect(status()).toBe('La tienda no deja leer su página. Conseguimos el nombre y la foto.');
     });
 
     it('quitar la foto de la tienda no la manda al guardar', async () => {

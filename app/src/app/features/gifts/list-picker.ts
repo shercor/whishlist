@@ -12,7 +12,8 @@ import { Notify } from '../../shared/notify';
  * mío.
  *
  * Con «Todas mis listas» marcada, las de cada lista se ven marcadas y bloqueadas, con un candado:
- * así se lee que está en todas y que para elegir hay que desmarcarla primero.
+ * así se lee que está en todas y que para elegir hay que desmarcarla primero. Marcar todas las
+ * listas una por una vuelve a marcarla.
  */
 @Component({
   selector: 'app-list-picker',
@@ -110,12 +111,13 @@ export class ListPicker {
   }
 
   /**
-   * Al desmarcarla, las listas quedan todas marcadas: se pasa de «en todas» a quitar las que no van,
-   * y no a «en ninguna» de un solo toque.
+   * «Todas mis listas» y tener marcadas todas las listas una por una no se distinguen a la vista (solo
+   * cambian las listas que cree después), así que nunca quedan las dos cosas a la vez: al desmarcarla
+   * las listas quedan sin marcar, para elegirlas, y al marcar la última se vuelve a marcar sola.
    */
   protected toggleAll(): void {
     if (this.all()) {
-      this.selected.set((this.wishlists() ?? []).map((list) => list.id));
+      this.selected.set([]);
     }
     this.all.update((all) => !all);
   }
@@ -124,6 +126,10 @@ export class ListPicker {
     this.selected.update((ids) =>
       ids.includes(id) ? ids.filter((one) => one !== id) : [...ids, id],
     );
+    const lists = this.wishlists() ?? [];
+    if (lists.length > 0 && lists.every((list) => this.selected().includes(list.id))) {
+      this.all.set(true);
+    }
   }
 }
 

@@ -288,7 +288,7 @@ export class GiftFormPage implements ViewWillEnter {
       if (request === this.linkRequest) {
         this.linkStatus.set({
           kind: 'error',
-          text: errorMessage(error, 'No se pudo leer el link. Completa los datos a mano.'),
+          text: errorMessage(error, 'No se pudo leer el link.'),
         });
       }
     } finally {
@@ -326,18 +326,18 @@ export class GiftFormPage implements ViewWillEnter {
       this.linkStatus.set({
         kind: 'partial',
         text: done.length
-          ? `La tienda no deja leer su página, pero conseguimos ${listed(done)}. Completa lo demás.`
-          : 'La tienda no deja leer su página. Completa los datos a mano.',
+          ? `La tienda no deja leer su página. Conseguimos ${listed(done)}.`
+          : 'La tienda no deja leer su página.',
       });
     } else if (done.length) {
       this.linkStatus.set({
         kind: 'ok',
-        text: `Completamos ${listed(done)}. Revísalo antes de guardar.`,
+        text: `Completamos ${listed(done)}.`,
       });
     } else {
       this.linkStatus.set({
         kind: 'partial',
-        text: 'No encontramos los datos del producto en esa página. Completa lo que falte.',
+        text: 'No encontramos los datos del producto en esa página.',
       });
     }
   }
