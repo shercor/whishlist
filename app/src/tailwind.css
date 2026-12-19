@@ -451,6 +451,44 @@ ion-modal.auto-height .modal-body {
   }
 }
 
+/*
+ * Una hoja con un formulario largo (Escribirlo yo, write-gift-sheet.html): más alta que las demás, y
+ * con su botón de guardar pegado abajo (.sheet-footer), a la vista aunque se esté más arriba. El
+ * pie sale de los bordes de la hoja y lleva su mismo fondo, con una línea tenue que lo separa de lo
+ * que pasa por debajo.
+ */
+ion-modal.auto-height.tall .modal-body {
+  max-height: min(90dvh, 56rem);
+}
+
+/* En escritorio, ancha: el formulario pasa a dos columnas (con @container) y cabe sin scroll. */
+@media (min-width: 48rem) {
+  ion-modal.auto-height.tall {
+    --width: min(54rem, calc(100vw - 4rem));
+  }
+}
+
+.sheet-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin: 1.75rem -1rem 0;
+  padding: 0.75rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  background: var(--ion-background-color, var(--color-white));
+  border-top: 1px solid rgb(0 0 0 / 0.06);
+}
+
+:where(.ion-palette-dark) .sheet-footer {
+  border-top-color: rgb(255 255 255 / 0.07);
+}
+
+@media (min-width: 48rem) {
+  .sheet-footer {
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+  }
+}
+
 /* Aviso sobre una lista (correos sin leer, movimientos sin categoría, un filtro puesto): texto a la
    izquierda y su acción a la derecha. Ámbar si algo requiere atención; azul si solo informa. */
 .notice {

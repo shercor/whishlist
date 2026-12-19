@@ -340,7 +340,7 @@ Son tres recursos que se repiten y amarran la identidad:
   (`fill="clear" color="medium"`, con `aria-label` y confirmación), no en un
   enlace rojo en cada fila. El rojo queda para lo que borra algo de verdad.
 - **Ajustes que se prenden o se apagan:** `ion-toggle`, con su explicación en
-  una línea a la izquierda (Mi perfil, Privacidad; Agregar regalo, Compartir
+  una línea a la izquierda (Mi perfil, Privacidad; Escribirlo yo, Compartir
   con el catálogo). La explicación cambia según esté prendido o apagado.
 - **Perfiles** (Mi perfil y `/u/...`): abren con una tarjeta centrada
   (`.card.profile-hero`, con el resplandor ámbar arriba al centro), la foto
@@ -351,11 +351,29 @@ Son tres recursos que se repiten y amarran la identidad:
   y, en Mi perfil, el botón de cámara pegado a ella (`label.avatar-edit` con
   el `input type="file"` adentro).
 - **Formularios:** los campos por tema, cada grupo en su tarjeta con un
-  `.section-title` arriba (Mi perfil; Agregar regalo: El regalo, Para
-  quien lo compre). La acción principal al final, a todo el
-  ancho en el teléfono (`w-full md:w-auto`).
-- **Completar desde un link** (Escribirlo yo): todo el regalo en una sola
-  tarjeta. Arriba el link de la tienda, porque pegarlo llena lo de abajo; justo
+  `.section-title` arriba (Mi perfil). La acción principal al final, a todo
+  el ancho en el teléfono (`w-full md:w-auto`). Dentro de una hoja, los grupos
+  van con su título pero sin tarjetas (una tarjeta dentro de otra se ve
+  pesada).
+- **Agregar un regalo** (`/deseos/nuevo`) es el catálogo: el buscador y sus
+  resultados. Escribirlo a mano **no es una pestaña**: a Sebastián le resultaba
+  raro, como otra pantalla dentro de la pantalla. Es la hoja «Escribirlo yo»
+  (`write-gift-sheet.ts`, `ion-modal.auto-height.tall`), encima del catálogo
+  como la ficha de un producto, y se abre con el botón «Escribirlo yo» (abajo
+  a la derecha en el teléfono, `.floating-slot`; junto al título en
+  escritorio), con el del catálogo vacío, o **pegando un link en el
+  buscador**, que la abre ya leyendo la tienda. Pestañas hay solo entrando
+  desde una lista con regalos tuyos que sumar: Mis deseos y Del catálogo.
+  - Es larga, así que es más alta que las demás hojas y el botón de guardar
+    va pegado abajo (`.sheet-footer`), siempre a la vista.
+  - En escritorio es ancha (54rem) y va en dos columnas, con `@container`: el
+    regalo a la izquierda, y para quien lo compre y en qué listas va a la
+    derecha, con una línea tenue entre las dos, y guardar abajo a la derecha.
+    Angosta, con una sola columna, quedaba larga y con scroll (Sebastián pidió
+    aprovechar el espacio).
+  - Cerrarla con algo escrito, también deslizándola hacia abajo, pregunta
+    antes («¿Descartar este regalo?», `canLeave`).
+- **Completar desde un link** (la hoja Escribirlo yo): arriba el link de la tienda, porque pegarlo llena lo de abajo; justo
   debajo, el nombre, la categoría y el precio (angosto: son pocas cifras) a la
   izquierda, y a su derecha la foto cuadrada (con su esqueleto mientras se lee,
   y si no hay, un recuadro punteado "Agregar foto"). La foto va alineada con
@@ -365,7 +383,7 @@ Son tres recursos que se repiten y amarran la identidad:
   pegado al campo, como un botón de copiar (`.input-group`: un solo contorno,
   una línea entre los dos y el botón con un fondo apenas más oscuro;
   Sebastián lo pidió así).
-  Debajo, una sola línea que cambia: qué se puede hacer, "Leyendo la
+  Debajo del link, una sola línea que cambia: qué se puede hacer, "Leyendo la
   página…", y cómo salió, en esmeralda si completó algo (ya está hecho), gris
   si la tienda no deja leer su página y rojo si falló. Nunca pisa lo que la
   persona escribió. La foto de la tienda se ve en el mismo campo de la foto,
@@ -471,6 +489,7 @@ Son tres recursos que se repiten y amarran la identidad:
 - **Hojas** (`ion-modal.auto-height` con `.modal-body`): en el teléfono suben
   desde abajo (`breakpoints [0, 1]`) y en escritorio son una tarjeta de 28rem.
   Arriba llevan un `h2` y el botón de cerrar (`fill="clear" color="medium"`).
+  Con un formulario largo, `.tall` y el botón de guardar en `.sheet-footer`.
 - **Las secciones son cuatro y tu perfil**, definidas en `shared/navigation.ts`
   (`SECTIONS` y `PROFILE`): Mis deseos, Regalar, Amigos y Notificaciones, esta
   última siempre al final. Cada una es un trabajo distinto: lo que pides, lo
@@ -520,11 +539,12 @@ Son tres recursos que se repiten y amarran la identidad:
   inferior, abajo en vez de arriba). Sin cajas se leen como pestañas y no
   como botones sueltos. La barrita la pone el CSS solo, según cuál esté
   elegida: no hace falta marcarla en el HTML.
-  - Las usan Mis deseos, Amigos, un grupo, Notificaciones y Agregar regalo. Siempre ese
-    componente: no escribir `.segmented` a mano en una pantalla.
-  - Con tres pestañas, los textos son cortos y sin ícono ("Mis deseos",
-    "Catálogo", "Escribirlo"), para que quepan en el teléfono. Las tres de
-    Amigos caben justo, con su número y el globito, en 360 px.
+  - Las usan Mis deseos, Amigos, un grupo, Notificaciones y Agregar regalo
+    (desde una lista). Siempre ese componente: no escribir `.segmented` a mano
+    en una pantalla.
+  - Con tres pestañas, los textos son cortos y sin ícono, para que quepan en
+    el teléfono. Las tres de Amigos caben justo, con su número y el globito,
+    en 360 px.
   - **Cambiar de pestaña es inmediato**: no navega, no carga y no muestra
     esqueleto. Las dos son parte de la misma pantalla, que carga todo al
     entrar. Si cada una es grande, va en su propio componente y se esconde con

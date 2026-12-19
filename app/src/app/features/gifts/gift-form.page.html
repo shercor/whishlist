@@ -1,26 +1,36 @@
 <ion-content>
   <main class="mx-auto w-full max-w-3xl px-4 py-5 md:px-6 md:py-8">
-    <h1 class="enter-up mt-0 mb-1 text-2xl font-semibold tracking-tight md:text-3xl">
-      Agregar un regalo
-    </h1>
-    <p class="enter-up mt-0 mb-4 text-sm text-neutral-500 md:mb-6 dark:text-neutral-400">
-      @if (wishlistId() === null) {
-        Después puedes cambiar en qué listas está.
-      } @else if (wishlistName()) {
-        A «{{ wishlistName() }}».
-      }
-    </p>
+    <div class="enter-up mb-4 flex items-start justify-between gap-4 md:mb-6">
+      <div class="min-w-0">
+        <h1 class="mt-0 mb-1 text-2xl font-semibold tracking-tight md:text-3xl">
+          Agregar un regalo
+        </h1>
+        <p class="m-0 text-sm text-neutral-500 dark:text-neutral-400">
+          @if (wishlistId() === null) {
+            Después puedes cambiar en qué listas está.
+          } @else if (wishlistName()) {
+            A «{{ wishlistName() }}».
+          }
+        </p>
+      </div>
+      <!-- En escritorio, junto al título; en el teléfono va abajo a la derecha (.floating-slot). -->
+      <ion-button class="pressable m-0 shrink-0 max-md:hidden" (click)="openWriter()">
+        <ion-icon slot="start" name="create-outline" aria-hidden="true" />
+        Escribirlo yo
+      </ion-button>
+    </div>
 
-    @if (ready()) {
+    <!-- Pestañas solo si hay de los míos que sumar a la lista: si no, es solo el catálogo. -->
+    @if (own()) {
       <app-segmented
         class="enter-up mb-4"
         style="--i: 1"
         label="De dónde sale el regalo"
-        [options]="modes()"
+        [options]="modes"
         [(selected)]="mode"
       />
-    } @else {
-      <!-- El alto de las pestañas, para que nada salte cuando llegan. -->
+    } @else if (!ready()) {
+      <!-- El alto de las pestañas, para que nada salte si llegan. -->
       <div aria-hidden="true" class="mb-4 h-11"></div>
     }
 
@@ -38,10 +48,11 @@
           type="search"
           maxlength="100"
           class="control w-full"
-          placeholder="peluche, audífonos, libro..."
+          placeholder="Busca en el catálogo o pega un link"
           aria-label="Buscar en el catálogo"
           [value]="query()"
           (input)="typed(valueOf($event))"
+          (paste)="pastedInSearch($event)"
         />
       </div>
 
@@ -89,7 +100,7 @@
               Escribe el regalo tú.
             </p>
           }
-          <ion-button class="pressable mt-3" (click)="mode.set('manual')">Escribirlo yo</ion-button>
+          <ion-button class="pressable mt-3" (click)="openWriter()">Escribirlo yo</ion-button>
         </div>
       } @else if (results().length > 0) {
         <div
@@ -151,290 +162,16 @@
           }
         </div>
       }
-    } @else if (mode() === 'manual') {
-      <!--
-        Los campos por tema, cada grupo en su tarjeta con su título (como Mi perfil): qué es, dónde
-        se consigue y cuánto cuesta, y lo que le sirve a quien lo compre. Al final, compartir la
-        ficha, que es un ajuste que se prende o se apaga, y la acción principal.
-      -->
-      <form class="enter-up flex flex-col" (submit)="save($event)">
-        <!--
-          Una sola tarjeta con el regalo: arriba el link, que es por donde se empieza, y justo debajo
-          lo que completa (el nombre, la categoría y el precio a la izquierda; la foto a la derecha,
-          a la vista apenas llega). El precio es angosto: son unas pocas cifras.
-        -->
-        <h2 class="section-title">El regalo</h2>
-        <div class="card mb-6 flex flex-col gap-5 p-4 md:p-5">
-          <div class="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
-            <label for="gift-url">
-              Link del producto
-              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
-            </label>
-            <div class="input-group">
-              <input
-                id="gift-url"
-                type="url"
-                class="control"
-                maxlength="2048"
-                placeholder=""
-                aria-describedby="gift-url-status"
-                [value]="url()"
-                (input)="url.set(valueOf($event))"
-                (paste)="pasted($event)"
-                (keydown.enter)="$event.preventDefault(); complete()"
-              />
-              <ion-button
-                type="button"
-                fill="outline"
-                class="compact-mobile"
-                aria-label="Completar desde el link"
-                [disabled]="reading() || !url().trim()"
-                (click)="complete()"
-              >
-                @if (reading()) {
-                  <ion-spinner slot="start" name="crescent" aria-hidden="true" />
-                } @else {
-                  <ion-icon slot="start" name="sparkles-outline" aria-hidden="true" />
-                }
-                <span class="button-label">Completar</span>
-              </ion-button>
-            </div>
-            <!-- Una sola línea que cambia: qué se puede hacer, qué se está haciendo y cómo salió. -->
-            <p
-              id="gift-url-status"
-              aria-live="polite"
-              class="m-0 flex items-start gap-1.5 text-sm font-normal"
-              [class]="statusTone()"
-            >
-              @if (reading()) {
-                Leyendo la página de la tienda…
-              } @else if (linkStatus(); as status) {
-                <ion-icon
-                  class="mt-0.5 shrink-0"
-                  aria-hidden="true"
-                  [name]="
-                    status.kind === 'ok'
-                      ? 'checkmark-circle-outline'
-                      : status.kind === 'error'
-                        ? 'alert-circle-outline'
-                        : 'information-circle-outline'
-                  "
-                />
-                <span animate.enter="enter-down">{{ status.text }}</span>
-              } @else {
-                Adjunta el link para obtener los datos del producto automáticamente
-              }
-            </p>
-          </div>
-
-          <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 md:gap-5">
-            <div class="flex min-w-0 flex-col gap-4">
-              <label class="flex flex-col gap-1.5 text-sm font-medium">
-                Nombre
-                <input
-                  type="text"
-                  class="control w-full"
-                  maxlength="200"
-                  placeholder="Taza de greca de la feria"
-                  required
-                  [value]="name()"
-                  (input)="name.set(valueOf($event))"
-                />
-              </label>
-
-              <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_9rem]">
-                <label class="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
-                  Categoría
-                  <select class="control w-full" required (change)="pickCategory($event)">
-                    <option value="" [selected]="categoryId() === null">Elige una</option>
-                    @for (category of categories(); track category.id) {
-                      <option [value]="category.id" [selected]="category.id === categoryId()">
-                        {{ category.name }}
-                      </option>
-                    }
-                  </select>
-                </label>
-                <label class="flex flex-col gap-1.5 text-sm font-medium">
-                  <span>
-                    Precio de referencia
-                    <span class="font-normal text-neutral-500 dark:text-neutral-400"
-                      >(opcional)</span
-                    >
-                  </span>
-                  <input
-                    type="number"
-                    inputmode="numeric"
-                    min="0"
-                    class="control w-full tabular-nums"
-                    placeholder="12990"
-                    [value]="price()"
-                    (input)="price.set(valueOf($event))"
-                  />
-                </label>
-              </div>
-            </div>
-            <!--
-              La foto, cuadrada y a la derecha: se ve apenas llega. Mientras se lee el link, su esqueleto.
-              Va de la caja del nombre a la de la categoría (.field-photo), no desde su título.
-            -->
-            <div class="field-photo flex flex-col gap-1.5">
-              @if (reading() && !image()) {
-                <ion-skeleton-text animated class="m-0 aspect-square w-full rounded-xl" />
-              } @else if (shownImage(); as src) {
-                <div
-                  animate.enter="enter-pop"
-                  class="photo-frame aspect-square w-full rounded-xl ring-1 ring-black/5 dark:ring-white/10"
-                >
-                  <img [src]="src" alt="" aria-hidden="true" />
-                  <!-- Si la tienda no deja mostrar su foto en otro sitio, se quita sin avisar. -->
-                  <img
-                    [src]="src"
-                    [alt]="image() ? 'La foto elegida' : 'La foto de la tienda'"
-                    (error)="image() || storeImage.set(null)"
-                  />
-                </div>
-                <div class="flex items-center justify-between gap-2 text-xs">
-                  <label class="link-button cursor-pointer text-xs">
-                    <input
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      class="sr-only"
-                      (change)="pickImage($event)"
-                    />
-                    Cambiar
-                  </label>
-                  <button
-                    type="button"
-                    class="link-button link-danger text-xs"
-                    (click)="removeImage()"
-                  >
-                    Quitar
-                  </button>
-                </div>
-              } @else {
-                <label
-                  class="pressable flex aspect-square w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-neutral-300 bg-amber-50/50 px-2 text-center text-xs text-neutral-500 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent-text)] dark:border-white/15 dark:bg-white/5 dark:text-neutral-400"
-                >
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    class="sr-only"
-                    (change)="pickImage($event)"
-                  />
-                  <ion-icon
-                    name="image-outline"
-                    class="text-2xl text-[var(--accent-text)]"
-                    aria-hidden="true"
-                  />
-                  Agregar foto
-                </label>
-              }
-            </div>
-          </div>
-
-          <label class="flex flex-col gap-1.5 text-sm font-medium">
-            <span>
-              Descripción
-              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
-            </span>
-            <textarea
-              class="control w-full"
-              rows="2"
-              maxlength="1000"
-              placeholder="Color, talla, modelo…"
-              [value]="description()"
-              (input)="description.set(valueOf($event))"
-            ></textarea>
-          </label>
-        </div>
-
-        <h2 class="section-title">Para quien lo compre</h2>
-        <div class="card mb-6 flex flex-col gap-4 p-4 md:p-5">
-          <label class="flex flex-col gap-1.5 text-sm font-medium">
-            <span>
-              Notas
-              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
-            </span>
-            <input
-              type="text"
-              class="control w-full"
-              maxlength="500"
-              placeholder="Talla M, ojalá azul"
-              [value]="notes()"
-              (input)="notes.set(valueOf($event))"
-            />
-          </label>
-
-          <fieldset class="m-0 flex flex-col gap-1.5 border-0 p-0">
-            <legend class="mb-1.5 p-0 text-sm font-medium">Cuánto lo quieres</legend>
-            <div class="grid grid-cols-3 gap-2 md:flex">
-              @for (option of priorities; track option.value) {
-                <label class="control pressable">
-                  <input
-                    type="radio"
-                    name="priority"
-                    [checked]="option.value === priority()"
-                    (change)="priority.set(option.value)"
-                  />
-                  {{ option.title }}
-                </label>
-              }
-            </div>
-            <p class="hint m-0">{{ chosenPriority().hint }}</p>
-          </fieldset>
-        </div>
-
-        <h2 class="section-title">En qué listas va</h2>
-        <app-list-picker
-          class="card mb-6 p-4 md:p-5"
-          [withTitle]="false"
-          [(selected)]="wishlistIds"
-          [(all)]="allLists"
-        />
-
-        <!-- Un ajuste que se prende o se apaga: interruptor, con lo que cambia a su izquierda. -->
-        <div class="card mb-4 flex items-center gap-4 px-4 py-3 md:px-5">
-          <div class="min-w-0 flex-1">
-            <p class="m-0 text-sm font-medium" id="catalog-label">Compartir con el catálogo</p>
-            <p class="hint m-0" id="catalog-hint">
-              @if (shareWithCatalog()) {
-                Cualquiera puede agregarlo a su lista, pero nadie sabe que tú lo pediste.
-              } @else {
-                ¡Para que los demás también puedan añadir este producto a sus deseados!
-              }
-            </p>
-          </div>
-          <ion-toggle
-            aria-labelledby="catalog-label"
-            aria-describedby="catalog-hint"
-            [checked]="shareWithCatalog()"
-            (ionChange)="shareWithCatalog.set($event.detail.checked)"
-          />
-        </div>
-
-        @if (saveError(); as message) {
-          <p
-            role="alert"
-            animate.enter="enter-down"
-            class="mt-0 mb-3 text-sm text-red-600 dark:text-red-400"
-          >
-            {{ message }}
-          </p>
-        }
-
-        <!-- La acción principal: a todo el ancho en el teléfono. -->
-        <div class="flex justify-end">
-          <ion-button type="submit" class="pressable m-0 w-full md:w-auto" [disabled]="!canSave()">
-            @if (saving()) {
-              <ion-spinner name="crescent" aria-label="Agregando" />
-            } @else {
-              Agregar a mis regalos
-            }
-          </ion-button>
-        </div>
-      </form>
     }
   </main>
+
+  <!-- En el teléfono, abajo a la derecha y con texto, al alcance del pulgar. -->
+  <div slot="fixed" class="floating-slot">
+    <button type="button" class="floating-button has-text pressable" (click)="openWriter()">
+      <ion-icon name="create-outline" aria-hidden="true" />
+      Escribirlo yo
+    </button>
+  </div>
 
   <ion-modal
     class="auto-height"
@@ -454,6 +191,27 @@
           (closed)="modalOpen.set(false)"
         />
       }
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal
+    #writerModal
+    class="auto-height tall"
+    [isOpen]="writing()"
+    [breakpoints]="sheet ? [0, 1] : undefined"
+    [initialBreakpoint]="sheet ? 1 : undefined"
+    [canDismiss]="canCloseWriter"
+    (didDismiss)="writing.set(false)"
+  >
+    <ng-template>
+      <app-write-gift-sheet
+        [categories]="categories()"
+        [link]="writerLink()"
+        [(wishlistIds)]="wishlistIds"
+        [(allLists)]="allLists"
+        (added)="onWritten()"
+        (closed)="closeWriter()"
+      />
     </ng-template>
   </ion-modal>
 </ion-content>

@@ -34,7 +34,6 @@ describe('GiftFormPage', () => {
 
   const cumple = { id: 7, name: 'Cumpleaños' };
   const navidad = { id: 9, name: 'Navidad' };
-  const casa = { id: 11, name: 'Casa' };
 
   async function settle() {
     await new Promise((resolve) => setTimeout(resolve));
@@ -68,193 +67,63 @@ describe('GiftFormPage', () => {
   const tabs = () =>
     [...root.querySelectorAll('.segmented-item')].map((tab) => tab.textContent?.trim());
 
-  /** «Todas mis listas» y después una por lista. */
-  const boxes = () => [...root.querySelectorAll<HTMLInputElement>('app-list-picker input')];
-
   async function tap(element: Element | null | undefined) {
     (element as HTMLElement).click();
     await settle();
   }
 
-  async function write(selector: string, value: string, event = 'input') {
-    const field = root.querySelector<HTMLInputElement>(selector)!;
-    field.value = value;
-    field.dispatchEvent(new Event(event));
-    await settle();
-  }
+  describe('escribirlo yo', () => {
+    /** Lo que la pantalla le pasa a la hoja. Ionic, al abrirla, pregunta por el ancho de la pantalla. */
+    const writer = () =>
+      fixture.componentInstance as unknown as {
+        writing: () => boolean;
+        writerLink: () => string | null;
+      };
 
-  it('escrito a mano desde una lista: esa viene marcada y se puede sumar otra', async () => {
-    await open('7');
-    // Sin regalos que sumar, no hay pestaña Mis deseos.
-    expect(tabs()).toEqual(['Del catálogo', 'Escribirlo yo']);
-
-    await tap(root.querySelectorAll('.segmented-item')[1]);
-    backend.expectOne(({ url }) => url === `${api}/wishlists`).flush(page([cumple, navidad, casa]));
-    await settle();
-
-    // Solo esa, no «Todas mis listas»: agregar desde Cumpleaños no lo pone en las demás.
-    expect(boxes().map((box) => box.checked)).toEqual([false, true, false, false]);
-    await tap(boxes()[2]);
-
-    await write('input[required]', 'Juguete');
-    await write('select', '3', 'change');
-    root.querySelector('form')!.dispatchEvent(new Event('submit'));
-    await settle();
-
-    const request = backend.expectOne(`${api}/gifts`);
-    expect(request.request.body).toMatchObject({
-      name: 'Juguete',
-      category_id: 3,
-      in_all_wishlists: false,
-      wishlist_ids: [7, 9],
-    });
-    request.flush({ data: {} });
-  });
-
-  it('desde Mis deseos, en todas mis listas', async () => {
-    await open();
-    expect(tabs()).toEqual(['Del catálogo', 'Escribirlo yo']);
-
-    await tap(root.querySelectorAll('.segmented-item')[1]);
-    backend.expectOne(({ url }) => url === `${api}/wishlists`).flush(page([cumple]));
-    await settle();
-
-    expect(boxes().map((box) => box.checked)).toEqual([true, true]);
-    expect(boxes()[1].disabled).toBe(true);
-    expect(root.querySelector('app-list-picker')!.textContent).toContain('las que crees después');
-
-    await write('input[required]', 'Juguete');
-    await write('select', '3', 'change');
-    root.querySelector('form')!.dispatchEvent(new Event('submit'));
-    await settle();
-
-    expect(backend.expectOne(`${api}/gifts`).request.body).toMatchObject({
-      in_all_wishlists: true,
-      wishlist_ids: [],
-    });
-  });
-
-  it('sin ninguna lista avisa antes de guardar, y si prefiere elegir, no guarda', async () => {
-    const ask = vi.spyOn(TestBed.inject(Notify), 'ask').mockResolvedValue(false);
-    await open();
-    await tap(root.querySelectorAll('.segmented-item')[1]);
-    backend.expectOne(({ url }) => url === `${api}/wishlists`).flush(page([cumple]));
-    await settle();
-
-    // Desmarcar «Todas mis listas» deja las listas sin marcar.
-    await tap(boxes()[0]);
-    expect(boxes().map((box) => box.checked)).toEqual([false, false]);
-    expect(root.querySelector('app-list-picker')!.textContent).toContain('solo tú lo ves');
-
-    await write('input[required]', 'Juguete');
-    await write('select', '3', 'change');
-    root.querySelector('form')!.dispatchEvent(new Event('submit'));
-    await settle();
-
-    expect(ask).toHaveBeenCalledOnce();
-    backend.expectNone(`${api}/gifts`);
-  });
-
-  describe('completar desde el link', () => {
-    const link =
-      'https://www.todojuegos.cl/Productos/NS2/Consola-Nintendo-Switch-2--Preventa-/?srsltid=AY6E';
-    const preview = {
-      url: 'https://www.todojuegos.cl/Productos/NS2/Consola-Nintendo-Switch-2--Preventa-/',
-      name: 'Consola Nintendo Switch 2',
-      image_url: 'https://www.todojuegos.cl/Productos/_mediaProd/32714/consola-switch2-1.jpg',
-      price: 629900,
-      currency: 'CLP',
-      page_read: true,
-    };
-
-    async function manual() {
-      await open();
-      await tap(root.querySelectorAll('.segmented-item')[1]);
-      backend.expectOne(({ url }) => url === `${api}/wishlists`).flush(page([]));
-      await settle();
-    }
-
-    const value = (selector: string) => root.querySelector<HTMLInputElement>(selector)!.value;
-    const status = () => root.querySelector('#gift-url-status')!.textContent?.trim();
-
-    async function completeWith(response: unknown) {
-      await write('#gift-url', link);
-      await tap(root.querySelector('#gift-url + ion-button'));
-      const request = backend.expectOne(`${api}/link-previews`);
-      expect(request.request.body).toEqual({ url: link });
-      request.flush({ data: response });
-      await settle();
-    }
-
-    it('llena el nombre, la foto y el precio, y los guarda con el regalo', async () => {
-      await manual();
-      await completeWith(preview);
-
-      expect(value('#gift-url')).toBe(preview.url);
-      expect(value('input[required]')).toBe('Consola Nintendo Switch 2');
-      expect(value('input[type="number"]')).toBe('629900');
-      expect(root.querySelector('img[alt="La foto de la tienda"]')?.getAttribute('src')).toBe(
-        preview.image_url,
+    // Sin deshacerlo al terminar: Ionic termina de abrir la hoja después de la prueba.
+    beforeEach(() => {
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn(() => ({
+          matches: false,
+          addListener: () => undefined,
+          removeListener: () => undefined,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        })),
       );
-      expect(status()).toBe('Completamos el nombre, la foto y el precio.');
+    });
 
-      await write('select', '3', 'change');
-      root.querySelector('form')!.dispatchEvent(new Event('submit'));
-      await settle();
-      const request = backend.expectOne(`${api}/gifts`);
-      expect(request.request.body).toMatchObject({
-        name: 'Consola Nintendo Switch 2',
-        url: preview.url,
-        image_url: preview.image_url,
-        reference_price: 629900,
+    it('desde Mis deseos es solo el catálogo, sin pestañas, y el botón abre la hoja', async () => {
+      await open();
+      expect(tabs()).toEqual([]);
+      expect(writer().writing()).toBe(false);
+
+      // El de escritorio, junto al título; en el teléfono está el flotante, que hace lo mismo.
+      await tap(
+        [...root.querySelectorAll('ion-button')].find(
+          (button) => button.textContent?.trim() === 'Escribirlo yo',
+        ),
+      );
+      expect(writer().writing()).toBe(true);
+      expect(writer().writerLink()).toBeNull();
+      expect(root.querySelector('.floating-slot')!.textContent).toContain('Escribirlo yo');
+    });
+
+    it('pegar un link en el buscador abre la hoja con ese link, sin buscarlo', async () => {
+      await open();
+      const search = root.querySelector<HTMLInputElement>('input[type="search"]')!;
+      const paste = new Event('paste', { cancelable: true }) as ClipboardEvent;
+      Object.defineProperty(paste, 'clipboardData', {
+        value: { getData: () => 'Mira esto: https://www.paris.cl/consola-123.html' },
       });
-      request.flush({ data: {} });
-    });
-
-    it('no pisa lo que la persona escribió, ni pone un precio que no es en pesos', async () => {
-      await manual();
-      await write('input[required]', 'La Switch para Tomás');
-      await completeWith({ ...preview, price: 449.99, currency: 'USD' });
-
-      expect(value('input[required]')).toBe('La Switch para Tomás');
-      expect(value('input[type="number"]')).toBe('');
-      expect(status()).toBe('Completamos la foto.');
-    });
-
-    it('si la tienda no deja leer su página, dice qué se consiguió igual', async () => {
-      await manual();
-      await completeWith({
-        ...preview,
-        image_url: null,
-        price: null,
-        currency: null,
-        page_read: false,
-      });
-
-      expect(value('input[required]')).toBe('Consola Nintendo Switch 2');
-      expect(status()).toBe('La tienda no deja leer su página. Conseguimos el nombre.');
-    });
-
-    it('con la excepción de una tienda grande, también la foto', async () => {
-      await manual();
-      await completeWith({ ...preview, price: null, currency: null, page_read: false });
-
-      expect(root.querySelector('img[alt="La foto de la tienda"]')).not.toBeNull();
-      expect(status()).toBe('La tienda no deja leer su página. Conseguimos el nombre y la foto.');
-    });
-
-    it('quitar la foto de la tienda no la manda al guardar', async () => {
-      await manual();
-      await completeWith(preview);
-      await tap(root.querySelector('button.link-danger'));
-
-      expect(root.querySelector('.photo-frame')).toBeNull();
-      await write('select', '3', 'change');
-      root.querySelector('form')!.dispatchEvent(new Event('submit'));
+      search.dispatchEvent(paste);
       await settle();
-      const request = backend.expectOne(`${api}/gifts`);
-      expect(request.request.body.image_url).toBeUndefined();
-      request.flush({ data: {} });
+
+      expect(paste.defaultPrevented).toBe(true);
+      expect(writer().writing()).toBe(true);
+      expect(writer().writerLink()).toBe('https://www.paris.cl/consola-123.html');
+      backend.expectNone(({ url }) => url === `${api}/products`);
     });
   });
 
@@ -265,7 +134,7 @@ describe('GiftFormPage', () => {
       { ...gift, id: 1, wishlists: [navidad] },
       { ...gift, id: 2, name: 'Dune', wishlists: [] },
     ]);
-    expect(tabs()).toEqual(['Mis deseos', 'Catálogo', 'Escribirlo']);
+    expect(tabs()).toEqual(['Mis deseos', 'Del catálogo']);
 
     const rows = () =>
       [...root.querySelectorAll('app-own-gifts [role="listitem"]')].map((row) =>
