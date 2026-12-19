@@ -170,7 +170,9 @@ describe('WriteGiftSheet', () => {
     }
 
     const value = (selector: string) => root.querySelector<HTMLInputElement>(selector)!.value;
-    const status = () => root.querySelector('#gift-url-status')!.textContent?.trim();
+    // Los espacios como se ven: el HTML junta los seguidos en uno.
+    const status = () =>
+      root.querySelector('#gift-url-status')!.textContent?.replace(/\s+/g, ' ').trim();
 
     async function completeWith(response: unknown) {
       await write('#gift-url', link);
@@ -227,7 +229,10 @@ describe('WriteGiftSheet', () => {
       });
 
       expect(value('input[required]')).toBe('Consola Nintendo Switch 2');
-      expect(status()).toBe('La tienda no deja leer su página. Conseguimos el nombre.');
+      // Sin foto, dice cómo ponerla a mano.
+      expect(status()).toBe(
+        'La tienda no deja leer su página. Conseguimos el nombre. Para la foto, cópiala en la tienda y pégala aquí.',
+      );
     });
 
     it('con la excepción de una tienda grande, también la foto', async () => {
@@ -241,7 +246,7 @@ describe('WriteGiftSheet', () => {
     it('quitar la foto de la tienda no la manda al guardar', async () => {
       await manual();
       await completeWith(preview);
-      await tap(root.querySelector('button.link-danger'));
+      await tap(root.querySelector('button[aria-label="Quitar foto"]'));
 
       expect(root.querySelector('.photo-frame')).toBeNull();
       await write('select', '3', 'change');
@@ -250,6 +255,72 @@ describe('WriteGiftSheet', () => {
       const request = backend.expectOne(`${api}/gifts`);
       expect(request.request.body.image_url).toBeUndefined();
       request.flush({ data: {} });
+    });
+
+    /** Lo que trae el portapapeles: archivos o textos por tipo, como lo da el navegador. */
+    function clipboard({ files = [] as File[], text = {} as Record<string, string> } = {}) {
+      return {
+        files,
+        items: [],
+        getData: (type: string) => text[type] ?? '',
+      } as unknown as DataTransfer;
+    }
+
+    async function paste(target: Element, data: DataTransfer) {
+      const event = new Event('paste', { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'clipboardData', { value: data });
+      target.dispatchEvent(event);
+      await settle();
+      return event;
+    }
+
+    it('una foto copiada en la tienda se pega en cualquier parte de la hoja', async () => {
+      vi.stubGlobal(
+        'URL',
+        Object.assign(URL, {
+          createObjectURL: () => 'blob:foto',
+          revokeObjectURL: () => undefined,
+        }),
+      );
+      await manual();
+      await completeWith({ ...preview, image_url: null, price: null, page_read: false });
+      expect(status()).toContain('Para la foto, cópiala en la tienda y pégala aquí.');
+
+      const photo = new File(['png'], 'foto.png', { type: 'image/png' });
+      // Con el foco en el nombre: la imagen va a la foto, no al texto.
+      const event = await paste(
+        root.querySelector('input[required]')!,
+        clipboard({ files: [photo], text: { 'text/html': '<img src="https://x.cl/a.png">' } }),
+      );
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(root.querySelector('img[alt="La foto elegida"]')?.getAttribute('src')).toBe(
+        'blob:foto',
+      );
+      // La pista ya no hace falta.
+      expect(status()).toBe('La tienda no deja leer su página. Conseguimos el nombre.');
+      vi.unstubAllGlobals();
+    });
+
+    it('el link de una foto pegado en el del producto queda como la foto, sin leerlo', async () => {
+      await manual();
+      const foto = 'https://assets.adidas.com/images/w_600/abc/Traje_KT4556_01_standard.jpg';
+      await paste(root.querySelector('#gift-url')!, clipboard({ text: { 'text/plain': foto } }));
+
+      backend.expectNone(`${api}/link-previews`);
+      expect(value('#gift-url')).toBe('');
+      expect(root.querySelector('img[alt="La foto de la tienda"]')?.getAttribute('src')).toBe(foto);
+    });
+
+    it('un texto pegado en la descripción sigue siendo texto, aunque traiga una foto', async () => {
+      await manual();
+      const event = await paste(
+        root.querySelector('textarea')!,
+        clipboard({ text: { 'text/html': '<p>Talla M <img src="https://x.cl/a.jpg"></p>' } }),
+      );
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(root.querySelector('.photo-frame')).toBeNull();
     });
   });
 });

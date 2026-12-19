@@ -13,11 +13,13 @@ import { IonButton, IonIcon, IonSkeletonText, IonSpinner, IonToggle } from '@ion
 import { addIcons } from 'ionicons';
 import {
   alertCircleOutline,
+  cameraOutline,
   checkmarkCircleOutline,
   closeOutline,
   imageOutline,
   informationCircleOutline,
   sparklesOutline,
+  trashOutline,
 } from 'ionicons/icons';
 import { GiftsService } from '../../core/api/gifts.service';
 import { LinkPreviewService, findLink } from '../../core/api/link-preview.service';
@@ -27,10 +29,51 @@ import { Notify } from '../../shared/notify';
 import { PRIORITIES, priorityOf } from '../../shared/priority';
 import { ListPicker, confirmWithoutList } from './list-picker';
 
-/** Cómo terminó la lectura del link: completó algo, no pudo leer la página, o falló. */
+/**
+ * Cómo terminó la lectura del link: completó algo, no pudo leer la página, o falló. `photoHint`: no
+ * llegó foto, así que se dice cómo ponerla a mano (mientras siga faltando).
+ */
 interface LinkStatus {
   kind: 'ok' | 'partial' | 'error';
   text: string;
+  photoHint?: boolean;
+}
+
+/** El link de una foto (termina en .jpg, .webp...), no el de la página de un producto. */
+const PHOTO_URL = /^https?:\/\/\S+\.(?:jpe?g|png|webp|avif|gif)(?:[?#]\S*)?$/i;
+
+/**
+ * La foto que trae lo pegado o lo soltado: el archivo de una imagen («Copiar imagen» en la tienda, o
+ * una foto arrastrada desde el computador) o, si no, su dirección: la de la etiqueta <img> que trae
+ * una foto arrastrada desde otra pestaña, o un link que es de una foto. Con `onlyFiles`, solo el
+ * archivo: al pegar en el nombre o la descripción, un texto con una foto dentro es texto.
+ */
+export function photoIn(data: DataTransfer | null, onlyFiles = false): File | string | null {
+  if (!data) {
+    return null;
+  }
+  const files = [
+    ...Array.from(data.files ?? []),
+    ...Array.from(data.items ?? [])
+      .filter((item) => item.kind === 'file')
+      .map((item) => item.getAsFile()),
+  ];
+  const file = files.find((candidate) => candidate?.type.startsWith('image/'));
+  if (file) {
+    return file;
+  }
+  if (onlyFiles) {
+    return null;
+  }
+  const source = /<img[^>]+src=["'](https?:\/\/[^"']+)["']/i.exec(data.getData('text/html'));
+  if (source) {
+    return source[1].replaceAll('&amp;', '&');
+  }
+  const text = (data.getData('text/uri-list') || data.getData('text/plain'))
+    .split('\n')
+    .map((line) => line.trim())
+    .find((line) => line && !line.startsWith('#'));
+  return text && PHOTO_URL.test(text) ? text : null;
 }
 
 /**
@@ -46,6 +89,8 @@ interface LinkStatus {
   selector: 'app-write-gift-sheet',
   imports: [ListPicker, IonButton, IonIcon, IonSkeletonText, IonSpinner, IonToggle],
   templateUrl: './write-gift-sheet.html',
+  // La hoja existe solo mientras está abierta: una foto pegada en cualquier parte de ella es la del regalo.
+  host: { '(document:paste)': 'pastedPhoto($event)' },
 })
 export class WriteGiftSheet implements OnInit {
   private readonly gifts = inject(GiftsService);
@@ -79,6 +124,9 @@ export class WriteGiftSheet implements OnInit {
   protected readonly saveError = signal<string | null>(null);
   /** Ya se guardó: cerrar no pregunta nada. */
   private saved = false;
+
+  /** Se está arrastrando algo sobre la hoja: el recuadro de la foto se enciende. */
+  protected readonly dropping = signal(false);
 
   protected readonly reading = signal(false);
   protected readonly linkStatus = signal<LinkStatus | null>(null);
@@ -115,11 +163,13 @@ export class WriteGiftSheet implements OnInit {
   constructor() {
     addIcons({
       alertCircleOutline,
+      cameraOutline,
       checkmarkCircleOutline,
       closeOutline,
       imageOutline,
       informationCircleOutline,
       sparklesOutline,
+      trashOutline,
     });
     inject(DestroyRef).onDestroy(() => this.setImage(null));
   }
@@ -171,8 +221,69 @@ export class WriteGiftSheet implements OnInit {
     this.storeImage.set(null);
   }
 
+  /**
+   * Una foto pegada en la hoja (Ctrl+V, o pegar en el teléfono): la de la tienda copiada con «Copiar
+   * imagen», o el link de una foto. Sirve con las tiendas que no dejan leer su página, como adidas o
+   * MercadoLibre: la foto se ve en tu navegador aunque no se pueda leer desde el servidor. En el
+   * nombre o la descripción, solo una imagen de verdad: el texto se pega como texto.
+   */
+  protected pastedPhoto(event: ClipboardEvent): void {
+    if (event.defaultPrevented) {
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    const typing = !!target?.closest?.('input, textarea, select') && target?.id !== 'gift-url';
+    const photo = photoIn(event.clipboardData, typing);
+    if (photo) {
+      event.preventDefault();
+      this.usePhoto(photo);
+    }
+  }
+
+  /**
+   * Arrastrar una foto a la hoja, desde otra pestaña o desde el computador. Soltar otra cosa fuera
+   * de un campo no hace nada: sin esto, el navegador abriría lo soltado y se perdería lo escrito.
+   */
+  protected dragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.dropping.set(true);
+  }
+
+  protected dragLeave(event: DragEvent): void {
+    const into = event.relatedTarget as Node | null;
+    if (!into || !(event.currentTarget as HTMLElement).contains(into)) {
+      this.dropping.set(false);
+    }
+  }
+
+  protected dropped(event: DragEvent): void {
+    this.dropping.set(false);
+    const photo = photoIn(event.dataTransfer);
+    const target = event.target as HTMLElement | null;
+    if (photo || !target?.closest?.('input, textarea')) {
+      event.preventDefault();
+    }
+    if (photo) {
+      this.usePhoto(photo);
+    }
+  }
+
+  /** Una foto puesta a mano: un archivo se sube al guardar; un link se guarda como el de la tienda. */
+  private usePhoto(photo: File | string): void {
+    if (typeof photo === 'string') {
+      this.setImage(null);
+      this.storeImage.set(photo);
+    } else {
+      this.setImage(photo);
+    }
+  }
+
   /** Al pegar un link se completa solo, sin tener que tocar nada más. */
   protected pasted(event: ClipboardEvent): void {
+    // Una foto, o el link de una foto: lo toma pastedPhoto, no se lee como la página de un producto.
+    if (photoIn(event.clipboardData)) {
+      return;
+    }
     const link = findLink(event.clipboardData?.getData('text') ?? '');
     if (!link) {
       return;
@@ -237,19 +348,22 @@ export class WriteGiftSheet implements OnInit {
       done.push('el precio');
     }
 
+    const photoHint = !preview.image_url;
     if (!preview.page_read) {
       this.linkStatus.set({
         kind: 'partial',
         text: done.length
           ? `La tienda no deja leer su página. Conseguimos ${listed(done)}.`
           : 'La tienda no deja leer su página.',
+        photoHint,
       });
     } else if (done.length) {
-      this.linkStatus.set({ kind: 'ok', text: `Completamos ${listed(done)}.` });
+      this.linkStatus.set({ kind: 'ok', text: `Completamos ${listed(done)}.`, photoHint });
     } else {
       this.linkStatus.set({
         kind: 'partial',
         text: 'No encontramos los datos del producto en esa página.',
+        photoHint,
       });
     }
   }

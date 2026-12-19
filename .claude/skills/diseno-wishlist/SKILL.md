@@ -196,9 +196,10 @@ y solo sirve para algo que de verdad pide atención.
   el perfil de alguien (`.giver-hero`), sin fondo ni contorno, alineados con lo
   de abajo y con **la luz saliendo de su foto** (un halo ámbar en el
   `app-avatar`, como una estrella más). En claro siguen siendo tarjetas.
-- **Lo que flota sí desenfoca:** las barras superior e inferior, los menús, los
-  popovers y las hojas pasan por encima de contenido con texto. Los menús y
-  popovers, más opacos (80–88 %, `blur(18px)`).
+- **Lo que flota sí desenfoca:** las barras superior e inferior, los menús y
+  los popovers pasan por encima de contenido con texto. Los menús y popovers,
+  más opacos (80–88 %, `blur(18px)`). Las hojas y las confirmaciones, en
+  cambio, son opacas (ver §6).
 - Cuanto más texto hay detrás, más opaco el vidrio. Si al mirarlo se lee lo de
   atrás, está demasiado transparente o el desenfoque no está actuando (ver §10).
 
@@ -444,6 +445,13 @@ Son tres recursos que se repiten y amarran la identidad:
   Si la foto es la tuya, lleva el aro encendido (`.user-menu-avatar`)
   y, en Mi perfil, el botón de cámara pegado a ella (`label.avatar-edit` con
   el `input type="file"` adentro).
+- **Entrar y crear cuenta** (`/login`, `/registro`): arriba en la tarjeta,
+  «Continuar con Google» (`<app-google-button>`, `shared/google-button.ts`):
+  botón secundario con contorno y la «G» de Google en sus colores, como pide su
+  guía de marca. Debajo, «o con tu correo» entre dos líneas tenues
+  (`.or-divider`) y el formulario. Es el mismo botón para entrar y para crear la
+  cuenta. Mientras se cambia el código que trajo Google, dice «Entrando con
+  Google…» con su spinner.
 - **Formularios:** los campos por tema, cada grupo en su tarjeta con un
   `.section-title` arriba (Mi perfil). La acción principal al final, a todo
   el ancho en el teléfono (`w-full md:w-auto`). Dentro de una hoja, los grupos
@@ -471,8 +479,26 @@ Son tres recursos que se repiten y amarran la identidad:
   debajo, el nombre, la categoría y el precio (angosto: son pocas cifras) a la
   izquierda, y a su derecha la foto cuadrada (con su esqueleto mientras se lee,
   y si no hay, un recuadro punteado "Agregar foto"). La foto va alineada con
-  las cajas, no con sus títulos: de la caja del nombre a la de la categoría
-  (`.field-photo`); empezando en el título se veía corrida hacia arriba. Al pegarlo se lee solo; el botón
+  las cajas, no con sus títulos (`.field-photo`); empezando en el título se
+  veía corrida hacia arriba. Es lo más grande que cabe, porque es lo que dice
+  si el link trajo el regalo correcto (chica se perdía entre los campos;
+  Sebastián la quiso más destacada): con la hoja ancha va de la caja del
+  nombre a la del precio, con una sombra suave, y la columna del regalo es algo
+  más ancha que la otra; en el teléfono, hasta la categoría. Cambiarla y
+  quitarla van sobre ella (`.photo-button`, como en la ficha de un regalo
+  tuyo), con texto solo en la hoja ancha.
+  **Pegar o arrastrar la foto:** para las tiendas que no dejan leer su página
+  (adidas, MercadoLibre), la foto se pone a mano sin descargarla: «Copiar
+  imagen» en la tienda y Ctrl+V (o pegar, en el teléfono) en cualquier parte de
+  la hoja, o arrastrarla desde la otra pestaña. También sirve el link de una
+  foto pegado en el del producto: queda como la foto, sin leerlo como página.
+  Mientras se arrastra, el recuadro se enciende con un borde ámbar punteado
+  (`.field-photo.is-dropping`), y el recuadro vacío dice «o pégala aquí». Si la
+  tienda no dio foto, la línea del link lo dice mientras falte: «Para la foto,
+  cópiala en la tienda y pégala aquí.» Al pegar en el nombre o la
+  descripción, solo una imagen de verdad va a la foto: un texto se pega como
+  texto.
+  Al pegar el link del producto se lee solo; el botón
   "Completar" (con contorno y `sparkles-outline`) es para el link escrito, y va
   pegado al campo, como un botón de copiar (`.input-group`: un solo contorno,
   una línea entre los dos y el botón con un fondo apenas más oscuro;
@@ -594,6 +620,19 @@ Son tres recursos que se repiten y amarran la identidad:
   desde abajo (`breakpoints [0, 1]`) y en escritorio son una tarjeta de 28rem.
   Arriba llevan un `h2` y el botón de cerrar (`fill="clear" color="medium"`).
   Con un formulario largo, `.tall` y el botón de guardar en `.sheet-footer`.
+  - **Su fondo**, con el lenguaje del menú de la tuerca: el resplandor ámbar
+    arriba a la izquierda, detrás del título, y un contorno ámbar tenue
+    (`--sheet-glow`, `--sheet-shadow`). En oscuro, en vez del gris frío de
+    Ionic, un casi negro cálido, el del cielo (`--sheet-bg`), apenas más claro
+    arriba, con un filo de luz en el borde; con el gris se leían como una
+    ventana de otro sistema (Sebastián lo notó). Opacas, sin vidrio: llevan
+    formularios, y el vidrio de un modal no desenfoca bien con la animación de
+    Ionic. Los campos de adentro, algo translúcidos. El pie pegado usa
+    `--sheet-bg`, así no se nota el corte.
+  - **Las confirmaciones** (`notify.ts`, `ion-alert`) llevan el mismo fondo,
+    esquinas de tarjeta, el título en Fredoka y botones sin mayúsculas:
+    «Cancelar» en gris, lo destructivo en rojo y lo que confirma en
+    `--accent-text`.
 - **La hoja de un regalo mío** (`my-gift-sheet.html`): la foto manda, porque
   es lo que más se reconoce de un regalo (Sebastián pidió darle protagonismo).
   - En el teléfono va arriba, a todo el ancho y apaisada (`.gift-hero-photo`,
@@ -656,7 +695,8 @@ Son tres recursos que se repiten y amarran la identidad:
   - El menú lateral se apaga en el teléfono, así que el ☰ desaparece solo.
 - **Desde `md`, menú lateral:** solo para navegar. Lleva el logo y las mismas
   cuatro secciones, nada más. Ancho fijo de 15rem. Los ajustes no van ahí: son
-  la tuerca.
+  la tuerca. Se probó llevar las secciones a la barra superior
+  (sin menú lateral) y a Sebastián no lo convenció: el menú lateral se queda.
 - **Desde `md`, tú arriba a la derecha** (`.top-bar-profile`, en `top-bar.ts`):
   tu foto con el aro con separación, después de la tuerca, del alto de los
   controles. Abre Mi perfil directo, como tu foto al centro de la barra

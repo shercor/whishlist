@@ -4,7 +4,13 @@
   la hoja es más ancha), en dos columnas: el regalo a la izquierda, y para quien lo compre y en qué
   listas va a la derecha, separadas por una línea tenue. Así cabe entera, sin hacer scroll.
 -->
-<form class="modal-body @container flex flex-col p-4 pb-0 md:p-5 md:pb-0" (submit)="save($event)">
+<form
+  class="modal-body @container flex flex-col p-4 pb-0 md:p-5 md:pb-0"
+  (submit)="save($event)"
+  (dragover)="dragOver($event)"
+  (dragleave)="dragLeave($event)"
+  (drop)="dropped($event)"
+>
   <div class="mb-4 flex items-start justify-between gap-3">
     <h2 class="m-0 text-lg font-semibold">Escribirlo yo</h2>
     <ion-button
@@ -19,7 +25,8 @@
     </ion-button>
   </div>
 
-  <div class="grid gap-0 @2xl:grid-cols-2 @2xl:gap-8">
+  <!-- La columna del regalo, algo más ancha: la foto grande le quita espacio al nombre. -->
+  <div class="grid gap-0 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] @2xl:gap-8">
     <div class="flex min-w-0 flex-col gap-5">
       <div class="flex min-w-0 flex-col gap-1.5 text-sm font-medium">
         <label for="gift-url">
@@ -75,14 +82,22 @@
                     : 'information-circle-outline'
               "
             />
-            <span animate.enter="enter-down">{{ status.text }}</span>
+            <span animate.enter="enter-down"
+              >{{ status.text }}
+              @if (status.photoHint && !shownImage()) {
+                Para la foto, cópiala en la tienda y pégala aquí.
+              }
+            </span>
           } @else {
             Adjunta el link para obtener los datos del producto automáticamente
           }
         </p>
       </div>
 
-      <!-- Lo que se completa: los datos a la izquierda y la foto a la derecha, a la vista apenas llega. -->
+      <!--
+        Lo que se completa: los datos a la izquierda (nombre, categoría y precio) y la foto a la
+        derecha, grande, a la vista apenas llega.
+      -->
       <div class="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4">
         <div class="flex min-w-0 flex-col gap-4">
           <label class="flex flex-col gap-1.5 text-sm font-medium">
@@ -109,41 +124,67 @@
               }
             </select>
           </label>
+
+          <!-- Angosto: son unas pocas cifras. -->
+          <label class="flex w-36 flex-col gap-1.5 text-sm font-medium">
+            <span>
+              Precio
+              <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
+            </span>
+            <input
+              type="number"
+              inputmode="numeric"
+              min="0"
+              class="control w-full tabular-nums"
+              placeholder="12990"
+              [value]="price()"
+              (input)="price.set(valueOf($event))"
+            />
+          </label>
         </div>
 
         <!--
-          La foto, cuadrada: de la caja del nombre a la de la categoría (.field-photo). Mientras se lee
-          el link, su esqueleto.
+          La foto, cuadrada y lo más grande que cabe: con la hoja ancha, de la caja del nombre a la del
+          precio; en el teléfono, a la de la categoría (.field-photo). Cambiarla y quitarla van sobre
+          ella, como en la ficha de un regalo tuyo. Mientras se lee el link, su esqueleto.
         -->
-        <div class="field-photo flex flex-col gap-1.5">
+        <div class="field-photo flex flex-col gap-1.5" [class.is-dropping]="dropping()">
           @if (reading() && !image()) {
             <ion-skeleton-text animated class="m-0 aspect-square w-full rounded-xl" />
           } @else if (shownImage(); as src) {
-            <div
-              animate.enter="enter-pop"
-              class="photo-frame aspect-square w-full rounded-xl ring-1 ring-black/5 dark:ring-white/10"
-            >
-              <img [src]="src" alt="" aria-hidden="true" />
-              <!-- Si la tienda no deja mostrar su foto en otro sitio, se quita sin avisar. -->
-              <img
-                [src]="src"
-                [alt]="image() ? 'La foto elegida' : 'La foto de la tienda'"
-                (error)="image() || storeImage.set(null)"
-              />
-            </div>
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <label class="link-button cursor-pointer text-xs">
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  class="sr-only"
-                  (change)="pickImage($event)"
+            <div animate.enter="enter-pop" class="field-photo-frame relative">
+              <div
+                class="photo-frame aspect-square w-full rounded-xl ring-1 ring-black/5 dark:ring-white/10"
+              >
+                <img [src]="src" alt="" aria-hidden="true" />
+                <!-- Si la tienda no deja mostrar su foto en otro sitio, se quita sin avisar. -->
+                <img
+                  [src]="src"
+                  [alt]="image() ? 'La foto elegida' : 'La foto de la tienda'"
+                  (error)="image() || storeImage.set(null)"
                 />
-                Cambiar
-              </label>
-              <button type="button" class="link-button link-danger text-xs" (click)="removeImage()">
-                Quitar
-              </button>
+              </div>
+              <div class="absolute right-2 bottom-2 flex gap-2">
+                <label class="photo-button pressable">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    class="sr-only"
+                    aria-label="Cambiar foto"
+                    (change)="pickImage($event)"
+                  />
+                  <ion-icon name="camera-outline" aria-hidden="true" />
+                  <span class="field-photo-label">Cambiar</span>
+                </label>
+                <button
+                  type="button"
+                  class="photo-button icon-only pressable"
+                  aria-label="Quitar foto"
+                  (click)="removeImage()"
+                >
+                  <ion-icon name="trash-outline" aria-hidden="true" />
+                </button>
+              </div>
             </div>
           } @else {
             <label
@@ -161,27 +202,11 @@
                 aria-hidden="true"
               />
               Agregar foto
+              <span class="text-[0.6875rem] leading-tight opacity-80">o pégala aquí</span>
             </label>
           }
         </div>
       </div>
-
-      <!-- Angosto: son unas pocas cifras. -->
-      <label class="flex w-36 flex-col gap-1.5 text-sm font-medium">
-        <span>
-          Precio
-          <span class="font-normal text-neutral-500 dark:text-neutral-400">(opcional)</span>
-        </span>
-        <input
-          type="number"
-          inputmode="numeric"
-          min="0"
-          class="control w-full tabular-nums"
-          placeholder="12990"
-          [value]="price()"
-          (input)="price.set(valueOf($event))"
-        />
-      </label>
 
       <label class="flex flex-col gap-1.5 text-sm font-medium">
         <span>
