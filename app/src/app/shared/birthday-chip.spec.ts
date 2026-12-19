@@ -9,10 +9,11 @@ describe('BirthdayChip', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  function render(birthday: string, mine = false) {
+  function render(birthday: string, mine = false, short = false) {
     const fixture = TestBed.createComponent(BirthdayChip);
     fixture.componentRef.setInput('birthday', birthday);
     fixture.componentRef.setInput('mine', mine);
+    fixture.componentRef.setInput('short', short);
     fixture.detectChanges();
     const root: HTMLElement = fixture.nativeElement;
     return { root, text: () => root.textContent!.replace(/\s+/g, ' ').trim() };
@@ -30,6 +31,13 @@ describe('BirthdayChip', () => {
 
   it('si ya pasó este año, cuenta hasta el del año que viene', () => {
     expect(render('12-18').text()).toContain('18 de diciembre · Faltan 364 días');
+  });
+
+  it('corto, dice solo cuánto falta y deja la fecha en el title', () => {
+    const chip = render('12-28', false, true);
+    expect(chip.text()).toBe('Cumpleaños: Faltan 9 días');
+    expect(chip.root.title).toBe('Cumpleaños: 28 de diciembre');
+    expect(render('12-19', false, true).text()).toBe('Cumpleaños: ¡Hoy!');
   });
 
   it('el mismo día lo celebra, en el perfil de otro y en el tuyo', () => {

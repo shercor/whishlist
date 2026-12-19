@@ -10,6 +10,7 @@ import {
 import { addIcons } from 'ionicons';
 import {
   bagHandleOutline,
+  balloonOutline,
   giftOutline,
   mailUnreadOutline,
   notificationsOutline,
@@ -73,6 +74,7 @@ export class NoticesPanel {
   constructor() {
     addIcons({
       bagHandleOutline,
+      balloonOutline,
       giftOutline,
       mailUnreadOutline,
       notificationsOutline,

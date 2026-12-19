@@ -4,6 +4,8 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\FollowStatus;
+use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -40,6 +42,8 @@ class User extends Authenticatable
             'is_private' => 'boolean',
             'birthday_month' => 'integer',
             'birthday_day' => 'integer',
+            'birthday_reminded_for' => 'date',
+            'birthday_celebrated_for' => 'date',
         ];
     }
 
@@ -65,6 +69,77 @@ class User extends Authenticatable
         [$mes, $dia] = $birthday === null ? [null, null] : array_map('intval', explode('-', $birthday));
         $this->birthday_month = $mes;
         $this->birthday_day = $dia;
+    }
+
+    /**
+     * El próximo cumpleaños desde $hoy, contando hoy, o null si no lo dio. Un 29
+     * de febrero se celebra el 28 en los años que no son bisiestos.
+     */
+    public function nextBirthday(?CarbonInterface $hoy = null): ?CarbonImmutable
+    {
+        if ($this->birthday_month === null || $this->birthday_day === null) {
+            return null;
+        }
+
+        $hoy = CarbonImmutable::parse(($hoy ?? today())->toDateString());
+        $en = function (int $anio): CarbonImmutable {
+            $diasDelMes = CarbonImmutable::create($anio, $this->birthday_month, 1)->daysInMonth;
+
+            return CarbonImmutable::create($anio, $this->birthday_month, min($this->birthday_day, $diasDelMes));
+        };
+
+        return $en($hoy->year)->gte($hoy) ? $en($hoy->year) : $en($hoy->year + 1);
+    }
+
+    /**
+     * Quienes cumplen años entre $desde y $dias días después, ambos incluidos. Un
+     * 29 de febrero entra el 28 en los años que no son bisiestos.
+     *
+     * @param  Builder<User>  $query
+     * @return Builder<User>
+     */
+    public function scopeBirthdayWithin(Builder $query, CarbonInterface $desde, int $dias): Builder
+    {
+        $desde = CarbonImmutable::parse($desde->toDateString());
+
+        return $query->where(function (Builder $query) use ($desde, $dias) {
+            for ($i = 0; $i <= $dias; $i++) {
+                $dia = $desde->addDays($i);
+                $query->orWhere(fn (Builder $q) => $q->where('birthday_month', $dia->month)->where('birthday_day', $dia->day));
+
+                if ($dia->month === 2 && $dia->day === 28 && ! $dia->isLeapYear()) {
+                    $query->orWhere(fn (Builder $q) => $q->where('birthday_month', 2)->where('birthday_day', 29));
+                }
+            }
+        });
+    }
+
+    /**
+     * Su gente: a quienes sigue (ya aceptado) y quienes están en sus grupos. Es de
+     * quienes le interesan los cumpleaños, y todos le muestran su perfil entero.
+     *
+     * @return \Illuminate\Support\Collection<int, int>
+     */
+    public function circleIds(): \Illuminate\Support\Collection
+    {
+        return $this->following()->pluck('users.id')
+            ->merge($this->groupmateLinks()->pluck('user_id'))
+            ->unique()
+            ->values();
+    }
+
+    /**
+     * Quienes se enteran de su cumpleaños: los que lo siguen (aceptados) y la gente
+     * de sus grupos. Son los que ven su perfil entero, y con él la fecha.
+     *
+     * @return \Illuminate\Support\Collection<int, int>
+     */
+    public function audienceIds(): \Illuminate\Support\Collection
+    {
+        return $this->followers()->pluck('users.id')
+            ->merge($this->groupmateLinks()->pluck('user_id'))
+            ->unique()
+            ->values();
     }
 
     /**

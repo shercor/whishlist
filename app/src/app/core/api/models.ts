@@ -39,6 +39,8 @@ export interface AppNotification {
   detail: string | null;
   /** Ruta de la app que abre el aviso (`/regalar/5`). La arma `AppPath` en la API. */
   url: string | null;
+  /** De qué se trata («birthday-coming», «follow-received»...): elige su ícono. */
+  kind?: string;
   read: boolean;
   created_at: string | null;
 }
@@ -210,6 +212,15 @@ export interface Category {
   id: number;
   name: string;
   slug: string;
+}
+
+/** Un cumpleaños próximo de alguien que sigo o de mis grupos. */
+export interface UpcomingBirthday {
+  user: User;
+  /** «mm-dd» */
+  birthday: string;
+  /** La fecha del próximo («aaaa-mm-dd»). */
+  date: string;
 }
 
 export interface Product {

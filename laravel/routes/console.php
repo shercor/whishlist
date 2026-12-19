@@ -23,3 +23,7 @@ Schedule::command('reservations:warn-expiring')->dailyAt('10:00');
 
 // A la misma hora que el aviso de reservas por vencer, y por la misma razón.
 Schedule::command('secret-santas:remind')->dailyAt('10:00');
+
+// A la misma hora que los otros avisos del día: una semana antes de un
+// cumpleaños y el mismo día, a quienes siguen a esa persona y a sus grupos.
+Schedule::command('birthdays:remind')->dailyAt('10:00');

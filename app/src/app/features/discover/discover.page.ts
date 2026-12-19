@@ -20,6 +20,7 @@ import { WishlistsService } from '../../core/api/wishlists.service';
 import { errorMessage } from '../../core/http/api-error';
 import { WishlistCard } from '../../shared/wishlist-card';
 import { GivingSummary } from '../reservations/giving-summary';
+import { UpcomingBirthdays } from './upcoming-birthdays';
 
 /** Cuántas listas de mi gente se ven antes de «Ver todas», para no mandar el resto muy abajo. */
 const FOLLOWED_AT_FIRST = 6;
@@ -34,6 +35,7 @@ const FOLLOWED_AT_FIRST = 6;
   imports: [
     RouterLink,
     GivingSummary,
+    UpcomingBirthdays,
     WishlistCard,
     IonButton,
     IonContent,
@@ -50,6 +52,7 @@ export class DiscoverPage implements ViewWillEnter {
   private readonly api = inject(WishlistsService);
   /** Lo que vas a regalar, arriba: se recarga con la pantalla. */
   private readonly summary = viewChild.required(GivingSummary);
+  private readonly birthdays = viewChild.required(UpcomingBirthdays);
 
   /** Las de quienes sigo y las de mis grupos. */
   protected readonly followed = signal<Wishlist[]>([]);
@@ -88,10 +91,11 @@ export class DiscoverPage implements ViewWillEnter {
   ionViewWillEnter(): void {
     void this.loadPage(1);
     void this.summary().load();
+    void this.birthdays().load();
   }
 
   protected async refresh(event: RefresherCustomEvent): Promise<void> {
-    await Promise.all([this.loadPage(1), this.summary().load()]);
+    await Promise.all([this.loadPage(1), this.summary().load(), this.birthdays().load()]);
     await event.target.complete();
   }
 

@@ -1143,6 +1143,29 @@ ion-button.gift-card-action {
   @apply bg-amber-50 text-[var(--accent-text)] dark:bg-amber-500/15;
 }
 
+/*
+ * Próximos cumpleaños, en Regalar (upcoming-birthdays.ts): una franja de tarjetas chicas que se
+ * desliza de lado, para que los cumpleaños no empujen las listas hacia abajo. En el teléfono llega
+ * hasta el borde de la pantalla (se nota que sigue) y cada tarjeta se detiene alineada al tocar.
+ * En escritorio, la barra de desplazamiento fina. Las tarjetas usan .gift-card: suben y se encienden
+ * al pasar el mouse, y la de hoy lleva el borde ámbar (.is-highlighted).
+ */
+.birthday-strip {
+  @apply -mx-4 m-0 flex list-none gap-3 overflow-x-auto px-4 pt-0.5 pb-2 md:mx-0 md:px-0.5;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 1rem;
+  scrollbar-width: thin;
+}
+
+.birthday-strip > li {
+  scroll-snap-align: start;
+  flex-shrink: 0;
+}
+
+.birthday-card {
+  @apply flex w-36 flex-col items-center gap-0.5 px-3 pt-4 pb-3 text-center text-inherit no-underline;
+}
+
 /* Enlace secundario bajo un encabezado de grupo (Voy a regalar: la lista de cada persona): gris
    como el texto secundario, sin subrayado, y en ámbar al pasar el mouse o con el teclado. */
 a.list-link {

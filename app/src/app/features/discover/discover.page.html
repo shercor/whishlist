@@ -19,6 +19,9 @@
     -->
     <app-giving-summary [hidden]="!!query().trim()" />
 
+    <!-- A quién regalarle con fecha: los cumpleaños de tu gente, antes de buscar listas. -->
+    <app-upcoming-birthdays [hidden]="!!query().trim()" />
+
     <!-- El margen va en un contenedor: .control lo pone en 0. -->
     <div class="enter-up mb-4" style="--i: 1">
       <input

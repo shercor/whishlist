@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AccessRequestController;
 use App\Http\Controllers\Api\V1\AvatarController;
+use App\Http\Controllers\Api\V1\BirthdayController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\FollowController;
 use App\Http\Controllers\Api\V1\GiftController;
@@ -69,6 +70,9 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // el multipart fuera de POST; el porqué, en AvatarController.
         Route::put('me/avatar', [AvatarController::class, 'store'])->name('me.avatar.store');
         Route::delete('me/avatar', [AvatarController::class, 'destroy'])->name('me.avatar.destroy');
+
+        // Los próximos cumpleaños de mi gente.
+        Route::get('birthdays', [BirthdayController::class, 'index'])->name('birthdays.index');
 
         // --- Personas ---------------------------------------------------------
         Route::get('users', [UserController::class, 'index'])->name('users.index');

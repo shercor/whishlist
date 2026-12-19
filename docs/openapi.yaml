@@ -415,6 +415,20 @@ components:
                 no puedes ver" ya es contar algo que su dueño eligió no contar.
               items: { $ref: '#/components/schemas/Wishlist' }
 
+    UpcomingBirthday:
+      type: object
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        birthday: { type: string, description: "`mm-dd`, sin año.", examples: ["12-28"] }
+        date:
+          type: string
+          format: date
+          description: |
+            La fecha del próximo, con su año, contando hoy. Un 29 de febrero
+            cae el 28 en los años que no son bisiestos. La app cuenta los días
+            desde su propio hoy.
+          examples: ["2026-12-28"]
+
     # --- catálogo ------------------------------------------------------------
 
     Category:
@@ -880,13 +894,21 @@ components:
     Notification:
       type: object
       description: |
-        Un aviso dentro de la aplicación. Hay doce tipos, y ninguno de ellos
-        avisa al dueño de una reserva.
+        Un aviso dentro de la aplicación. Hay trece tipos, y ninguno de ellos
+        avisa al dueño de una reserva. El de cumpleaños (`birthday-coming`)
+        llega a quienes siguen a esa persona y a sus grupos una semana antes y
+        el mismo día.
       properties:
         id:         { type: string, format: uuid }
         title:      { type: [string, "null"] }
         detail:     { type: [string, "null"] }
         url:        { type: [string, "null"], description: "La ruta de la app que abre al tocarlo, sin dominio (`/regalar/5`)." }
+        kind:
+          type: string
+          description: |
+            De qué se trata, para elegir su ícono: `birthday-coming`,
+            `follow-received`, `secret-santa-reminder`...
+          examples: ["birthday-coming"]
         read:       { type: boolean }
         created_at: { type: [string, "null"], format: date-time }
 
@@ -1126,6 +1148,29 @@ paths:
   # ===========================================================================
   # Personas
   # ===========================================================================
+  /birthdays:
+    get:
+      tags: [Personas]
+      summary: Próximos cumpleaños de mi gente
+      description: |
+        Los de quienes sigo (ya aceptado) y la gente de mis grupos que dio su
+        cumpleaños, de hoy a 60 días más, el más cercano primero. Hasta 20.
+        Todos ellos me muestran su perfil entero, así que la fecha no cuenta
+        nada que no se vea en su perfil.
+      responses:
+        '200':
+          description: Los próximos cumpleaños, el más cercano primero.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    maxItems: 20
+                    items: { $ref: '#/components/schemas/UpcomingBirthday' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
   /users:
     post:
       tags: [Sesión]

@@ -10,6 +10,11 @@ describe('noticeIcon', () => {
     expect(noticeIcon('/regalar/15')).toBe('gift-outline');
   });
 
+  it('un cumpleaños lleva el globo, aunque abra un perfil', () => {
+    expect(noticeIcon('/u/bruno', 'birthday-coming')).toBe('balloon-outline');
+    expect(noticeIcon('/u/bruno', 'follow-received')).toBe('people-outline');
+  });
+
   it('sin una sección conocida, la campana', () => {
     expect(noticeIcon('/algo-nuevo')).toBe('notifications-outline');
     expect(noticeIcon(null)).toBe('notifications-outline');

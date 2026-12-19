@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Follow, FollowStatus, Page, User, UserProfile } from './models';
+import { Follow, FollowStatus, Page, UpcomingBirthday, User, UserProfile } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class PeopleService {
@@ -13,6 +13,14 @@ export class PeopleService {
   async search(term: string): Promise<User[]> {
     const params = new HttpParams().set('q', term);
     const response = await firstValueFrom(this.http.get<Page<User>>(this.base, { params }));
+    return response.data;
+  }
+
+  /** Los próximos cumpleaños (60 días) de quienes sigo y de mis grupos, el más cercano primero. */
+  async birthdays(): Promise<UpcomingBirthday[]> {
+    const response = await firstValueFrom(
+      this.http.get<{ data: UpcomingBirthday[] }>(`${environment.apiUrl}/birthdays`),
+    );
     return response.data;
   }
 

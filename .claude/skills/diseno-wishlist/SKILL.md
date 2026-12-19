@@ -280,6 +280,14 @@ Son tres recursos que se repiten y amarran la identidad:
     ámbar con 3 días o menos). Toda la tarjeta abre el detalle, `/reservas`
     ("Lo que vas a regalar", una pantalla de más adentro de Regalar). Sin
     nada reservado no aparece. Mientras se busca, se esconde.
+  - Después, "Próximos cumpleaños" (`discover/upcoming-birthdays.ts`): los de
+    quienes sigues y de tus grupos, de aquí a 60 días, en una **franja que se
+    desliza de lado** (`.birthday-strip`) para no empujar las listas. Cada
+    persona es una tarjeta chica (`.birthday-card` con `.gift-card`: sube y se
+    enciende al pasar el mouse) con su foto, nombre, día y el chip corto
+    ("Faltan 9 días", `[short]`); toda la tarjeta abre su perfil. La de hoy
+    lleva el borde ámbar (`.is-highlighted`) y el chip "¡Hoy!". Sin
+    cumpleaños cerca no aparece; mientras se busca, se esconde.
   - Debajo, el buscador y las listas de otros, en dos secciones con `h2`:
     "De tus amigos y grupos" arriba, con el borde ámbar tenue
     (`[highlighted]`), y "Más listas" debajo. La primera muestra 6 y un botón
@@ -502,7 +510,10 @@ Son tres recursos que se repiten y amarran la identidad:
 - **Avisos:** agrupados por día (Hoy, Ayer, Esta semana, Antes, con
   `dayGroup`), cada uno con el ícono de la sección adonde lleva
   (`noticeIcon`) en un círculo: ámbar si no está leído, gris si sí. Sin leer
-  también va en negrita y con un punto junto a la hora: no solo el color.
+  también va en negrita y con un punto junto a la hora: no solo el color. El
+  de un cumpleaños (`kind: birthday-coming`) lleva el globo en vez del ícono
+  de Amigos: una semana antes y el mismo día, a quienes siguen a esa persona
+  y a sus grupos.
 - **Hojas** (`ion-modal.auto-height` con `.modal-body`): en el teléfono suben
   desde abajo (`breakpoints [0, 1]`) y en escritorio son una tarjeta de 28rem.
   Arriba llevan un `h2` y el botón de cerrar (`fill="clear" color="medium"`).
