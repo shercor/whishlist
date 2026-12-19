@@ -407,6 +407,14 @@ components:
                 Su cumpleaños (`mm-dd`, sin año). `null` si no lo dio o si su
                 perfil está cerrado para ti (`profile_open: false`).
               examples: ["07-02"]
+            tastes:
+              description: |
+                Sus gustos, con la misma regla que el cumpleaños. `null` si su
+                perfil está cerrado para ti **o si no llenó nada**: así no se
+                pinta una tarjeta vacía.
+              oneOf:
+                - $ref: '#/components/schemas/Tastes'
+                - type: "null"
             wishlists:
               type: array
               description: |
@@ -414,6 +422,39 @@ components:
                 no, ni se cuentan ni se insinúan: decir "tiene 2 listas más que
                 no puedes ver" ya es contar algo que su dueño eligió no contar.
               items: { $ref: '#/components/schemas/Wishlist' }
+
+    Tastes:
+      type: object
+      description: |
+        Sus gustos, para que quien le regala acierte. Todo es opcional; las
+        claves vienen siempre, vacías si no las llenó.
+      properties:
+        sizes:
+          type: object
+          properties:
+            top:    { type: [string, "null"], enum: [XS, S, M, L, XL, XXL, null], description: Polera o camisa. }
+            bottom: { type: [string, "null"], maxLength: 10, description: "Pantalón: «42», «M»." }
+            shoes:  { type: [string, "null"], maxLength: 10, examples: ["38,5"] }
+            ring:   { type: [string, "null"], maxLength: 10 }
+        colors:
+          type: array
+          maxItems: 5
+          description: Sus colores favoritos, de una lista fija; la app les pone nombre y muestra.
+          items:
+            type: string
+            enum: [negro, blanco, gris, beige, cafe, rojo, rosado, morado, azul, celeste, verde, amarillo, naranjo, dorado, plateado]
+        prefers:
+          type: [string, "null"]
+          enum: [cosas, experiencias, ambas, null]
+          description: Si prefiere recibir cosas, experiencias o le da igual.
+        loves:  { type: [string, "null"], maxLength: 300, description: Lo que le encanta. }
+        avoid:  { type: [string, "null"], maxLength: 300, description: Lo que mejor no le regalen. }
+        diet:   { type: [string, "null"], maxLength: 150, description: Alergias o dieta. }
+        stores: { type: [string, "null"], maxLength: 150, description: Sus tiendas favoritas. }
+        categories:
+          type: array
+          description: Sus categorías favoritas del catálogo (solo las activas).
+          items: { $ref: '#/components/schemas/Category' }
 
     UpcomingBirthday:
       type: object
@@ -1144,6 +1185,70 @@ paths:
                 properties:
                   data: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/tastes:
+    get:
+      tags: [Mi perfil]
+      summary: Mis gustos
+      description: |
+        Tallas, colores, qué prefiero recibir, lo que me encanta y lo que mejor
+        no, y mis categorías favoritas. Las ve quien ve mi perfil entero.
+      responses:
+        '200':
+          description: Mis gustos, con todas sus claves.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Tastes' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+    put:
+      tags: [Mi perfil]
+      summary: Guardar mis gustos
+      description: |
+        Se guardan **enteros**: lo que no viene queda vacío. Los textos se
+        recortan y uno vacío se guarda como `null`.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sizes:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    top:    { type: [string, "null"], enum: [XS, S, M, L, XL, XXL, null] }
+                    bottom: { type: [string, "null"], maxLength: 10 }
+                    shoes:  { type: [string, "null"], maxLength: 10 }
+                    ring:   { type: [string, "null"], maxLength: 10 }
+                colors:
+                  type: array
+                  maxItems: 5
+                  items: { type: string }
+                prefers: { type: [string, "null"], enum: [cosas, experiencias, ambas, null] }
+                loves:   { type: [string, "null"], maxLength: 300 }
+                avoid:   { type: [string, "null"], maxLength: 300 }
+                diet:    { type: [string, "null"], maxLength: 150 }
+                stores:  { type: [string, "null"], maxLength: 150 }
+                category_ids:
+                  type: array
+                  description: Categorías activas del catálogo (`GET /categories`).
+                  items: { type: integer }
+            example: { sizes: { top: M, shoes: "38,5" }, colors: [verde, negro], prefers: experiencias, avoid: Perfumes, category_ids: [3, 8] }
+      responses:
+        '200':
+          description: Mis gustos, ya guardados.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Tastes' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   # ===========================================================================
   # Personas

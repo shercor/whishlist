@@ -1144,6 +1144,31 @@ ion-button.gift-card-action {
 }
 
 /*
+ * Los gustos de alguien (tastes-card.ts, en su perfil): cada dato con su nombre chico y gris arriba,
+ * con un ícono, y el valor debajo en el color del texto. Es una <dl>: el nombre es el <dt>.
+ */
+.taste-term {
+  @apply flex items-center gap-1.5 text-xs font-semibold tracking-wide text-neutral-500 uppercase dark:text-neutral-400;
+}
+
+.taste-term ion-icon {
+  font-size: 0.95rem;
+}
+
+.taste-value {
+  @apply m-0 mt-1.5 text-sm leading-relaxed;
+}
+
+/*
+ * La muestra de un color favorito (Mis gustos y tastes-card.ts): un punto con un borde apenas
+ * marcado, para que el blanco se vea sobre una tarjeta blanca y el negro sobre el vidrio oscuro. El
+ * color va en style (el dorado y el plateado son degradados).
+ */
+.color-dot {
+  @apply inline-block size-3.5 shrink-0 rounded-full ring-1 ring-black/15 dark:ring-white/25;
+}
+
+/*
  * Próximos cumpleaños, en Regalar (upcoming-birthdays.ts): una franja de tarjetas chicas que se
  * desliza de lado, para que los cumpleaños no empujen las listas hacia abajo. En el teléfono llega
  * hasta el borde de la pantalla (se nota que sigue) y cada tarjeta se detiene alineada al tocar.
@@ -1530,9 +1555,56 @@ ion-popover.user-menu::part(content) {
 }
 
 /*
- * La cabecera de la lista de otra persona (wishlist.page.html): «Para Bruno», con su foto grande.
- * Lleva el resplandor ámbar que nace detrás de la foto, como el del perfil, pero sin el borde
- * encendido: ese queda para lo de tu gente en Descubrir y el amigo secreto.
+ * El perfil de alguien (profile.page.html): una sola tarjeta con quién es y sus gustos. En el
+ * teléfono, la foto al lado del nombre y los gustos debajo, tras una línea. Con espacio (la tarjeta
+ * desde 42rem, que es un @container), dos columnas: la foto con el nombre y el botón, al centro de la
+ * suya, y los gustos a la derecha, tras una línea vertical. Sin gustos no hay columna derecha
+ * (.profile-split no se pone) y la fila de arriba queda sola.
+ */
+.profile-photo {
+  @apply size-20 text-2xl;
+}
+
+.profile-side {
+  @apply border-t border-neutral-100 pt-5 dark:border-white/10;
+}
+
+@container (min-width: 42rem) {
+  .profile-split {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+
+  .profile-split .profile-identity {
+    @apply flex-col justify-center self-center text-center;
+  }
+
+  .profile-split .profile-identity-text {
+    @apply w-full flex-none;
+  }
+
+  .profile-split .profile-meta {
+    @apply justify-center;
+  }
+
+  .profile-split .profile-photo {
+    @apply size-28 text-4xl;
+  }
+
+  .profile-split .profile-action {
+    @apply w-full;
+  }
+
+  .profile-split .profile-side {
+    @apply border-t-0 border-l pt-0 pl-8;
+  }
+}
+
+/*
+ * La cabecera de la lista de otra persona (wishlist.page.html): «Para Bruno», con su foto grande, y
+ * la tarjeta del perfil de alguien (profile.page.html). Lleva el resplandor ámbar que nace detrás de
+ * la foto, arriba a la izquierda, pero sin el borde encendido: ese queda para lo de tu gente en
+ * Regalar y el amigo secreto.
  */
 .giver-hero {
   background-image: radial-gradient(

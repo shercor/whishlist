@@ -157,6 +157,11 @@ export const routes: Routes = [
       import('./features/notifications/notifications.page').then((m) => m.NotificationsPage),
   },
   {
+    path: 'perfil/gustos',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/profile/tastes.page').then((m) => m.TastesPage),
+  },
+  {
     path: 'perfil',
     canActivate: [authGuard],
     loadComponent: () => import('./features/profile/my-profile.page').then((m) => m.MyProfilePage),

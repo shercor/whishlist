@@ -73,7 +73,7 @@ export class TopBar {
 /**
  * La pantalla que está por encima de una de más adentro: de editar una lista, un grupo o un amigo
  * secreto, eso mismo; de un amigo secreto, su grupo (o Regalar, si se llegó de ahí); de lo que vas a
- * regalar, Regalar; de una lista, un perfil o un grupo, la sección encendida (de una lista mía, la
+ * regalar, Regalar; de Mis gustos, Mi perfil; de una lista, un perfil o un grupo, la sección encendida (de una lista mía, la
  * pestaña Listas; de un grupo, la pestaña Grupos). Las secciones, Mi perfil y las de error no
  * tienen.
  */
@@ -91,6 +91,9 @@ function parentOf(path: string, section = '/deseos'): string | undefined {
   }
   if (path === '/reservas') {
     return '/regalar';
+  }
+  if (path === '/perfil/gustos') {
+    return '/perfil';
   }
   if (section === '/deseos' && /^\/listas\/[^/]+$/.test(path)) {
     return MY_LISTS_PATH;

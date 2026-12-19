@@ -14,10 +14,14 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
+  checkmarkCircle,
   checkmarkCircleOutline,
+  chevronDown,
+  chevronForward,
   createOutline,
   giftOutline,
   globeOutline,
+  heartOutline,
   lockClosedOutline,
   peopleOutline,
   personAddOutline,
@@ -29,6 +33,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../core/http/api-error';
 import { Avatar } from '../../shared/avatar';
 import { BirthdayChip } from '../../shared/birthday-chip';
+import { TastesCard } from '../../shared/tastes-card';
 import { Notify } from '../../shared/notify';
 import { WishlistCard } from '../../shared/wishlist-card';
 
@@ -39,6 +44,7 @@ import { WishlistCard } from '../../shared/wishlist-card';
     RouterLink,
     Avatar,
     BirthdayChip,
+    TastesCard,
     WishlistCard,
     IonButton,
     IonContent,
@@ -63,15 +69,23 @@ export class ProfilePage implements ViewWillEnter {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly isMe = computed(() => this.auth.user()?.username === this.username());
+  /** «Perfil privado» o «público»: explica si seguirlo es pedirlo. Si ya lo sigues, sobra. */
+  protected readonly showPrivacy = computed(
+    () => this.isMe() || this.profile()?.follow_status !== 'aceptado',
+  );
 
   protected readonly skeletonRows = ['45%', '60%'];
 
   constructor() {
     addIcons({
+      checkmarkCircle,
       checkmarkCircleOutline,
+      chevronDown,
+      chevronForward,
       createOutline,
       giftOutline,
       globeOutline,
+      heartOutline,
       lockClosedOutline,
       peopleOutline,
       personAddOutline,
@@ -101,6 +115,14 @@ export class ProfilePage implements ViewWillEnter {
   }
 
   protected async cancelRequest(): Promise<void> {
+    const confirmed = await this.notify.confirm(
+      `¿Retirar la solicitud a ${this.profile()?.handle}?`,
+      'Puedes volver a pedirlo cuando quieras.',
+      'Retirar',
+    );
+    if (!confirmed) {
+      return;
+    }
     await this.run(async () => {
       await this.api.unfollow(this.username());
       await this.load();

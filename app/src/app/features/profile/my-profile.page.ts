@@ -9,7 +9,7 @@ import {
   ViewWillEnter,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { cameraOutline, chevronForward, logOutOutline } from 'ionicons/icons';
+import { cameraOutline, chevronForward, heartOutline, logOutOutline } from 'ionicons/icons';
 import { MeService } from '../../core/api/me.service';
 import { User } from '../../core/api/models';
 import { AuthService } from '../../core/auth/auth.service';
@@ -17,6 +17,7 @@ import { errorMessage } from '../../core/http/api-error';
 import { Avatar } from '../../shared/avatar';
 import { Notify } from '../../shared/notify';
 import { injectSignOut } from '../../shared/sign-out';
+import { TASTES_PARTS, tastesFilled } from '../../shared/tastes';
 
 const MONTHS = [
   'enero',
@@ -74,6 +75,10 @@ export class MyProfilePage implements ViewWillEnter {
     () => !this.birthdayDay() !== !this.birthdayMonth(),
   );
 
+  /** Cuántas partes de tus gustos llenaste (null mientras se lee, o si no se pudo). */
+  protected readonly tastesFilled = signal<number | null>(null);
+  protected readonly tastesParts = TASTES_PARTS;
+
   protected readonly saving = signal(false);
   protected readonly avatarBusy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -86,11 +91,20 @@ export class MyProfilePage implements ViewWillEnter {
   );
 
   constructor() {
-    addIcons({ cameraOutline, chevronForward, logOutOutline });
+    addIcons({ cameraOutline, chevronForward, heartOutline, logOutOutline });
   }
 
   ionViewWillEnter(): void {
     void this.auth.refresh();
+    void this.loadTastes();
+  }
+
+  private async loadTastes(): Promise<void> {
+    try {
+      this.tastesFilled.set(tastesFilled(await this.api.tastes()));
+    } catch {
+      this.tastesFilled.set(null);
+    }
   }
 
   protected async save(event: Event): Promise<void> {

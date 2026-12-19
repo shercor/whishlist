@@ -42,6 +42,7 @@ class User extends Authenticatable
             'is_private' => 'boolean',
             'birthday_month' => 'integer',
             'birthday_day' => 'integer',
+            'tastes' => 'array',
             'birthday_reminded_for' => 'date',
             'birthday_celebrated_for' => 'date',
         ];
@@ -112,6 +113,14 @@ class User extends Authenticatable
                 }
             }
         });
+    }
+
+    /**
+     * Sus categorías favoritas del catálogo, parte de sus gustos.
+     */
+    public function favoriteCategories(): BelongsToMany
+    {
+        return $this->belongsToMany(Category::class);
     }
 
     /**

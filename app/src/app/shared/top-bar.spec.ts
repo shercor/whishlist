@@ -41,12 +41,17 @@ describe('TopBar', () => {
     return navigate.mock.calls[0]?.[0];
   }
 
-  it.each(['/deseos', '/regalar', '/avisos?ver=solicitudes', '/perfil', '/s/abc', '/g/abc', '/no/existe'])(
-    'en %s no hay flecha',
-    async (url) => {
-      expect(await backFrom(url)).toBeNull();
-    },
-  );
+  it.each([
+    '/deseos',
+    '/regalar',
+    '/avisos?ver=solicitudes',
+    '/perfil',
+    '/s/abc',
+    '/g/abc',
+    '/no/existe',
+  ])('en %s no hay flecha', async (url) => {
+    expect(await backFrom(url)).toBeNull();
+  });
 
   it.each(['/listas/5/editar', '/listas/5/acceso', '/listas/5/regalos/nuevo'])(
     'de %s vuelve a la lista',
@@ -67,6 +72,9 @@ describe('TopBar', () => {
     // Lo que vas a regalar, entero, es una pantalla de más adentro de Regalar.
     [['/reservas'], '/regalar'],
     [['/regalar', '/reservas'], '/regalar'],
+    // Mis gustos es de más adentro de Mi perfil, se llegue de donde se llegue.
+    [['/perfil/gustos'], '/perfil'],
+    [['/u/ana', '/perfil/gustos'], '/perfil'],
     [['/avisos', '/grupos/4'], '/avisos'],
   ])('pasando por %s vuelve a %s', async (urls, expected) => {
     expect(await backFrom(...urls)).toBe(expected);

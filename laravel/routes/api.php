@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\V1\RegistrationController;
 use App\Http\Controllers\Api\V1\ReservationController;
 use App\Http\Controllers\Api\V1\SecretSantaController;
 use App\Http\Controllers\Api\V1\SecretSantaParticipationController;
+use App\Http\Controllers\Api\V1\TasteController;
 use App\Http\Controllers\Api\V1\TokenController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\V1\WishlistController;
@@ -70,6 +71,10 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
         // el multipart fuera de POST; el porqué, en AvatarController.
         Route::put('me/avatar', [AvatarController::class, 'store'])->name('me.avatar.store');
         Route::delete('me/avatar', [AvatarController::class, 'destroy'])->name('me.avatar.destroy');
+
+        // Mis gustos, para que acierten con mi regalo.
+        Route::get('me/tastes', [TasteController::class, 'show'])->name('me.tastes.show');
+        Route::put('me/tastes', [TasteController::class, 'update'])->name('me.tastes.update');
 
         // Los próximos cumpleaños de mi gente.
         Route::get('birthdays', [BirthdayController::class, 'index'])->name('birthdays.index');

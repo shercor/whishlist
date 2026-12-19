@@ -214,6 +214,28 @@ export interface Category {
   slug: string;
 }
 
+export type TopSize = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL';
+export type GiftPreference = 'cosas' | 'experiencias' | 'ambas';
+
+/** Los gustos de alguien, para acertar con su regalo. Todo opcional. */
+export interface Tastes {
+  sizes: { top: TopSize | null; bottom: string | null; shoes: string | null; ring: string | null };
+  /** Slugs de la lista fija (`TASTE_COLORS`). */
+  colors: string[];
+  prefers: GiftPreference | null;
+  /** Lo que le encanta. */
+  loves: string | null;
+  /** Lo que mejor no le regalen. */
+  avoid: string | null;
+  /** Alergias o dieta. */
+  diet: string | null;
+  stores: string | null;
+  categories: Category[];
+}
+
+/** Lo que se manda al guardar los gustos: enteros, con las categorías por id. */
+export type TastesChanges = Omit<Tastes, 'categories'> & { category_ids: number[] };
+
 /** Un cumpleaños próximo de alguien que sigo o de mis grupos. */
 export interface UpcomingBirthday {
   user: User;
@@ -277,6 +299,8 @@ export interface UserProfile extends User {
   profile_open: boolean;
   /** Su cumpleaños («mm-dd», sin año): null si no lo dio o si su perfil está cerrado para mí. */
   birthday: string | null;
+  /** Sus gustos: null si no llenó nada o si su perfil está cerrado para mí. */
+  tastes: Tastes | null;
   wishlists: Wishlist[];
 }
 

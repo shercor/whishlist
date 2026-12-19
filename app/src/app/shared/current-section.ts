@@ -60,10 +60,11 @@ function pathOf(url: string): string {
 
 /**
  * La sección de una pantalla de más adentro que es de una sola, se llegue de donde se llegue: lo
- * que vas a regalar, entero, es de Regalar (su flecha vuelve ahí), aunque se abra desde un aviso.
+ * que vas a regalar, entero, es de Regalar (su flecha vuelve ahí), aunque se abra desde un aviso; Mis
+ * gustos, de tu perfil.
  */
 function ownerOf(path: string): Section | undefined {
-  const owners: Record<string, string> = { '/reservas': '/regalar' };
+  const owners: Record<string, string> = { '/reservas': '/regalar', '/perfil/gustos': '/perfil' };
   return owners[path] ? sectionFor(owners[path]) : undefined;
 }
 

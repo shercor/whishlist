@@ -8,6 +8,7 @@ use App\Http\Resources\UserResource;
 use App\Http\Resources\WishlistResource;
 use App\Models\User;
 use App\Models\Wishlist;
+use App\Support\Tastes;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -65,6 +66,8 @@ class UserController extends Controller
                 // «mm-dd», sin año. Lo ve quien ve su perfil entero, igual que sus
                 // listas: a un perfil cerrado no se le ve ni eso.
                 'birthday' => $abierto ? $user->birthday() : null,
+                // Sus gustos, con la misma regla; null también si no llenó nada.
+                'tastes' => $abierto ? Tastes::forProfile($user) : null,
                 'wishlists' => WishlistResource::collection(
                     tap($user->visibleWishlistsFor($yo), Wishlist::loadCovers(...))
                 )->resolve($request),

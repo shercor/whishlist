@@ -357,14 +357,44 @@ Son tres recursos que se repiten y amarran la identidad:
 - **Ajustes que se prenden o se apagan:** `ion-toggle`, con su explicación en
   una línea a la izquierda (Mi perfil, Privacidad; Escribirlo yo, Compartir
   con el catálogo). La explicación cambia según esté prendido o apagado.
-- **Perfiles** (Mi perfil y `/u/...`): abren con una tarjeta centrada
-  (`.card.profile-hero`, con el resplandor ámbar arriba al centro), la foto
-  grande (`size-24`), el nombre en `font-display` y el usuario debajo. En el
-  de otra persona, la acción (Seguir, Pedir seguirlo) va dentro, a todo el
-  ancho hasta `max-w-xs`; si sus listas están cerradas, un estado vacío con el
-  candado. Bajo el usuario, el chip del cumpleaños si lo dio y su perfil está
-  abierto para ti (la API no lo manda si no). En Mi perfil se elige con dos
+- **Mi perfil** abre con una tarjeta centrada (`.card.profile-hero`, con el
+  resplandor ámbar arriba al centro), la foto grande (`size-24`), el nombre en
+  `font-display` y el usuario debajo. El cumpleaños se elige ahí con dos
   selects `.control`, día y mes, sin año, opcional y con "Quitar".
+- **El perfil de alguien** (`/u/...`) es **una sola tarjeta** con quién es y
+  sus gustos (`.card.giver-hero`, con el resplandor detrás de la foto, y
+  `@container`). Sebastián pidió no separarlo en varias tarjetas y aprovechar
+  el ancho:
+  - En el teléfono, la foto (`.profile-photo`, `size-20`) a la izquierda del
+    nombre, el usuario, el chip del cumpleaños y el botón; los gustos debajo,
+    tras una línea (`.profile-side`).
+  - Con la tarjeta desde 42rem (`.profile-split`), dos columnas: la foto
+    grande con el nombre y el botón al centro de la suya (15rem), y los gustos
+    a la derecha, tras una línea vertical. Sin gustos no hay columna derecha.
+  - "Perfil privado" o "público" solo mientras no lo sigues: explica por qué
+    hay que pedirlo, y después ensucia.
+  - El botón: "Seguir" o "Pedir seguirlo" sólido; ya pedido, "Solicitud
+    enviada" con contorno, y siguiéndolo, "Siguiendo" con el visto esmeralda.
+    Los dos últimos llevan `chevron-down` y al tocarlos preguntan si retirar la
+    solicitud o dejar de seguir (no un enlace subrayado al lado). En tu
+    perfil, "Editar mi perfil".
+  - **Los gustos** (`shared/tastes-card.ts`): lo que le encanta y lo que
+    mejor no primero, después categorías (chips), colores (`.color-dot` con su
+    nombre), qué prefiere, tallas, alergias y tiendas; solo lo que llenó, en
+    una `<dl>` de dos columnas si cabe (su propio `@container`), con
+    `.taste-term` chico y gris arriba de cada valor. En tu perfil, con
+    "Editar"; si no llenaste nada, "Cuéntales tus gustos" en su lugar.
+  - El cumpleaños, como los gustos, solo si su perfil está abierto para ti
+    (la API no los manda si no). Si sus listas están cerradas, un estado vacío
+    con el candado debajo.
+- **Mis gustos** (`/perfil/gustos`, de más adentro de Mi perfil, que la abre
+  con una fila que dice cuánto llenaste): tres tarjetas, de lo más fácil a lo
+  más personal. "Lo que te gusta" se toca (categorías como `label.control`,
+  colores como `button.control` con `aria-pressed` y hasta 5, y cosas o
+  experiencias con radios); "Para acertar" se escribe (te encanta, mejor no,
+  alergias, tiendas); "Tallas" al final (polera con botones que se sueltan al
+  tocarlos de nuevo, y pantalón, zapatos y anillo en tres campos en fila). Un
+  solo Guardar. La dirección de envío no va: se decidió dejarla para después.
   Si la foto es la tuya, lleva el aro encendido (`.user-menu-avatar`)
   y, en Mi perfil, el botón de cámara pegado a ella (`label.avatar-edit` con
   el `input type="file"` adentro).
