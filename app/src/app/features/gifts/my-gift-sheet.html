@@ -25,9 +25,13 @@
               <img [src]="product.image" alt="" />
             </div>
           } @else if (product.is_mine) {
-            <!-- Ficha mía sin foto: el hueco entero sube una, para que se note que se puede poner. -->
+            <!--
+              Sin foto, el regalo sobre crema en los dos modos, como en la tarjeta (.photo-frame). Si
+              la ficha es mía, el hueco entero sube una, para que se note que se puede poner. El texto
+              va en ámbar oscuro también en modo oscuro: el fondo sigue siendo claro.
+            -->
             <label
-              class="gift-hero-photo is-empty pressable flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-neutral-300 bg-amber-50/60 text-sm font-semibold text-[var(--accent-text)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent-text)] dark:border-white/15 dark:bg-amber-500/10"
+              class="photo-frame gift-hero-photo is-empty pressable flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-amber-300 text-sm font-semibold text-amber-700 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent-text)]"
             >
               <input
                 type="file"
@@ -36,7 +40,7 @@
                 [disabled]="photoBusy()"
                 (change)="pickPhoto($event)"
               />
-              <span class="gift-mark size-16" aria-hidden="true"></span>
+              <span class="gift-mark size-16 @2xl:size-24" aria-hidden="true"></span>
               <span class="inline-flex items-center gap-1.5">
                 <ion-icon name="image-outline" aria-hidden="true" />
                 Subir una foto
@@ -45,9 +49,9 @@
           } @else {
             <div
               aria-hidden="true"
-              class="gift-hero-photo is-empty flex items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-500/10"
+              class="photo-frame gift-hero-photo is-empty flex items-center justify-center rounded-2xl"
             >
-              <span class="gift-mark size-16"></span>
+              <span class="gift-mark size-16 @2xl:size-24"></span>
             </div>
           }
 

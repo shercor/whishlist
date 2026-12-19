@@ -2,14 +2,17 @@
 Las piezas de la marca que salen de otras: el nombre «tinamo» para cada fondo, el regalo sin destellos
 y los íconos del navegador. Las fuentes están en .claude/skills/diseno-wishlist/marca/:
 
-- tinamo-original.png: el nombre, con las letras blancas y el punto y el trazo en ámbar, sobre
-  transparente. Sale tal cual para el modo oscuro (recortado y achicado) y con las letras casi negras
-  para el claro. El ámbar no cambia.
-- logo-wishlist-sobre-*.png: el logo anterior, del que sale el regalo (el ícono). De ahí, la pieza
-  más grande de la izquierda, sin los destellos, que son piezas sueltas: para los regalos y las
-  listas sin foto (.gift-mark), el favicon y el ícono de la pantalla de inicio del iPhone.
 - kit-de-marca.png: la guía de la marca. No se lee de aquí, pero de ahí salen el crema y la
   proporción del ícono de la app y del favicon («símbolo principal»: el regalo sobre crema).
+- logotipo-sobre-oscuro.png y logotipo-sobre-claro.png: el nombre oficial del kit (la «n» unida a
+  la «a» con un trazo ámbar), con las letras claras o casi negras, en 1024 px y sobre transparente.
+  Salen recortados y achicados.
+- simbolo-regalo.png: el símbolo principal del kit, el regalo con su cinta oscura, en 1024 px. Sin
+  su estrella, es el ícono de la app (el del iPhone) y el de la pestaña del navegador.
+- simbolo-t.png: la «t» con cinta, la alternativa del kit. No se usa.
+- logo-wishlist-sobre-*.png: el logo anterior. De ahí sale el regalo de lo que no tiene foto
+  (.gift-mark) y el de la barra superior, en sus dos cintas, oscura y blanca, que el símbolo nuevo no
+  trae: la pieza más grande de la izquierda, sin los destellos, que son piezas sueltas.
 
     python3 .claude/skills/diseno-wishlist/scripts/marca.py
 
@@ -19,7 +22,7 @@ Volver a correrlo si cambia alguna fuente.
 from collections import deque
 from pathlib import Path
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 RAIZ = Path(__file__).resolve().parents[4]
 FUENTES = Path(__file__).resolve().parents[1] / 'marca'
@@ -28,8 +31,6 @@ PUBLICO = RAIZ / 'app' / 'public'
 ESTILOS = RAIZ / 'app' / 'src'
 
 VISIBLE = 10  # Alfa desde el que un píxel cuenta como parte del dibujo.
-# El negro del texto del logo anterior sobre fondo claro: neutral-900, apenas más claro que negro.
-TINTA = (23, 23, 23)
 # El «crema cálido» del kit de marca (#FBF9F4): el fondo del ícono de la app y del favicon.
 CREMA = (251, 249, 244)
 # Aire alrededor del regalo en el ícono, como en el kit: el regalo ocupa cerca de tres cuartos.
@@ -41,18 +42,6 @@ ALTO_NOMBRE = 240
 def recortado(imagen: Image.Image) -> Image.Image:
     alfa = imagen.getchannel('A').point(lambda a: 255 if a >= VISIBLE else 0)
     return imagen.crop(alfa.getbbox())
-
-
-def con_tinta(imagen: Image.Image) -> Image.Image:
-    """Las letras (blancas o grises, sin color) pasan a TINTA; el ámbar queda igual."""
-    salida = imagen.copy()
-    px = salida.load()
-    for x in range(salida.width):
-        for y in range(salida.height):
-            r, g, b, a = px[x, y]
-            if a and max(r, g, b) - min(r, g, b) < 40:
-                px[x, y] = (*TINTA, a)
-    return salida
 
 
 def regalo(logo: Image.Image) -> Image.Image:
@@ -94,6 +83,46 @@ def regalo(logo: Image.Image) -> Image.Image:
     return salida.crop(salida.getbbox())
 
 
+def sin_piezas_sueltas(imagen: Image.Image) -> Image.Image:
+    """
+    Solo la pieza más grande (el regalo, con su cinta y su moño), sin la estrella ni nada suelto. Las
+    piezas se separan por lo bien opaco; el borde suave de la grande (su antialias y su brillo) se
+    conserva ensanchándola unos píxeles.
+    """
+    chica = imagen.resize((imagen.width // 4, imagen.height // 4), Image.LANCZOS)
+    px = chica.load()
+    vistos: set[tuple[int, int]] = set()
+    mayor: list[tuple[int, int]] = []
+    for x0 in range(chica.width):
+        for y0 in range(chica.height):
+            if (x0, y0) in vistos or px[x0, y0][3] < 128:
+                continue
+            pieza, cola = [], deque([(x0, y0)])
+            vistos.add((x0, y0))
+            while cola:
+                x, y = cola.popleft()
+                pieza.append((x, y))
+                for n in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                    if (
+                        0 <= n[0] < chica.width
+                        and 0 <= n[1] < chica.height
+                        and n not in vistos
+                        and px[n][3] >= 128
+                    ):
+                        vistos.add(n)
+                        cola.append(n)
+            if len(pieza) > len(mayor):
+                mayor = pieza
+
+    mascara = Image.new('L', chica.size, 0)
+    for punto in mayor:
+        mascara.putpixel(punto, 255)
+    mascara = mascara.filter(ImageFilter.MaxFilter(5)).resize(imagen.size, Image.NEAREST)
+    salida = Image.new('RGBA', imagen.size, (0, 0, 0, 0))
+    salida.paste(imagen, (0, 0), mascara)
+    return recortado(salida)
+
+
 def en_cuadrado(imagen: Image.Image, lado: int, margen: float, fondo=(0, 0, 0, 0)) -> Image.Image:
     """Centrada en un cuadrado de `lado`, dejando `margen` (fracción del lado) a cada borde."""
     util = round(lado * (1 - 2 * margen))
@@ -111,21 +140,27 @@ def guardar(imagen: Image.Image, ruta: Path) -> None:
     print(ruta.relative_to(RAIZ), imagen.size)
 
 
-# El nombre.
-nombre = recortado(Image.open(FUENTES / 'tinamo-original.png').convert('RGBA'))
-nombre = nombre.resize(
-    (round(nombre.width * ALTO_NOMBRE / nombre.height), ALTO_NOMBRE), Image.LANCZOS
-)
-guardar(nombre, PUBLICO / 'tinamo-sobre-oscuro.png')
-guardar(con_tinta(nombre), PUBLICO / 'tinamo-sobre-claro.png')
+# El nombre, para cada fondo.
+for fondo in ('oscuro', 'claro'):
+    nombre = recortado(Image.open(FUENTES / f'logotipo-sobre-{fondo}.png').convert('RGBA'))
+    nombre = nombre.resize(
+        (round(nombre.width * ALTO_NOMBRE / nombre.height), ALTO_NOMBRE), Image.LANCZOS
+    )
+    guardar(nombre, PUBLICO / f'tinamo-sobre-{fondo}.png')
 
-# El regalo sin destellos, en sus dos cintas.
+# El símbolo principal, sin su estrella: a 16 px sería un punto suelto.
+simbolo = sin_piezas_sueltas(Image.open(FUENTES / 'simbolo-regalo.png').convert('RGBA'))
+
+# El regalo sin destellos de lo que no tiene foto, en sus dos cintas.
 regalos = {
     fondo: regalo(Image.open(FUENTES / f'logo-wishlist-sobre-{fondo}.png').convert('RGBA'))
     for fondo in ('claro', 'oscuro')
 }
 for fondo, imagen in regalos.items():
     guardar(imagen, ESTILOS / f'regalo-sobre-{fondo}.png')
+    # El mismo, en la barra superior (top-bar.ts, un <img>, por eso va en public). Antes llevaba los
+    # destellos del logo; sin ellos se lee como el ícono de la app.
+    guardar(imagen, PUBLICO / f'icono-sobre-{fondo}.png')
 
 # La pestaña del navegador: como en el kit, el regalo sobre un cuadrado crema redondeado. Sin el
 # cuadrado, la cinta oscura se perdía en las pestañas oscuras. Sin destellos: a 16 px serían puntos
@@ -135,11 +170,11 @@ favicon = Image.new('RGBA', (LADO_FAVICON, LADO_FAVICON), (0, 0, 0, 0))
 ImageDraw.Draw(favicon).rounded_rectangle(
     (0, 0, LADO_FAVICON - 1, LADO_FAVICON - 1), radius=round(LADO_FAVICON * 0.22), fill=(*CREMA, 255)
 )
-favicon.alpha_composite(en_cuadrado(regalos['claro'], LADO_FAVICON, 0.1))
+favicon.alpha_composite(en_cuadrado(simbolo, LADO_FAVICON, 0.1))
 favicon.save(PUBLICO / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)])
 print('app/public/favicon.ico', [16, 32, 48])
 
 # La pantalla de inicio del iPhone: el cuadrado entero, porque iOS le redondea las esquinas solo.
 guardar(
-    en_cuadrado(regalos['claro'], 180, MARGEN_ICONO, (*CREMA, 255)), PUBLICO / 'apple-touch-icon.png'
+    en_cuadrado(simbolo, 180, MARGEN_ICONO, (*CREMA, 255)), PUBLICO / 'apple-touch-icon.png'
 )

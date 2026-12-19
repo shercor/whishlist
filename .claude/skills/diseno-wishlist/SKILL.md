@@ -73,9 +73,9 @@ El usuario confía en ella para **la estructura y las ideas**, no para el
 | `app/src/animations.css` | Curvas, keyframes y clases de animación |
 | `app/src/patron-regalos.svg` | El fondo del modo oscuro: muchas cosas distintas que se regalan. Lo genera `scripts/patron-fondo.py` (no editarlo a mano) |
 | `app/public/tinamo-sobre-*.png` | El nombre de la marca, «tinamo», en sus dos versiones (letras blancas o casi negras) |
-| `app/public/icono-sobre-*.png` | El ícono: el regalo con sus destellos (cinta blanca u oscura), para la barra superior |
-| `app/public/favicon.ico`, `apple-touch-icon.png` | El regalo sin destellos, para la pestaña del navegador y la pantalla de inicio del iPhone |
-| `.claude/skills/diseno-wishlist/marca/` | Las fuentes de la marca: el nombre original, el logo anterior (de donde sale el regalo) y `kit-de-marca.png`, la guía oficial. `scripts/marca.py` saca de ahí los archivos de arriba |
+| `app/public/icono-sobre-*.png` | El ícono: el regalo sin destellos (cinta blanca u oscura), para la barra superior |
+| `app/public/favicon.ico`, `apple-touch-icon.png` | El regalo sobre crema, para la pestaña del navegador y la pantalla de inicio del iPhone. Si cambian, se sube el `?v=` con que los pide `index.html`: el navegador guarda el favicon y no lo vuelve a pedir |
+| `.claude/skills/diseno-wishlist/marca/` | Las fuentes de la marca, en 1024 px y sobre transparente: `kit-de-marca.png` (la guía oficial), `logotipo-sobre-oscuro.png` y `logotipo-sobre-claro.png` (el nombre), `simbolo-regalo.png` (el ícono de la app) y `simbolo-t.png` (la alternativa, sin usar). Además, el logo anterior, de donde sale el regalo de lo que no tiene foto. `scripts/marca.py` saca de ahí los archivos de arriba |
 | `app/src/app/shared/` | Piezas compartidas: `avatar.ts`, `settings-menu.ts` (la tuerca de configuración), `tab-bar.ts`, `top-bar.ts`, `sign-out.ts` |
 | `app/src/app/core/theme/theme.service.ts` | Modo claro u oscuro, por clase (`.ion-palette-dark` en `<html>`) y elegible |
 
@@ -515,7 +515,9 @@ Son tres recursos que se repiten y amarran la identidad:
     angosta y el lado derecho se veía vacío.
   - Cambiar y quitar la foto van sobre ella, abajo a la derecha, en
     `.photo-button`: vidrio oscuro con texto blanco, que se lee sobre una foto
-    clara u oscura. Sin foto, todo el recuadro (punteado) sube una.
+    clara u oscura. Sin foto, el regalo va sobre crema también en modo oscuro
+    (`.photo-frame`), como en la tarjeta, y si la ficha es tuya todo el
+    recuadro (punteado) sube una.
   - Guardar queda pegado abajo (`.sheet-footer`), a todo el ancho en el
     teléfono.
 - **Las secciones son cuatro y tu perfil**, definidas en `shared/navigation.ts`
@@ -605,41 +607,40 @@ Son tres recursos que se repiten y amarran la identidad:
 
 - **La marca se llama tinamo**, en minúsculas. Son dos piezas
   distintas, que no van juntas:
-  - **El nombre** («tinamo», con el punto de la i en ámbar y un trazo ámbar debajo):
-    en el menú lateral (`.app-logo`), al entrar y al crear cuenta
-    (`.login-logo`). Dos archivos, con las letras blancas o casi negras
-    (`neutral-900`), elegidos con `theme.isDark()`:
+  - **El nombre** («tinamo», con el punto de la i en ámbar, la «n» unida a la
+    «a» con un trazo ámbar y otro trazo ámbar debajo): en el menú lateral
+    (`.app-logo`), al entrar y al crear cuenta (`.login-logo`). Dos archivos,
+    con las letras claras o casi negras, elegidos con `theme.isDark()`:
     `[src]="theme.isDark() ? 'tinamo-sobre-oscuro.png' : 'tinamo-sobre-claro.png'"`,
     con `alt="tinamo"`.
-  - **El ícono** (el regalo ámbar con su cinta): en la barra superior, con
-    destellos; sin ellos, en lo que no tiene foto (`.gift-mark`) y, sobre el
-    «crema cálido» del kit (`#FBF9F4`), como ícono de la app (la pantalla de
-    inicio del iPhone) y en la pestaña del navegador, dentro de un cuadrado
-    redondeado: sin él, la cinta oscura se perdía en las pestañas oscuras.
+  - **El ícono** (el regalo ámbar con su cinta, sin destellos ni estrella): en
+    la barra superior, en lo que no tiene foto (`.gift-mark`) y, sobre el «crema cálido» del kit (`#FBF9F4`), como ícono de la
+    app (la pantalla de inicio del iPhone) y en la pestaña del navegador,
+    dentro de un cuadrado redondeado: sin él, la cinta oscura se perdía en las
+    pestañas oscuras. El ícono de la app sale de `marca/simbolo-regalo.png`,
+    que alcanza para los 512 px de Android y los 1024 de las tiendas.
   - **La guía de la marca es `marca/kit-de-marca.png`**: el nombre en sus dos
     versiones, el regalo como símbolo principal (ícono de la app, avatar de
     redes y favicon), la «t» con cinta como alternativa que no se usa y la
     paleta. Se eligió el regalo y no la «t» porque el nombre no dice de qué es
     la app: el ícono tiene que decir «regalos», y la «t» a 32 px ya no lo dice.
-    Dos diferencias con la app sin decidir todavía: el nombre del kit une la
-    «n» con la «a» con un trazo ámbar (el de la app no), y su ámbar es
-    `#FF9F00` (el de la app, `#f59e0b`).
+    Queda una diferencia sin decidir: el ámbar del kit es `#FF9F00` y el de la
+    app, `#f59e0b`.
   - En los textos de la interfaz, «tinamo» (“Únete a «Navidad» en tinamo”).
     "wishlist" y "whishlist" quedan solo en el código (carpetas, clases, claves
     guardadas, `APP_NAME`, que nombra los contenedores de Docker): no los
     propagues a textos nuevos.
   - Todo lo que sale de una fuente lo genera
     `scripts/marca.py` (el nombre para cada fondo, el regalo sin destellos, el
-    favicon y el ícono del iPhone): si cambia una fuente en `marca/`, se vuelve
+    favicon y el ícono del iPhone, en medio segundo): si cambia una fuente en `marca/`, se vuelve
     a correr.
 - **El ícono en la barra superior, sin el nombre de la pantalla**: el
-  regalo con su cinta y los destellos (`.top-bar-icon`, `icono-sobre-*.png`,
+  regalo con su cinta, sin destellos (`.top-bar-icon`, `icono-sobre-*.png`,
   elegido con `theme.isDark()`). Reemplazó al regalo plano del
-  patrón, a pedido de Sebastián. El nombre de la pantalla va en el `h1` del
-  contenido, que toda pantalla tiene que llevar.
-  - Si cambia el ícono, este se recorta a mano de los dos
-    `marca/logo-wishlist-sobre-*.png`: es la parte de la izquierda, hasta la
-    columna vacía antes del nombre.
+  patrón, a pedido de Sebastián, y después perdió los destellos del logo
+  anterior, que tampoco le gustaban. El nombre de la pantalla va en el `h1`
+  del contenido, que toda pantalla tiene que llevar.
+  - Lo genera `scripts/marca.py`, igual que el `.gift-mark`.
 - **Fuentes, redondeadas como el logo** (definidas en `tailwind.css`, junto
   al color de marca):
   - **Nunito** para todo el texto: es la `--ion-font-family` y `font-sans`.

@@ -927,13 +927,12 @@ ion-header ion-toolbar {
   font-size: 1.25rem;
 }
 
-/* El ícono del logo (top-bar.ts): el regalo con sus destellos, del alto de un botón para que se
-   lea la cinta. Los destellos le dan aire a la izquierda, así que va algo más pegado al borde que
-   el regalito de antes. */
+/* El ícono de la app en la barra superior (top-bar.ts): el regalo, sin los destellos del logo
+   anterior, casi del alto de un botón para que se lea la cinta. */
 .top-bar-icon {
   display: block;
   width: auto;
-  height: 2.1rem;
+  height: 1.9rem;
   margin: 0 0 0 1rem;
   transition: transform 0.25s var(--ease-out);
 }
@@ -981,8 +980,9 @@ ion-header ion-toolbar {
  * .claude/skills/diseno-wishlist/scripts/marca.py.
  *
  * Como el logo, hay dos: cinta oscura sobre fondo claro y cinta blanca sobre fondo oscuro. En modo
- * oscuro casi todos sus recuadros son ámbar translúcido sobre vidrio (oscuros), salvo la foto de la
- * tarjeta de regalo, que es crema sobre blanco (.gift-card-media): ahí sigue la cinta oscura.
+ * oscuro casi todos sus recuadros son ámbar translúcido sobre vidrio (oscuros), salvo donde iría la
+ * foto de un regalo, que es crema en los dos modos: la tarjeta (.gift-card-media) y la foto grande de
+ * su hoja (.photo-frame). Ahí sigue la cinta oscura.
  */
 .gift-mark {
   display: inline-block;
@@ -993,7 +993,7 @@ ion-header ion-toolbar {
   background-image: url('./regalo-sobre-oscuro.png');
 }
 
-:where(.ion-palette-dark) .gift-card-media .gift-mark {
+:where(.ion-palette-dark) :is(.gift-card-media, .photo-frame) .gift-mark {
   background-image: url('./regalo-sobre-claro.png');
 }
 
