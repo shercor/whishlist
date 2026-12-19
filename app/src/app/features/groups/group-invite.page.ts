@@ -68,7 +68,7 @@ export class GroupInvitePage implements ViewWillEnter {
 
   protected share(): Promise<void> {
     return this.shareLink.share(
-      `Únete a «${this.group()?.name}» en mimo`,
+      `Únete a «${this.group()?.name}» en tinamo`,
       this.link(),
       'Enlace copiado.',
     );

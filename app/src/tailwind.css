@@ -1651,11 +1651,11 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
   border-top-color: rgb(255 255 255 / 0.07);
 }
 
-/* El nombre de la marca arriba del menú lateral (app.ts), con su proporción. Es más alto que ancho
-   que el logo anterior (que llevaba el regalo al lado): con 7.5rem mide lo mismo de alto. */
+/* El nombre de la marca arriba del menú lateral (app.ts), con su proporción: mide unas tres veces
+   su alto, así que con 8.5rem las letras se leen bien y le queda aire en los 15rem del menú. */
 .app-logo {
   display: block;
-  width: 7.5rem;
+  width: 8.5rem;
   max-width: 100%;
   height: auto;
 }

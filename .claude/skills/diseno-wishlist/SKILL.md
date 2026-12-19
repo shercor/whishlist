@@ -1,7 +1,7 @@
 ---
 name: diseno-wishlist
 description: >-
-  Sistema visual de la app mimo, antes wishlist (Angular + Ionic + Tailwind en app/): el ámbar de los regalos
+  Sistema visual de la app tinamo, antes wishlist (Angular + Ionic + Tailwind en app/): el ámbar de los regalos
   como color de marca y de "lo encendido", vidrio translúcido en modo oscuro sobre el fondo de
   regalos, la barrita encendida para lo elegido, línea ámbar tenue en los bordes, resplandor
   ámbar, tarjetas de regalo con foto, botones, chips, menús, hojas, avatares y logo. Usar SIEMPRE
@@ -72,7 +72,7 @@ El usuario confía en ella para **la estructura y las ideas**, no para el
 | `app/src/tailwind.css` | Color de marca y variables, y todas las clases de componente (`.card`, `.control`, `.gift-card`, `.photo-frame`, menús, barra...). Cada bloque trae un comentario con su porqué |
 | `app/src/animations.css` | Curvas, keyframes y clases de animación |
 | `app/src/patron-regalos.svg` | El fondo del modo oscuro: muchas cosas distintas que se regalan. Lo genera `scripts/patron-fondo.py` (no editarlo a mano) |
-| `app/public/mimo-sobre-*.png` | El nombre de la marca, «mimo», en sus dos versiones (letras blancas o casi negras) |
+| `app/public/tinamo-sobre-*.png` | El nombre de la marca, «tinamo», en sus dos versiones (letras blancas o casi negras) |
 | `app/public/icono-sobre-*.png` | El ícono: el regalo con sus destellos (cinta blanca u oscura), para la barra superior |
 | `app/public/favicon.ico`, `apple-touch-icon.png` | El regalo sin destellos, para la pestaña del navegador y la pantalla de inicio del iPhone |
 | `.claude/skills/diseno-wishlist/marca/` | Las fuentes de la marca: el nombre original y el logo anterior, de donde sale el regalo. `scripts/marca.py` saca de ahí los archivos de arriba |
@@ -577,18 +577,18 @@ Son tres recursos que se repiten y amarran la identidad:
 
 ## 7. Marca: logo, ícono y avatares
 
-- **La marca se llama mimo** (por ahora), en minúsculas. Son dos piezas
+- **La marca se llama tinamo**, en minúsculas. Son dos piezas
   distintas, que no van juntas:
-  - **El nombre** («mimo», con el punto de la i y un trazo debajo en ámbar):
+  - **El nombre** («tinamo», con el punto de la i en ámbar y un trazo ámbar debajo):
     en el menú lateral (`.app-logo`), al entrar y al crear cuenta
     (`.login-logo`). Dos archivos, con las letras blancas o casi negras
     (`neutral-900`), elegidos con `theme.isDark()`:
-    `[src]="theme.isDark() ? 'mimo-sobre-oscuro.png' : 'mimo-sobre-claro.png'"`,
-    con `alt="mimo"`.
+    `[src]="theme.isDark() ? 'tinamo-sobre-oscuro.png' : 'tinamo-sobre-claro.png'"`,
+    con `alt="tinamo"`.
   - **El ícono** (el regalo ámbar con su cinta): en la barra superior, con
     destellos; sin ellos, en la pestaña del navegador, la pantalla de inicio
     del iPhone y lo que no tiene foto (`.gift-mark`).
-  - En los textos de la interfaz, «mimo» (“Únete a «Navidad» en mimo”).
+  - En los textos de la interfaz, «tinamo» (“Únete a «Navidad» en tinamo”).
     "wishlist" y "whishlist" quedan solo en el código (carpetas, clases, claves
     guardadas, `APP_NAME`, que nombra los contenedores de Docker): no los
     propagues a textos nuevos.

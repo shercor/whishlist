@@ -79,8 +79,8 @@ import { TopBar } from './shared/top-bar';
               -->
               <img
                 class="app-logo"
-                [src]="theme.isDark() ? 'mimo-sobre-oscuro.png' : 'mimo-sobre-claro.png'"
-                alt="mimo"
+                [src]="theme.isDark() ? 'tinamo-sobre-oscuro.png' : 'tinamo-sobre-claro.png'"
+                alt="tinamo"
               />
             </div>
             <ion-list lines="none">

@@ -1,8 +1,8 @@
 """
-Las piezas de la marca que salen de otras: el nombre «mimo» para cada fondo, el regalo sin destellos
+Las piezas de la marca que salen de otras: el nombre «tinamo» para cada fondo, el regalo sin destellos
 y los íconos del navegador. Las fuentes están en .claude/skills/diseno-wishlist/marca/:
 
-- mimo-original.png: el nombre, con las letras blancas y el punto y el trazo en ámbar, sobre
+- tinamo-original.png: el nombre, con las letras blancas y el punto y el trazo en ámbar, sobre
   transparente. Sale tal cual para el modo oscuro (recortado y achicado) y con las letras casi negras
   para el claro. El ámbar no cambia.
 - logo-wishlist-sobre-*.png: el logo anterior, del que sale el regalo (el ícono). De ahí, la pieza
@@ -108,12 +108,12 @@ def guardar(imagen: Image.Image, ruta: Path) -> None:
 
 
 # El nombre.
-nombre = recortado(Image.open(FUENTES / 'mimo-original.png').convert('RGBA'))
+nombre = recortado(Image.open(FUENTES / 'tinamo-original.png').convert('RGBA'))
 nombre = nombre.resize(
     (round(nombre.width * ALTO_NOMBRE / nombre.height), ALTO_NOMBRE), Image.LANCZOS
 )
-guardar(nombre, PUBLICO / 'mimo-sobre-oscuro.png')
-guardar(con_tinta(nombre), PUBLICO / 'mimo-sobre-claro.png')
+guardar(nombre, PUBLICO / 'tinamo-sobre-oscuro.png')
+guardar(con_tinta(nombre), PUBLICO / 'tinamo-sobre-claro.png')
 
 # El regalo sin destellos, en sus dos cintas.
 regalos = {
