@@ -615,6 +615,16 @@ components:
           description: |
             Cuántos regalos tiene. Presente en los listados que lo cuentan y en
             `GET /wishlists/{id}`.
+        cover:
+          type: array
+          maxItems: 4
+          items: { type: string, format: uri }
+          description: |
+            La portada de su tarjeta: hasta cuatro fotos de sus regalos, para armar
+            un mosaico. Primero las de regalos que están solo en esta lista y, entre
+            iguales, las de los últimos que entraron. Vacía si ningún regalo tiene
+            foto. Presente solo en los listados (`GET /wishlists`, `GET /discover`
+            y las listas de `GET /users/{username}`).
         owner:
           $ref: '#/components/schemas/User'
           description: Presente solo cuando el endpoint carga la relación.

@@ -22,7 +22,10 @@
           @for (width of skeletonRows; track $index) {
             <div class="card flex flex-col gap-4 p-4">
               <div class="flex items-center gap-3">
-                <ion-skeleton-text animated class="skeleton-round m-0 size-11 shrink-0" />
+                <ion-skeleton-text
+                  animated
+                  class="m-0 size-16 shrink-0 [--border-radius:0.75rem]"
+                />
                 <ion-skeleton-text animated class="m-0 h-4" [style.width]="width" />
               </div>
               <ion-skeleton-text animated class="m-0 h-3 w-1/4" />

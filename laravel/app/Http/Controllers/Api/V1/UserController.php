@@ -7,6 +7,7 @@ use App\Http\Requests\SearchTerm;
 use App\Http\Resources\UserResource;
 use App\Http\Resources\WishlistResource;
 use App\Models\User;
+use App\Models\Wishlist;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -61,7 +62,7 @@ class UserController extends Controller
                 'follow_status' => $user->id === $yo->id ? null : $yo->followTo($user)?->status,
                 'profile_open' => $user->profileIsVisibleTo($yo),
                 'wishlists' => WishlistResource::collection(
-                    $user->visibleWishlistsFor($yo)
+                    tap($user->visibleWishlistsFor($yo), Wishlist::loadCovers(...))
                 )->resolve($request),
             ],
         ]);

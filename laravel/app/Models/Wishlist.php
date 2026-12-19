@@ -7,6 +7,7 @@ use App\Enums\AccessSource;
 use App\Enums\ItemPriority;
 use App\Enums\WishlistVisibility;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,17 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Wishlist extends Model
 {
     use HasFactory, SoftDeletes;
+
+    /** Cuántas fotos lleva, como mucho, la portada de una lista. */
+    public const COVER_SIZE = 4;
+
+    /**
+     * La portada en su tarjeta: hasta cuatro fotos de sus regalos, o null si no
+     * se pidió (no es una columna). La llena `loadCovers`.
+     *
+     * @var list<string>|null
+     */
+    public ?array $coverImages = null;
 
     protected $fillable = [
         'user_id',
@@ -96,6 +108,64 @@ class Wishlist extends Model
             'gift_id' => $gift->id,
             'position' => ($this->gifts()->max('position') ?? 0) + 1,
         ]);
+    }
+
+    /**
+     * Arma la portada de estas listas (`coverImages`): un mosaico con las fotos
+     * de sus regalos, para reconocerlas sin abrirlas. Nadie la elige.
+     *
+     * Primero los regalos que están solo en esa lista, porque son los que la
+     * distinguen de las demás del mismo dueño; uno que está en todas o en varias
+     * se repetiría en cada portada. Después, los últimos que entraron a la
+     * lista (el `position` más alto). Los sin foto no cuentan.
+     *
+     * Una sola consulta para todas: se pide con cada página de listas.
+     *
+     * @param  Collection<int, Wishlist>  $wishlists
+     */
+    public static function loadCovers(Collection $wishlists): void
+    {
+        if ($wishlists->isEmpty()) {
+            return;
+        }
+
+        // `wishlists_count` cuenta solo las listas vivas del regalo: la relación
+        // ya deja fuera las borradas.
+        $regalos = Gift::query()
+            ->join('gift_wishlist', 'gift_wishlist.gift_id', '=', 'gifts.id')
+            ->whereIn('gift_wishlist.wishlist_id', $wishlists->modelKeys())
+            ->whereHas('product', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->whereNotNull('image_path')
+                ->orWhereNotNull('image_url')))
+            ->select([
+                'gifts.id',
+                'gifts.product_id',
+                'gifts.in_all_wishlists',
+                'gift_wishlist.wishlist_id as cover_wishlist_id',
+                'gift_wishlist.position as cover_position',
+            ])
+            ->withCount('wishlists')
+            ->with('product:id,image_path,image_url')
+            ->get()
+            ->groupBy('cover_wishlist_id');
+
+        foreach ($wishlists as $wishlist) {
+            $wishlist->coverImages = $regalos->get($wishlist->id, collect())
+                ->sortBy([
+                    fn (Gift $a, Gift $b) => self::onlyHere($b) <=> self::onlyHere($a),
+                    fn (Gift $a, Gift $b) => $b->cover_position <=> $a->cover_position,
+                ])
+                ->take(self::COVER_SIZE)
+                ->map(fn (Gift $gift) => $gift->product->imageSrc())
+                ->values()
+                ->all();
+        }
+    }
+
+    /** Si el regalo está solo en una lista, sin la marca de ir en todas. */
+    private static function onlyHere(Gift $gift): bool
+    {
+        return ! $gift->in_all_wishlists && $gift->wishlists_count === 1;
     }
 
     public function accesses(): HasMany

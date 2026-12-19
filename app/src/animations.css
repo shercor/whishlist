@@ -76,6 +76,104 @@
 }
 
 /*
+ * Vidrio dentro de algo que aparece o se va. Si un ancestro tiene opacidad menor que 1, el navegador
+ * desenfoca solo lo que hay dentro de ese ancestro y no el fondo: los regalos del fondo se veían
+ * nítidos a través de las tarjetas mientras entraban (se notaba al cambiar rápido de pantalla) y se
+ * borroneaban de golpe al terminar. La opacidad de la tarjeta misma sí funciona. Por eso, en modo
+ * oscuro, lo que entra o sale con vidrio adentro solo se mueve, y son sus tarjetas las que aparecen
+ * o se apagan, con el mismo tiempo y el mismo escalonado (--i se hereda).
+ *
+ * Lo de las tarjetas va entero en :where, sin peso: cualquier animación propia de la tarjeta
+ * (.reserve-celebrate, o su propio enter-up, que ya la apaga a ella misma) le gana. Y con «backwards» y no «both»: terminada, no
+ * retiene la opacidad, para no pisar un opacity-60 que llegue después con su transición.
+ */
+@keyframes rise-up {
+  from {
+    transform: translateY(0.75rem);
+  }
+}
+
+@keyframes rise-down {
+  from {
+    transform: translateY(-0.5rem);
+  }
+}
+
+@keyframes grow-in {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+@keyframes slide-out {
+  to {
+    transform: translateX(-0.75rem);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes disappear {
+  to {
+    opacity: 0;
+  }
+}
+
+:where(.ion-palette-dark) .enter-up:has(:is(.card, .notice-info)) {
+  animation-name: rise-up;
+}
+
+:where(.ion-palette-dark) .enter-down:has(:is(.card, .notice-info)) {
+  animation-name: rise-down;
+}
+
+:where(.ion-palette-dark) .enter-pop:has(:is(.card, .notice-info)) {
+  animation-name: grow-in;
+}
+
+:where(.ion-palette-dark) .leave-fade:has(:is(.card, .notice-info)) {
+  animation-name: slide-out;
+}
+
+:where(
+  .ion-palette-dark
+    .enter-up
+    :is(.card, .notice-info):not(.enter-up, .enter-down, .enter-pop, .leave-fade)
+) {
+  animation: appear 0.45s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+:where(
+  .ion-palette-dark
+    .enter-down
+    :is(.card, .notice-info):not(.enter-up, .enter-down, .enter-pop, .leave-fade)
+) {
+  animation: appear 0.35s var(--ease-out) backwards;
+}
+
+:where(
+  .ion-palette-dark
+    .enter-pop
+    :is(.card, .notice-info):not(.enter-up, .enter-down, .enter-pop, .leave-fade)
+) {
+  animation: appear 0.5s var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+:where(
+  .ion-palette-dark
+    .leave-fade
+    :is(.card, .notice-info):not(.enter-up, .enter-down, .enter-pop, .leave-fade)
+) {
+  animation: disappear 0.25s var(--ease-out) both;
+}
+
+/*
  * Barra de progreso: crece desde la izquierda al aparecer y luego sigue suave cada cambio de valor
  * (transform: scaleX(...) en línea). "backwards" para que, terminada, no tape la transición.
  */

@@ -185,6 +185,11 @@ export interface Wishlist {
   event_date: string | null;
   /** En los listados y en el detalle. Los regalos mismos se piden por página (WishlistsService.gifts). */
   gifts_count?: number;
+  /**
+   * Solo en los listados: hasta cuatro fotos de sus regalos para su portada, primero las de regalos
+   * que están solo en esta lista y después las de los últimos que entraron.
+   */
+  cover?: string[];
   owner?: User;
   is_mine: boolean;
   /** Solo para el dueño de una lista privada. */

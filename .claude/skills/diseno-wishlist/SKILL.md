@@ -256,10 +256,19 @@ Son tres recursos que se repiten y amarran la identidad:
   para las personas (`app-avatar`).
 - **Listas en tarjetas** (`shared/wishlist-card.ts` dentro de
   `.wishlist-grid`, con `role="list"`): Mis deseos, Descubrir y el perfil de
-  alguien muestran una lista igual. Arriba el regalo (o, con `withOwner`, la
-  foto y el usuario de la dueña) y el nombre; debajo la descripción en 2
-  líneas; al pie, cuántos regalos tiene y sus chips. Una columna en el
-  teléfono y tantas de 16rem como quepan; una sola lista no se estira.
+  alguien muestran una lista igual. Arriba su portada (`size-16`) y el nombre;
+  debajo la descripción en 2 líneas; al pie, cuántos regalos tiene y sus
+  chips. Una columna en el teléfono y tantas de 16rem como quepan; una sola
+  lista no se estira.
+  - **La portada es automática, nadie la elige:** un mosaico con hasta cuatro
+    fotos de sus regalos (`cover`, que arma `Wishlist::loadCovers` en la API).
+    Primero los regalos que están solo en esa lista (los que la distinguen de
+    las otras) y después los últimos que entraron. Con una foto, la foto sola;
+    con dos, mitad y mitad; con tres, una grande a la izquierda y dos chicas;
+    cada una completa (`.photo-frame`). Sebastián lo eligió así, en vez de una
+    foto que se sube.
+  - Sin fotos, el regalo de la marca o, con `withOwner`, la foto de la dueña.
+    Con portada y `withOwner`, la foto de la dueña va chica junto a su usuario.
 - **Regalar** (`/regalar`, antes Descubrir y Lo que vas a regalar) abre con lo que ya
   prometiste y sigue con a quién regalarle, como **secciones de una misma
   pantalla, no pestañas** (ver §6, "Pestañas o secciones"):
@@ -632,6 +641,15 @@ Solo `transform` y `opacity`, con las clases de `animations.css` y las curvas
   (opacidad, recorte o desenfoque en la página). Durante la animación la página
   lleva `.page-fading`, que deja opacas las `.card` y `.notice-info`. Una
   superficie de vidrio nueva dentro de una pantalla se suma a esa regla.
+- **Ni dentro de algo que se apaga o aparece.** Si un ancestro tiene opacidad
+  menor que 1, el vidrio solo desenfoca lo que hay dentro de ese ancestro, y los
+  regalos del fondo se ven nítidos a través de la tarjeta (se notaba al cambiar
+  rápido de pantalla, mientras las tarjetas entraban). La opacidad de la tarjeta
+  misma sí funciona. Por eso, en modo oscuro, un `.enter-up`, `.enter-down`,
+  `.enter-pop` o `.leave-fade` con vidrio adentro solo se mueve, y son sus
+  `.card` y `.notice-info` las que aparecen o se apagan (`animations.css`). Ya
+  está global; lo que no cubre es un `opacity-*` fijo sobre algo con vidrio
+  adentro: ponlo en la tarjeta misma.
 - **Las variables de Ionic no cambian.** Ionic las define con clases, que le
   ganan a una regla de solo elemento. Prefijar con `:root` (como en
   `:root ion-split-pane`) o con la clase del modo (`ion-header.header-md`).

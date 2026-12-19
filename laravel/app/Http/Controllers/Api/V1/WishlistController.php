@@ -31,13 +31,14 @@ class WishlistController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        return WishlistResource::collection(
-            $request->user()->wishlists()
-                ->withCount('gifts')
-                ->orderBy('event_date')
-                ->latest()
-                ->paginate(20)
-        );
+        $listas = $request->user()->wishlists()
+            ->withCount('gifts')
+            ->orderBy('event_date')
+            ->latest()
+            ->paginate(20);
+        Wishlist::loadCovers($listas->getCollection());
+
+        return WishlistResource::collection($listas);
     }
 
     /**
@@ -124,6 +125,7 @@ class WishlistController extends Controller
                 ->orderByDesc('id')
                 ->paginate(20)
                 ->withQueryString()
+                ->tap(fn ($pagina) => Wishlist::loadCovers($pagina->getCollection()))
         );
     }
 
