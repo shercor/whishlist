@@ -53,6 +53,25 @@
   --ion-color-primary-tint: #f6a823;
 }
 
+/*
+ * El texto secundario del modo oscuro (todo `dark:text-neutral-400`, las aclaraciones .hint y lo
+ * que usa ese gris: la hora de un aviso, los títulos de sección, las pestañas apagadas): un crema
+ * cálido translúcido en vez del gris neutro, que sobre el cristal ámbar se veía frío y muerto (a
+ * Sebastián no le gustó). Translúcido, toma un poco de lo que tiene detrás y se ve parte del vidrio.
+ * Al 72 % sobre casi negro da unos 9:1: se lee de sobra y sigue más tenue que el blanco del texto
+ * principal. --ion-color-medium (la .hint y los botones color="medium" de Ionic) va sólido, del
+ * color que da ese crema sobre el fondo, porque Ionic arma sus fondos con la versión -rgb.
+ */
+:root.ion-palette-dark {
+  --color-neutral-400: rgb(255 240 224 / 0.72);
+  --ion-color-medium: #bdb2a7;
+  --ion-color-medium-rgb: 189, 178, 167;
+  --ion-color-medium-contrast: #1c1917;
+  --ion-color-medium-contrast-rgb: 28, 25, 23;
+  --ion-color-medium-shade: #a69d93;
+  --ion-color-medium-tint: #c4bab0;
+}
+
 /* Los enlaces sueltos, con el ámbar que se lee. ion-app delante: le gana al `a` de Ionic, y una
    utilidad (text-inherit) le sigue ganando a esto. */
 ion-app a {
@@ -509,24 +528,40 @@ ion-modal.auto-height.tall .modal-body {
 }
 
 :where(.ion-palette-dark) .notice-info {
-  background-color: color-mix(in srgb, var(--color-neutral-900) 62%, transparent);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
+  background-color: color-mix(in srgb, var(--color-neutral-950) 22%, transparent);
+  background-image: linear-gradient(155deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.02) 45%);
+  -webkit-backdrop-filter: blur(10px) saturate(220%) brightness(1.25);
+  backdrop-filter: blur(10px) saturate(220%) brightness(1.25);
 }
 
 /*
  * Tarjeta: agrupa una lista o un formulario. Blanca sobre el gris en modo claro; en el oscuro, de
- * vidrio como la barra superior, para que los regalos del fondo se adivinen detrás en vez de
- * quedar tapados por un bloque gris.
+ * cristal: casi sin tinte (negro al 22 %), así los regalos del fondo se ven detrás como luces ámbar
+ * desenfocadas, avivadas por el saturate y el brightness del filtro. Un reflejo en diagonal (más
+ * claro arriba a la izquierda, --glass-sheen), un filo de luz arriba (--tw-inset-shadow) y el
+ * contorno blanco tenue le dan el canto del vidrio. Antes era gris 900 al 62 % y se veía gris y
+ * apagado; a Sebastián no le gustó. El texto se sigue leyendo porque el fondo de atrás es casi
+ * negro. Las tarjetas con resplandor propio (.profile-hero, .giver-hero, .santa-card) suman su
+ * resplandor encima del mismo reflejo.
  */
 .card {
   @apply rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:ring-white/10;
 }
 
 :where(.ion-palette-dark) .card {
-  background-color: color-mix(in srgb, var(--color-neutral-900) 62%, transparent);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
-  backdrop-filter: blur(16px) saturate(140%);
+  --glass-sheen: linear-gradient(
+    155deg,
+    rgb(255 255 255 / 0.11),
+    rgb(255 255 255 / 0.02) 38%,
+    rgb(255 255 255 / 0.015) 70%,
+    rgb(255 255 255 / 0.05)
+  );
+  background-color: color-mix(in srgb, var(--color-neutral-950) 22%, transparent);
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: blur(10px) saturate(220%) brightness(1.25);
+  backdrop-filter: blur(10px) saturate(220%) brightness(1.25);
+  --tw-ring-color: rgb(255 255 255 / 0.14);
+  --tw-inset-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.16);
 }
 
 /*
@@ -536,7 +571,7 @@ ion-modal.auto-height.tall .modal-body {
  * de a poco.
  */
 :where(.ion-palette-dark) .page-fading :is(.card, .notice-info) {
-  background-color: color-mix(in srgb, var(--color-neutral-900) 62%, var(--color-neutral-950));
+  background-color: color-mix(in srgb, var(--color-neutral-800) 30%, var(--color-neutral-950));
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
@@ -1547,11 +1582,13 @@ ion-popover.user-menu::part(content) {
 }
 
 :where(.ion-palette-dark) .profile-hero {
-  background-image: radial-gradient(
-    75% 65% at 50% 0%,
-    color-mix(in srgb, var(--gift-amber) 16%, transparent),
-    transparent 75%
-  );
+  background-image:
+    radial-gradient(
+      75% 65% at 50% 0%,
+      color-mix(in srgb, var(--gift-amber) 16%, transparent),
+      transparent 75%
+    ),
+    var(--glass-sheen);
 }
 
 /*
@@ -1615,11 +1652,13 @@ ion-popover.user-menu::part(content) {
 }
 
 :where(.ion-palette-dark) .giver-hero {
-  background-image: radial-gradient(
-    70% 90% at 0% 0%,
-    color-mix(in srgb, var(--gift-amber) 16%, transparent),
-    transparent 70%
-  );
+  background-image:
+    radial-gradient(
+      70% 90% at 0% 0%,
+      color-mix(in srgb, var(--gift-amber) 16%, transparent),
+      transparent 70%
+    ),
+    var(--glass-sheen);
 }
 
 /*
@@ -1639,11 +1678,13 @@ ion-popover.user-menu::part(content) {
 }
 
 :where(.ion-palette-dark) .santa-card {
-  background-image: radial-gradient(
-    90% 80% at 0% 0%,
-    color-mix(in srgb, var(--gift-amber) 16%, transparent),
-    transparent 70%
-  );
+  background-image:
+    radial-gradient(
+      90% 80% at 0% 0%,
+      color-mix(in srgb, var(--gift-amber) 16%, transparent),
+      transparent 70%
+    ),
+    var(--glass-sheen);
 }
 
 .santa-card-link::after {

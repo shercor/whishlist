@@ -115,6 +115,12 @@ Contraste, porque el ámbar puro sobre blanco se lee mal (2:1):
   Nunca blanco.
 - **Fondos suaves de ámbar:** `bg-amber-50 dark:bg-amber-500/15`, o
   `color-mix(in srgb, var(--gift-amber) N%, ...)` en CSS.
+- **Texto secundario en modo oscuro:** se escribe igual
+  (`text-neutral-500 dark:text-neutral-400`, `.hint`), pero en oscuro ese gris
+  es un **crema cálido translúcido** (`--color-neutral-400` y
+  `--ion-color-medium` redefinidos en `:root.ion-palette-dark`). El gris
+  neutro se veía frío y muerto sobre el cristal ámbar (a Sebastián no le
+  gustó). No poner otro gris a mano para un texto secundario en oscuro.
 
 El resto de los colores, solo con significado:
 
@@ -150,9 +156,15 @@ y solo sirve para algo que de verdad pide atención.
   `app.ts`), igual que la inferior. Si cada pantalla trae la suya, se crea de
   nuevo al cambiar y la foto parpadea. De vidrio en los dos modos (blanco 72 % o `neutral-950`
   62 %, con `blur(14px)`), sin sombra y con una **línea ámbar tenue** abajo.
-- **Tarjetas** (`.card`): blancas en claro. En oscuro, `neutral-900` al 62 %
-  con `blur(16px) saturate(140%)`. Los campos dentro de ellas también son
-  translúcidos.
+- **Tarjetas** (`.card`): blancas en claro. En oscuro, **de cristal**: casi
+  sin tinte (negro al 22 %), con `blur(10px) saturate(220%) brightness(1.25)`,
+  así los regalos del fondo se ven detrás como luces ámbar desenfocadas. Un
+  reflejo en diagonal (`--glass-sheen`, más claro arriba a la izquierda), un
+  filo de luz arriba (`--tw-inset-shadow`) y el contorno blanco al 14 % le dan
+  el canto. Antes eran `neutral-900` al 62 % y se veían grises y apagadas (a
+  Sebastián no le gustó). Una tarjeta con resplandor propio lo pone **encima
+  del reflejo**: `background-image: radial-gradient(...), var(--glass-sheen)`.
+  Los campos dentro de ellas también son translúcidos.
 - **Menús y popovers:** vidrio más opaco (80–88 %, `blur(18px)`), porque flotan
   sobre contenido con texto.
 - Cuanto más texto hay detrás, más opaco el vidrio. Si al mirarlo se lee lo de
