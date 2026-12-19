@@ -1,9 +1,9 @@
 ---
 name: diseno-wishlist
 description: >-
-  Sistema visual de la app tinamo, antes wishlist (Angular + Ionic + Tailwind en app/): el ámbar de los regalos
-  como color de marca y de "lo encendido", vidrio translúcido en modo oscuro sobre el fondo de
-  regalos, la barrita encendida para lo elegido, línea ámbar tenue en los bordes, resplandor
+  Sistema visual de la app starwish (antes tinamo y wishlist) (Angular + Ionic + Tailwind en app/): el ámbar de los regalos
+  como color de marca y de "lo encendido", vidrio translúcido en modo oscuro sobre un cielo
+  de estrellas ámbar, la barrita encendida para lo elegido, línea ámbar tenue en los bordes, resplandor
   ámbar, tarjetas de regalo con foto, botones, chips, menús, hojas, avatares y logo. Usar SIEMPRE
   que se cree o se cambie cualquier cosa visible en app/ (una pantalla, un componente, un modal,
   un menú, un botón, colores, estilos, CSS o clases de Tailwind), aunque el pedido no hable de
@@ -14,11 +14,11 @@ description: >-
 # Diseño de wishlist
 
 La app tiene identidad propia: **el ámbar de los regalos** (`#f59e0b`, el del
-patrón `patron-regalos.svg` y el regalo del logo) es la marca y, además, la
+regalo del logo y de las estrellas del fondo) es la marca y, además, la
 señal de **lo encendido**: lo que está elegido, lo que se va a tocar y la acción
 principal. Todo lo demás es neutro. En modo oscuro las superficies son de
-**vidrio** (translúcidas y con desenfoque) para que el fondo de regalos se
-adivine detrás. En modo claro, blancas y limpias.
+**vidrio** (translúcidas y con desenfoque) sobre un cielo de noche con estrellas
+ámbar que se desliza muy lento. En modo claro, blancas y limpias.
 
 Partió del diseño de tracker-gastos (fondo gris, tarjetas, controles de 40 px)
 y se separó de él: aquí no hay azul, el principal es ámbar y hay vidrio. Si
@@ -71,8 +71,9 @@ El usuario confía en ella para **la estructura y las ideas**, no para el
 |---|---|
 | `app/src/tailwind.css` | Color de marca y variables, y todas las clases de componente (`.card`, `.control`, `.gift-card`, `.photo-frame`, menús, barra...). Cada bloque trae un comentario con su porqué |
 | `app/src/animations.css` | Curvas, keyframes y clases de animación |
-| `app/src/patron-regalos.svg` | El fondo del modo oscuro: muchas cosas distintas que se regalan. Lo genera `scripts/patron-fondo.py` (no editarlo a mano) |
-| `app/public/tinamo-sobre-*.png` | El nombre de la marca, «tinamo», en sus dos versiones (letras blancas o casi negras) |
+| `app/src/estrellas-*.svg` | Las tres capas de estrellas del fondo del modo oscuro (`lejos`, `cerca`, `brillo`). Las genera `scripts/cielo-estrellas.py` (no editarlas a mano) |
+| `app/src/patron-regalos.svg` | El fondo anterior del modo oscuro, de cosas que se regalan (`scripts/patron-fondo.py`). Queda guardado, sin usar |
+| `app/public/starwish-sobre-*.png` | El nombre de la marca, «starwish», en sus dos versiones (letras crema o casi negras) |
 | `app/public/icono-sobre-*.png` | El ícono: el regalo sin destellos (cinta blanca u oscura), para la barra superior |
 | `app/public/favicon.ico`, `apple-touch-icon.png` | El regalo sobre crema, para la pestaña del navegador y la pantalla de inicio del iPhone. Si cambian, se sube el `?v=` con que los pide `index.html`: el navegador guarda el favicon y no lo vuelve a pedir |
 | `.claude/skills/diseno-wishlist/marca/` | Las fuentes de la marca, en 1024 px y sobre transparente: `kit-de-marca.png` (la guía oficial), `logotipo-sobre-oscuro.png` y `logotipo-sobre-claro.png` (el nombre), `simbolo-regalo.png` (el ícono de la app) y `simbolo-t.png` (la alternativa, sin usar). Además, el logo anterior, de donde sale el regalo de lo que no tiene foto. `scripts/marca.py` saca de ahí los archivos de arriba |
@@ -134,21 +135,38 @@ El resto de los colores, solo con significado:
 Azul no se usa. `.notice-info` es neutro, de vidrio. `.notice-warning` es ámbar
 y solo sirve para algo que de verdad pide atención.
 
-## 2. Vidrio en modo oscuro, sobre el fondo de regalos
+## 2. Vidrio en modo oscuro, sobre un cielo de estrellas
 
-- **El fondo es uno solo para toda la app** (`.app-background`, en el `#main` de
-  `app.ts`), detrás de todas las pantallas: gris en claro y, en oscuro, un
-  patrón ámbar apagado de **cosas que se regalan**, todas distintas (un control
-  de juegos, una aspiradora, audífonos, un peluche, un libro...) y algunos
-  regalos de la marca. Con todas iguales se veía repetitivo (a Sebastián no le
-  gustó). Queda quieto al cambiar de pantalla y al desplazar el contenido.
-  - Lo arma `scripts/patron-fondo.py`: íconos rellenos de ionicons (los de la
-    app) y, dibujados ahí con el mismo estilo, la aspiradora, el peluche, la
-    guitarra y el regalo. Las reparte sin que se toquen, giradas al azar, en un
-    cuadro de 640 px que se repite sin costuras; las que más dicen "aquí hay
-    de todo" (`DESTACADAS`) van arriba a la izquierda, a la vista en un
-    teléfono. Para cambiar qué cosas salen, se edita la lista `ICONOS` y se
-    vuelve a correr.
+- **El fondo es uno solo para toda la app**, detrás de todas las pantallas y
+  quieto al cambiar de una a otra y al desplazar el contenido. En claro es gris
+  (`.app-background`, en el `#main` de `app.ts`). En oscuro es **un cielo de
+  noche** (`.starfield`, primer hijo de `ion-app` en `app.ts`, detrás también
+  del menú lateral, que en oscuro es casi transparente; `.app-background`
+  queda transparente):
+  - Casi negro, con **luz natural**: un resplandor ámbar arriba a la izquierda,
+    otro más débil abajo a la derecha y una **vía láctea** crema, ancha y
+    tenue, en diagonal (`.starfield::before`). Esa luz no se mueve.
+  - **Estrellas ámbar en tres capas** (`.stars-far`, `.stars-near`,
+    `.stars-glow`): muchas lejanas, chicas y tenues; menos cercanas, algunas
+    con halo; y unas pocas ámbar con halo grande que titilan lento. En crema,
+    dorado y ámbar, nunca blancas puras.
+  - **Se deslizan muy lento hacia la izquierda**, cada capa a su velocidad (las
+    lejanas a la mitad), para que el cielo se sienta vivo. Así lo pidió
+    Sebastián.
+  - Reemplazó al patrón de cosas que se regalan (`patron-regalos.svg`), porque
+    tantos íconos recargaban la app; Sebastián lo quería más limpio.
+  - **Que no gaste:** el movimiento es solo `transform` sobre capas propias
+    (no se vuelve a pintar nada) y va a saltos de medio píxel
+    (`steps(2000)`): unas 7 veces por segundo, no 60. Importa porque cada vez
+    que el fondo se mueve, el vidrio de encima vuelve a desenfocar. No animar
+    `background-position` (repinta todo) ni bajar los `steps` a algo continuo.
+    Con menos movimiento (`prefers-reduced-motion`) queda quieto, y el
+    navegador lo pausa en una pestaña oculta.
+  - Lo arma `scripts/cielo-estrellas.py`: reparte las estrellas al azar (con
+    semilla fija) en un cuadro de 1000 px que se repite sin costuras. Cada capa
+    mide el ancho de la pantalla más un cuadro y se corre un cuadro entero por
+    vuelta, así el lazo no se nota. Para cambiar cuántas hay, su tamaño,
+    brillo o color, se edita `CAPAS` y se vuelve a correr.
 - Toda página lleva `<ion-content>` a secas: transparente, sin fondo propio ni
   `ion-header`. Deja solo el espacio de las barras y pasa por debajo de su
   vidrio. Un fondo puesto en la página se movería y se apagaría con ella.
@@ -156,17 +174,31 @@ y solo sirve para algo que de verdad pide atención.
   `app.ts`), igual que la inferior. Si cada pantalla trae la suya, se crea de
   nuevo al cambiar y la foto parpadea. De vidrio en los dos modos (blanco 72 % o `neutral-950`
   62 %, con `blur(14px)`), sin sombra y con una **línea ámbar tenue** abajo.
-- **Tarjetas** (`.card`): blancas en claro. En oscuro, **de cristal**: casi
-  sin tinte (negro al 22 %), con `blur(10px) saturate(220%) brightness(1.25)`,
-  así los regalos del fondo se ven detrás como luces ámbar desenfocadas. Un
-  reflejo en diagonal (`--glass-sheen`, más claro arriba a la izquierda), un
-  filo de luz arriba (`--tw-inset-shadow`) y el contorno blanco al 14 % le dan
-  el canto. Antes eran `neutral-900` al 62 % y se veían grises y apagadas (a
-  Sebastián no le gustó). Una tarjeta con resplandor propio lo pone **encima
-  del reflejo**: `background-image: radial-gradient(...), var(--glass-sheen)`.
-  Los campos dentro de ellas también son translúcidos.
-- **Menús y popovers:** vidrio más opaco (80–88 %, `blur(18px)`), porque flotan
-  sobre contenido con texto.
+- **Tarjetas** (`.card`): blancas en claro. En oscuro, **de cristal fino**:
+  apenas un tinte (negro al 14 %) y **sin desenfoque**, así las estrellas se
+  ven nítidas a través. Un reflejo en diagonal (`--glass-sheen`, más claro
+  arriba a la izquierda), un filo de luz arriba (`--tw-inset-shadow`) y el
+  contorno blanco al 11 % le dan el canto. `.notice-info` es igual.
+  - El desenfoque servía para borronear los íconos del fondo de regalos, que
+    competían con el texto. Las estrellas son puntos chicos y no compiten, y
+    sin él el cielo se mueve casi sin costo: cada tarjeta desenfocada se volvía
+    a calcular con cada paso de las estrellas. No volver a ponérselo a una
+    tarjeta.
+  - Antes fueron `neutral-900` al 62 % (grises y apagadas) y después negro al
+    22 % con desenfoque; con el cielo, Sebastián las quiso más transparentes.
+  - Una tarjeta con resplandor propio lo pone **encima del reflejo**:
+    `background-image: radial-gradient(...), var(--glass-sheen)`. Los campos
+    dentro de ellas también son translúcidos.
+- **No todo va en tarjeta.** En oscuro el cielo ya es la superficie: la tarjeta
+  es para lo que se toca (listas, regalos, filas que abren algo), lo que agrupa
+  filas (avisos, personas) y los formularios. Lo que solo cuenta quién es
+  alguien va directo sobre el cielo: la cabecera de la lista de otra persona y
+  el perfil de alguien (`.giver-hero`), sin fondo ni contorno, alineados con lo
+  de abajo y con **la luz saliendo de su foto** (un halo ámbar en el
+  `app-avatar`, como una estrella más). En claro siguen siendo tarjetas.
+- **Lo que flota sí desenfoca:** las barras superior e inferior, los menús, los
+  popovers y las hojas pasan por encima de contenido con texto. Los menús y
+  popovers, más opacos (80–88 %, `blur(18px)`).
 - Cuanto más texto hay detrás, más opaco el vidrio. Si al mirarlo se lee lo de
   atrás, está demasiado transparente o el desenfoque no está actuando (ver §10).
 
@@ -324,8 +356,9 @@ Son tres recursos que se repiten y amarran la identidad:
   "Lo regalo yo" (`ion-button.gift-card-action`, con contorno: una grilla de
   botones sólidos no deja ver nada). Reserva sin abrir la hoja; el resto de la
   tarjeta abre la hoja con la ficha.
-  - **Abre con para quién es, no con el nombre de la lista**: una tarjeta
-    `.giver-hero` (el resplandor desde la foto, sin borde encendido) con la foto
+  - **Abre con para quién es, no con el nombre de la lista**: una cabecera
+    `.giver-hero` (en claro, una tarjeta con el resplandor desde la foto, sin
+    borde encendido; en oscuro, sin tarjeta, con el halo en la foto) con la foto
     grande de la dueña, "Para Bruno" en `--accent-text`, el nombre de la lista
     en `font-display` y la fecha con cuenta regresiva (`app-event-chip`).
     Debajo, una barra de cuánto queda libre de toda la lista: lo tuyo en
@@ -373,10 +406,11 @@ Son tres recursos que se repiten y amarran la identidad:
   resplandor ámbar arriba al centro), la foto grande (`size-24`), el nombre en
   `font-display` y el usuario debajo. El cumpleaños se elige ahí con dos
   selects `.control`, día y mes, sin año, opcional y con "Quitar".
-- **El perfil de alguien** (`/u/...`) es **una sola tarjeta** con quién es y
-  sus gustos (`.card.giver-hero`, con el resplandor detrás de la foto, y
-  `@container`). Sebastián pidió no separarlo en varias tarjetas y aprovechar
-  el ancho:
+- **El perfil de alguien** (`/u/...`) es **un solo bloque** con quién es y
+  sus gustos (`.card.giver-hero`, con `@container`): en claro una tarjeta con
+  el resplandor detrás de la foto, en oscuro directo sobre el cielo, con el
+  halo en la foto (§2). Sebastián pidió no separarlo en varias tarjetas y
+  aprovechar el ancho:
   - En el teléfono, la foto (`.profile-photo`, `size-20`) a la izquierda del
     nombre, el usuario, el chip del cumpleaños y el botón; los gustos debajo,
     tras una línea (`.profile-side`).
@@ -620,10 +654,18 @@ Son tres recursos que se repiten y amarran la identidad:
     marca lo mismo.
   - La barrita es una sola y se desliza hasta la sección elegida.
   - El menú lateral se apaga en el teléfono, así que el ☰ desaparece solo.
-- **Desde `md`, menú lateral:** solo para navegar. Lleva el logo, las mismas
-  cuatro secciones y, al pie, tú: tu foto con el aro y "Mi perfil", que se
-  marca con la barrita como una sección más. Ancho fijo de 15rem. Los ajustes
-  no van ahí: son la tuerca.
+- **Desde `md`, menú lateral:** solo para navegar. Lleva el logo y las mismas
+  cuatro secciones, nada más. Ancho fijo de 15rem. Los ajustes no van ahí: son
+  la tuerca.
+- **Desde `md`, tú arriba a la derecha** (`.top-bar-profile`, en `top-bar.ts`):
+  tu foto con el aro con separación, después de la tuerca, del alto de los
+  controles. Abre Mi perfil directo, como tu foto al centro de la barra
+  inferior, que en escritorio no se ve. El aro es tenue, ámbar suave al pasar el
+  mouse y encendido cuando estás en tu perfil (o en Mis gustos), donde además
+  brilla con el mismo halo de la barra inferior, más chico. Antes iba al pie del
+  menú lateral: en una pantalla alta quedaba sola al fondo, lejos de donde se
+  mira; arriba a la derecha es donde se busca «lo mío» en la web (Sebastián lo
+  eligió entre tres propuestas). En el teléfono no va.
 - **Pestañas dentro de una pantalla** (`<app-segmented>`, `shared/segmented.ts`):
   texto sin caja sobre una línea tenue, y la actual en ámbar con la barrita
   encendida debajo, que se desliza hasta la otra al cambiar (la de la barra
@@ -657,8 +699,8 @@ Son tres recursos que se repiten y amarran la identidad:
   (`settings-menu.ts`). Abre un menú con lo que es de la app y no de tu perfil:
   el modo claro u oscuro, el menú de administrador (solo mientras se
   desarrolla) y, al final y en rojo, Cerrar sesión. Tu perfil no está ahí: es
-  tu foto al centro de la barra inferior y, en escritorio, la fila con tu foto
-  al pie del menú lateral. Navegar y configurar no se mezclan.
+  tu foto al centro de la barra inferior y, en escritorio, tu foto a la derecha
+  de la tuerca. Navegar y configurar no se mezclan.
 - **Títulos de sección:** `.section-title`, con la cuenta tras un punto medio
   ("Regalos · 26", "Te siguen · 0"), nunca entre paréntesis.
   Aclaraciones: `.hint`. Texto secundario:
@@ -666,28 +708,31 @@ Son tres recursos que se repiten y amarran la identidad:
 
 ## 7. Marca: logo, ícono y avatares
 
-- **La marca se llama tinamo**, en minúsculas. Son dos piezas
-  distintas, que no van juntas:
-  - **El nombre** («tinamo», con el punto de la i en ámbar, la «n» unida a la
-    «a» con un trazo ámbar y otro trazo ámbar debajo): en el menú lateral
-    (`.app-logo`), al entrar y al crear cuenta (`.login-logo`). Dos archivos,
-    con las letras claras o casi negras, elegidos con `theme.isDark()`:
-    `[src]="theme.isDark() ? 'tinamo-sobre-oscuro.png' : 'tinamo-sobre-claro.png'"`,
-    con `alt="tinamo"`.
+- **La marca se llama starwish**, en minúsculas (antes, tinamo; Sebastián la
+  cambió cuando el fondo pasó a ser un cielo). Son dos piezas distintas, que
+  no van juntas:
+  - **El nombre** («starwish», con la «a» trazada en ámbar, una estrella ámbar
+    sobre la «i» y un trazo ámbar debajo, como una estrella fugaz): en el menú
+    lateral (`.app-logo`), al entrar y al crear cuenta (`.login-logo`). Dos
+    archivos, con las letras crema o casi negras, elegidos con `theme.isDark()`:
+    `[src]="theme.isDark() ? 'starwish-sobre-oscuro.png' : 'starwish-sobre-claro.png'"`,
+    con `alt="starwish"`. La fuente es `marca/logotipo-sobre-oscuro.png`; la
+    versión para fondos claros la saca `scripts/marca.py` de esa misma.
   - **El ícono** (el regalo ámbar con su cinta, sin destellos ni estrella): en
     la barra superior, en lo que no tiene foto (`.gift-mark`) y, sobre el «crema cálido» del kit (`#FBF9F4`), como ícono de la
     app (la pantalla de inicio del iPhone) y en la pestaña del navegador,
     dentro de un cuadrado redondeado: sin él, la cinta oscura se perdía en las
     pestañas oscuras. El ícono de la app sale de `marca/simbolo-regalo.png`,
     que alcanza para los 512 px de Android y los 1024 de las tiendas.
-  - **La guía de la marca es `marca/kit-de-marca.png`**: el nombre en sus dos
+  - **La guía de la marca es `marca/kit-de-marca.png`**, de cuando se llamaba
+    tinamo: el nombre ya no vale, lo demás sí. Trae el nombre en sus dos
     versiones, el regalo como símbolo principal (ícono de la app, avatar de
     redes y favicon), la «t» con cinta como alternativa que no se usa y la
     paleta. Se eligió el regalo y no la «t» porque el nombre no dice de qué es
     la app: el ícono tiene que decir «regalos», y la «t» a 32 px ya no lo dice.
     Queda una diferencia sin decidir: el ámbar del kit es `#FF9F00` y el de la
     app, `#f59e0b`.
-  - En los textos de la interfaz, «tinamo» (“Únete a «Navidad» en tinamo”).
+  - En los textos de la interfaz, «starwish» (“Únete a «Navidad» en starwish”).
     "wishlist" y "whishlist" quedan solo en el código (carpetas, clases, claves
     guardadas, `APP_NAME`, que nombra los contenedores de Docker): no los
     propagues a textos nuevos.
@@ -743,7 +788,7 @@ Solo `transform` y `opacity`, con las clases de `animations.css` y las curvas
 - Entre las secciones de la barra inferior, el contenido **se desliza hacia el
   lado** en que está la otra en la barra (`SECTION_SLIDE`, que pide
   `tab-bar.ts`), también con el atrás del teléfono. Las barras y el
-  fondo de regalos quedan quietos. Desde una pantalla de más adentro también se
+  cielo del fondo quedan quietos. Desde una pantalla de más adentro también se
   desliza, según su sección. En escritorio o si la persona pidió menos
   movimiento, no. Las pestañas dentro de una sección (`.segmented`) tampoco:
   solo su barrita.
@@ -770,11 +815,12 @@ Solo `transform` y `opacity`, con las clases de `animations.css` y las curvas
   la animación: ver `settle()` en `shared/settings-menu.ts`.
 - **El vidrio tampoco desenfoca mientras su pantalla se apaga o aparece**
   (opacidad, recorte o desenfoque en la página). Durante la animación la página
-  lleva `.page-fading`, que deja opacas las `.card` y `.notice-info`. Una
-  superficie de vidrio nueva dentro de una pantalla se suma a esa regla.
+  lleva `.page-fading`. Desde que las tarjetas no desenfocan (§2), ninguna
+  regla la usa; si una superficie de vidrio que desenfoque vuelve a vivir
+  dentro de una pantalla, ahí se la deja opaca.
 - **Ni dentro de algo que se apaga o aparece.** Si un ancestro tiene opacidad
-  menor que 1, el vidrio solo desenfoca lo que hay dentro de ese ancestro, y los
-  regalos del fondo se ven nítidos a través de la tarjeta (se notaba al cambiar
+  menor que 1, el vidrio solo desenfoca lo que hay dentro de ese ancestro, y las
+  estrellas del fondo se ven nítidas a través de la tarjeta (se notaba al cambiar
   rápido de pantalla, mientras las tarjetas entraban). La opacidad de la tarjeta
   misma sí funciona. Por eso, en modo oscuro, un `.enter-up`, `.enter-down`,
   `.enter-pop` o `.leave-fade` con vidrio adentro solo se mueve, y son sus

@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { NavController, provideIonicAngular } from '@ionic/angular';
+import { AuthService } from '../core/auth/auth.service';
 import { TopBar } from './top-bar';
 
 @Component({ template: '' })
@@ -95,5 +96,51 @@ describe('TopBar', () => {
 
   it('agregar un regalo vuelve a Mis deseos', async () => {
     expect(await backFrom('/deseos/nuevo')).toBe('/deseos');
+  });
+
+  describe('tu foto (en escritorio)', () => {
+    /** Entra a una ruta con sesión y devuelve la barra y el enlace de tu foto. */
+    async function photoAt(url: string) {
+      TestBed.inject(AuthService).setUser({
+        username: 'ana',
+        handle: '@ana',
+        display_name: 'Ana Rojas',
+        avatar: null,
+        initials: 'AR',
+      });
+      await TestBed.inject(Router).navigateByUrl(url);
+      const fixture = TestBed.createComponent(TopBar);
+      await fixture.whenStable();
+      const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.top-bar-profile');
+      return { fixture, link };
+    }
+
+    it('va después de la tuerca y abre Mi perfil como una sección más', async () => {
+      const { link } = await photoAt('/deseos');
+      expect(link.getAttribute('href')).toBe('/perfil');
+      expect(link.getAttribute('aria-label')).toBe('Mi perfil');
+      expect(link.previousElementSibling?.tagName).toBe('APP-SETTINGS-MENU');
+      expect(link.getAttribute('aria-current')).toBeNull();
+
+      const root = vi.spyOn(TestBed.inject(NavController), 'navigateRoot').mockResolvedValue(true);
+      link.click();
+      expect(root).toHaveBeenCalledExactlyOnceWith('/perfil');
+    });
+
+    it('en tu perfil se enciende; desde Mis gustos vuelve a él', async () => {
+      expect((await photoAt('/perfil')).link.getAttribute('aria-current')).toBe('page');
+
+      const { link } = await photoAt('/perfil/gustos');
+      expect(link.getAttribute('aria-current')).toBe('true');
+      const back = vi.spyOn(TestBed.inject(NavController), 'navigateBack').mockResolvedValue(true);
+      link.click();
+      expect(back).toHaveBeenCalledExactlyOnceWith('/perfil');
+    });
+
+    it('sin sesión no está', async () => {
+      const fixture = TestBed.createComponent(TopBar);
+      await fixture.whenStable();
+      expect(fixture.nativeElement.querySelector('.top-bar-profile')).toBeNull();
+    });
   });
 });

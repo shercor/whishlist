@@ -34,7 +34,8 @@ export const SECTIONS: Section[] = [
 
 /**
  * Mi perfil también es una sección: en el teléfono, tu foto al centro de la barra inferior; en
- * escritorio, al pie del menú lateral. Va aparte de SECTIONS porque no es un ícono más.
+ * escritorio, tu foto arriba a la derecha de la barra superior. Va aparte de SECTIONS porque no es un
+ * ícono más.
  */
 export const PROFILE: Section = {
   url: '/perfil',

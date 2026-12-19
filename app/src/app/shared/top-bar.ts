@@ -2,14 +2,16 @@ import { Component, computed, inject } from '@angular/core';
 import { IonButtons, IonHeader, IonIcon, IonToolbar, NavController } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { arrowBackOutline } from 'ionicons/icons';
+import { AuthService } from '../core/auth/auth.service';
 import { ThemeService } from '../core/theme/theme.service';
+import { Avatar } from './avatar';
 import { CurrentSection } from './current-section';
-import { MY_GROUPS_PATH, MY_LISTS_PATH, injectCurrentPath } from './navigation';
+import { MY_GROUPS_PATH, MY_LISTS_PATH, PROFILE, injectCurrentPath } from './navigation';
 import { SettingsMenu } from './settings-menu';
 
 /**
- * La barra superior: el ícono del logo, la tuerca de configuración y, en las pantallas
- * de más adentro, la flecha de volver. Es una sola para toda la app y la pone app.ts, como la barra
+ * La barra superior: el ícono del logo, la tuerca de configuración, en escritorio tu foto (que abre
+ * Mi perfil) y, en las pantallas de más adentro, la flecha de volver. Es una sola para toda la app y la pone app.ts, como la barra
  * inferior: si cada pantalla trajera la suya, al cambiar se crearía de nuevo y la foto parpadearía.
  *
  * Las pantallas no llevan ion-header: su ion-content deja el espacio arriba (tailwind.css,
@@ -17,7 +19,7 @@ import { SettingsMenu } from './settings-menu';
  */
 @Component({
   selector: 'app-top-bar',
-  imports: [IonButtons, IonHeader, IonIcon, IonToolbar, SettingsMenu],
+  imports: [Avatar, IonButtons, IonHeader, IonIcon, IonToolbar, SettingsMenu],
   template: `
     <ion-header>
       <ion-toolbar>
@@ -43,22 +45,64 @@ import { SettingsMenu } from './settings-menu';
             alt=""
           />
         </div>
-        <ion-buttons slot="end"><app-settings-menu /></ion-buttons>
+        <ion-buttons slot="end">
+          <app-settings-menu />
+          <!--
+            Tú, en escritorio: tu foto en la esquina, donde se busca «lo mío» en la web, y abre Mi
+            perfil directo, como al centro de la barra inferior del teléfono (ahí esta no se ve,
+            tailwind.css). El aro se enciende y la foto brilla cuando estás en tu perfil. La
+            configuración sigue siendo la tuerca: navegar y configurar no se mezclan.
+          -->
+          @if (auth.user(); as user) {
+            <a
+              class="top-bar-profile pressable"
+              [href]="profile.url"
+              aria-label="Mi perfil"
+              title="Mi perfil"
+              [attr.aria-current]="onProfile() ? (path() === profile.url ? 'page' : 'true') : null"
+              (click)="goToProfile($event)"
+            >
+              <span class="top-bar-avatar"
+                ><app-avatar [user]="user" class="size-8 text-xs"
+              /></span>
+            </a>
+          }
+        </ion-buttons>
       </ion-toolbar>
     </ion-header>
   `,
 })
 export class TopBar {
+  protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   private readonly nav = inject(NavController);
-  private readonly path = injectCurrentPath();
+  protected readonly path = injectCurrentPath();
   private readonly section = inject(CurrentSection).section;
+  protected readonly profile = PROFILE;
+  /** En Mi perfil o en una pantalla de más adentro de él (Mis gustos). */
+  protected readonly onProfile = computed(() => this.section() === PROFILE);
 
   /** Adónde vuelve la flecha si no hay pantalla anterior (al recargar); sin valor, no hay flecha. */
   protected readonly backHref = computed(() => parentOf(this.path(), this.section()?.url));
 
   constructor() {
     addIcons({ arrowBackOutline });
+  }
+
+  /**
+   * A Mi perfil, como raíz: es una sección más. Desde Mis gustos vuelve a él, como la flecha. El
+   * enlace sigue siendo un <a> de verdad, para abrirlo en otra pestaña.
+   */
+  protected async goToProfile(event: MouseEvent): Promise<void> {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) {
+      return;
+    }
+    event.preventDefault();
+    if (!this.onProfile()) {
+      await this.nav.navigateRoot(PROFILE.url);
+    } else if (this.path() !== PROFILE.url) {
+      await this.nav.navigateBack(PROFILE.url);
+    }
   }
 
   /** A la pantalla anterior, tal como quedó; si no la hay, a la que está por encima. */

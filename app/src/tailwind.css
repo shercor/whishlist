@@ -113,18 +113,126 @@ ion-app :is(h1, h2):not(.section-title) {
 }
 
 /*
- * En modo oscuro, regalos esparcidos (patron-regalos.svg). La capa oscura de encima los apaga para
- * que no compitan con el texto, y desde la mitad de la pantalla los va oscureciendo hasta que
- * desaparecen abajo.
+ * En modo oscuro, un cielo de noche: casi negro, con luz natural y estrellas cálidas. Reemplazó al
+ * patrón de regalos (patron-regalos.svg, que queda guardado), que con tantos íconos recargaba la
+ * app; Sebastián quería algo más limpio y vivo. Va en .starfield, un elemento de app.ts detrás de
+ * toda la app (también del menú lateral, que en oscuro lo deja ver): el fondo de las pantallas
+ * (.app-background) queda transparente.
+ *
+ * La luz, quieta: un resplandor ámbar que nace arriba a la izquierda (como el del menú, detrás del
+ * logo), otro más tenue abajo a la derecha y, en diagonal, una vía láctea cálida y difusa
+ * (.starfield::before).
+ *
+ * Las estrellas (.starfield-layer), en tres capas que arma scripts/cielo-estrellas.py: las lejanas
+ * (chicas y tenues), las cercanas (más grandes, algunas con halo) y unas pocas ámbar que además
+ * titilan. Se deslizan hacia la izquierda, las cercanas el doble de rápido que las lejanas, y eso da
+ * la profundidad. Cada capa es un cuadro de 1000 px que se repite, un cuadro más ancha que la
+ * pantalla: recorrer un cuadro deja todo igual que al empezar, y la vuelta no se nota.
+ *
+ * Por qué no gasta: se mueve con transform, que hace la tarjeta de video sin volver a dibujar nada;
+ * y a saltos de medio píxel (steps), unas pocas veces por segundo en vez de sesenta. Eso importa
+ * porque el vidrio de las barras y las tarjetas se vuelve a desenfocar cada vez que lo de atrás
+ * cambia. Con «reducir movimiento» queda quieto, y el navegador lo pausa solo en una pestaña oculta.
  */
 :where(.ion-palette-dark) .app-background {
+  background: transparent;
+}
+
+.starfield {
+  display: none;
+}
+
+:where(.ion-palette-dark) .starfield {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  overflow: hidden;
+  pointer-events: none;
   background:
-    linear-gradient(
-      color-mix(in srgb, var(--color-neutral-950) 84%, transparent) 55%,
-      var(--color-neutral-950)
+    radial-gradient(
+      70% 55% at 0% 0%,
+      color-mix(in srgb, var(--gift-amber) 9%, transparent),
+      transparent 70%
     ),
-    url('./patron-regalos.svg') 0 0 / 480px repeat,
+    radial-gradient(
+      60% 50% at 100% 100%,
+      color-mix(in srgb, var(--gift-amber) 5%, transparent),
+      transparent 70%
+    ),
     var(--color-neutral-950);
+}
+
+/* La vía láctea: una franja ovalada, cálida y borrosa, cruzando en diagonal hacia arriba a la
+   derecha. Quieta: es la luz del cielo, no se mueve con las estrellas. */
+.starfield::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 150vmax;
+  height: 34vmax;
+  transform: translate(-50%, -50%) rotate(-24deg);
+  background: radial-gradient(
+    closest-side,
+    rgb(232 208 165 / 0.2),
+    rgb(232 208 165 / 0.09) 40%,
+    rgb(232 208 165 / 0.03) 70%,
+    transparent
+  );
+}
+
+.starfield-layer {
+  --tile: 1000px;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% + var(--tile));
+  background-size: var(--tile);
+  background-repeat: repeat;
+  will-change: transform;
+}
+
+/* 1000 px en 10 minutos, a saltos de medio píxel: uno cada 0,3 s. */
+.stars-far {
+  background-image: url('./estrellas-lejos.svg');
+  animation: star-drift 600s steps(2000) infinite;
+}
+
+/* El doble de rápido: un salto de medio píxel cada 0,15 s. */
+.stars-near {
+  background-image: url('./estrellas-cerca.svg');
+  animation: star-drift 300s steps(2000) infinite;
+}
+
+/* Las ámbar grandes van con las cercanas y titilan lento, en doce pasos. */
+.stars-glow {
+  background-image: url('./estrellas-brillo.svg');
+  animation:
+    star-drift 300s steps(2000) infinite,
+    star-twinkle 7s steps(12) infinite alternate;
+}
+
+@keyframes star-drift {
+  to {
+    transform: translate3d(calc(-1 * var(--tile)), 0, 0);
+  }
+}
+
+@keyframes star-twinkle {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .starfield-layer {
+    animation: none !important;
+  }
 }
 
 /* Las pantallas no llevan fondo propio: si lo llevaran, se movería y se apagaría con ellas. */
@@ -521,28 +629,29 @@ ion-modal.auto-height.tall .modal-body {
   @apply bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-200;
 }
 
-/* Informativo: tranquilo y neutro, de vidrio como las tarjetas. El ámbar queda para la marca y
+/* Informativo: tranquilo y neutro, de cristal como las tarjetas. El ámbar queda para la marca y
    para lo que pide atención. */
 .notice-info {
   @apply bg-white text-neutral-700 ring-1 ring-black/5 dark:text-neutral-300 dark:ring-white/10;
 }
 
 :where(.ion-palette-dark) .notice-info {
-  background-color: color-mix(in srgb, var(--color-neutral-950) 22%, transparent);
-  background-image: linear-gradient(155deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.02) 45%);
-  -webkit-backdrop-filter: blur(10px) saturate(220%) brightness(1.25);
-  backdrop-filter: blur(10px) saturate(220%) brightness(1.25);
+  background-color: color-mix(in srgb, var(--color-neutral-950) 14%, transparent);
+  background-image: linear-gradient(155deg, rgb(255 255 255 / 0.06), rgb(255 255 255 / 0.012) 45%);
 }
 
 /*
  * Tarjeta: agrupa una lista o un formulario. Blanca sobre el gris en modo claro; en el oscuro, de
- * cristal: casi sin tinte (negro al 22 %), así los regalos del fondo se ven detrás como luces ámbar
- * desenfocadas, avivadas por el saturate y el brightness del filtro. Un reflejo en diagonal (más
- * claro arriba a la izquierda, --glass-sheen), un filo de luz arriba (--tw-inset-shadow) y el
- * contorno blanco tenue le dan el canto del vidrio. Antes era gris 900 al 62 % y se veía gris y
- * apagado; a Sebastián no le gustó. El texto se sigue leyendo porque el fondo de atrás es casi
- * negro. Las tarjetas con resplandor propio (.profile-hero, .giver-hero, .santa-card) suman su
- * resplandor encima del mismo reflejo.
+ * cristal fino sobre el cielo: apenas un tinte (negro al 14 %), un reflejo en diagonal (más claro
+ * arriba a la izquierda, --glass-sheen), un filo de luz arriba (--tw-inset-shadow) y el contorno
+ * blanco tenue, que le dan el canto. Las estrellas se ven a través, nítidas.
+ *
+ * Sin desenfoque (backdrop-filter): servía para borronear los íconos del fondo de regalos, que
+ * competían con el texto. Las estrellas son puntos chicos y no compiten, así que ya no hace falta, y
+ * sin él el cielo puede moverse casi sin costo (cada tarjeta desenfocada se volvía a calcular con
+ * cada paso de las estrellas). Antes fue gris 900 al 62 % y después negro al 22 % con desenfoque;
+ * con el cielo, Sebastián las quiso más transparentes. Las tarjetas con resplandor propio
+ * (.profile-hero, .santa-card) suman su resplandor encima del mismo reflejo.
  */
 .card {
   @apply rounded-2xl bg-white shadow-sm ring-1 ring-black/5 dark:ring-white/10;
@@ -551,29 +660,16 @@ ion-modal.auto-height.tall .modal-body {
 :where(.ion-palette-dark) .card {
   --glass-sheen: linear-gradient(
     155deg,
-    rgb(255 255 255 / 0.11),
-    rgb(255 255 255 / 0.02) 38%,
-    rgb(255 255 255 / 0.015) 70%,
-    rgb(255 255 255 / 0.05)
+    rgb(255 255 255 / 0.06),
+    rgb(255 255 255 / 0.012) 40%,
+    transparent 70%,
+    rgb(255 255 255 / 0.025)
   );
-  background-color: color-mix(in srgb, var(--color-neutral-950) 22%, transparent);
+  background-color: color-mix(in srgb, var(--color-neutral-950) 14%, transparent);
   background-image: var(--glass-sheen);
-  -webkit-backdrop-filter: blur(10px) saturate(220%) brightness(1.25);
-  backdrop-filter: blur(10px) saturate(220%) brightness(1.25);
-  --tw-ring-color: rgb(255 255 255 / 0.14);
-  --tw-inset-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.16);
-}
-
-/*
- * Mientras una pantalla se apaga o aparece (page-transitions.ts), su vidrio no desenfoca: los regalos
- * del fondo se verían nítidos dentro de las tarjetas y se borronearían de golpe al terminar. Por ese
- * rato las tarjetas son opacas, del color que da el vidrio sobre el fondo, y después el vidrio vuelve
- * de a poco.
- */
-:where(.ion-palette-dark) .page-fading :is(.card, .notice-info) {
-  background-color: color-mix(in srgb, var(--color-neutral-800) 30%, var(--color-neutral-950));
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  --tw-ring-color: rgb(255 255 255 / 0.11);
+  --tw-inset-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.08);
+  --tw-shadow: 0 0 #0000;
 }
 
 /* Con :where para no pisar la transición que ya tenga una tarjeta (.gift-card, transition-opacity). */
@@ -626,8 +722,8 @@ ion-skeleton-text.skeleton-round {
 
 /*
  * Fondo: un resplandor ámbar suave que nace arriba, detrás del logo, y se apaga hacia abajo, como
- * si el regalo diera luz. Abajo termina en el casi negro de la página, para que menú y contenido se
- * lean como una sola superficie. En modo claro, apenas un tinte crema.
+ * si el regalo diera luz. En modo claro, sobre blanco; en oscuro, sobre el cielo de estrellas (ver
+ * abajo).
  */
 ion-menu.app-menu ion-content {
   --background:
@@ -639,21 +735,21 @@ ion-menu.app-menu ion-content {
     var(--color-white);
 }
 
+:where(.ion-palette-dark) ion-menu.app-menu {
+  --background: transparent;
+}
+
+/* En oscuro, casi transparente: el cielo sigue detrás del menú y menú y contenido se leen como un
+   solo cielo. Sin desenfoque: desde md el menú queda al lado (no encima de nada que tapar), y en el
+   teléfono está apagado. */
 :where(.ion-palette-dark) ion-menu.app-menu ion-content {
-  /* En el teléfono el menú se abre encima de la pantalla: además es de vidrio, como la barra
-     superior, y se adivina la página detrás. */
   --background:
     radial-gradient(
       130% 45% at 10% 0%,
       color-mix(in srgb, var(--gift-amber) 13%, transparent),
       transparent 75%
     ),
-    linear-gradient(
-      color-mix(in srgb, var(--color-neutral-900) 88%, transparent),
-      color-mix(in srgb, var(--color-neutral-950) 92%, transparent)
-    );
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  backdrop-filter: blur(18px) saturate(140%);
+    color-mix(in srgb, var(--color-neutral-950) 35%, transparent);
 }
 
 ion-menu.app-menu ion-list {
@@ -1511,6 +1607,66 @@ button.control.page-button[aria-current='page'] {
 }
 
 /*
+ * Tu foto arriba a la derecha, junto a la tuerca, solo en escritorio (top-bar.ts): abre Mi perfil.
+ * En el teléfono no va, porque está al centro de la barra inferior. Del alto de los controles, con
+ * el aro con separación de las fotos que son tuyas: tenue, ámbar suave al pasar el mouse y
+ * encendido cuando estás en tu perfil, donde además brilla con el halo de la barra inferior (más
+ * abajo, en el bloque de .tab-bar-profile). Antes iba al pie del menú lateral: en una pantalla alta
+ * quedaba sola al fondo, lejos de donde se mira, y arriba a la derecha es donde se busca «lo mío».
+ */
+.top-bar-profile {
+  --halo-size: calc(2.5rem + 0.75rem);
+  --halo-top: 50%;
+  --halo-wait: 0s;
+  position: relative;
+  /* Para que el halo (z-index -1) quede detrás de la foto pero sobre el vidrio de la barra. */
+  isolation: isolate;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  margin-inline: 0.25rem 0.75rem;
+  border-radius: 9999px;
+}
+
+@media (min-width: 48rem) {
+  .top-bar-profile {
+    display: inline-flex;
+  }
+}
+
+.top-bar-avatar {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.12);
+  transition: box-shadow 0.25s var(--ease-out);
+}
+
+:where(.ion-palette-dark) .top-bar-avatar {
+  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.16);
+}
+
+@media (hover: hover) {
+  .top-bar-profile:hover .top-bar-avatar {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--gift-amber) 60%, transparent);
+  }
+}
+
+.top-bar-profile[aria-current] .top-bar-avatar {
+  box-shadow: 0 0 0 2px var(--gift-amber);
+}
+
+.top-bar-profile:focus-visible {
+  outline: none;
+}
+
+.top-bar-profile:focus-visible .top-bar-avatar {
+  box-shadow: 0 0 0 2px var(--accent-text);
+}
+
+/*
  * El menú de la tuerca (settings-menu.ts; se llamó menú de la cuenta, de ahí .user-menu), con el lenguaje del menú lateral y la barra superior:
  * - vidrio: translúcido y con desenfoque, la pantalla se adivina detrás;
  * - el resplandor ámbar que nace arriba, detrás de tu foto, y se apaga hacia abajo;
@@ -1639,9 +1795,14 @@ ion-popover.user-menu::part(content) {
 
 /*
  * La cabecera de la lista de otra persona (wishlist.page.html): «Para Bruno», con su foto grande, y
- * la tarjeta del perfil de alguien (profile.page.html). Lleva el resplandor ámbar que nace detrás de
- * la foto, arriba a la izquierda, pero sin el borde encendido: ese queda para lo de tu gente en
- * Regalar y el amigo secreto.
+ * la del perfil de alguien (profile.page.html). En modo claro es una tarjeta con el resplandor ámbar
+ * que nace detrás de la foto, arriba a la izquierda, pero sin el borde encendido: ese queda para lo
+ * de tu gente en Regalar y el amigo secreto.
+ *
+ * En modo oscuro, sin tarjeta: quién es va directo sobre el cielo, alineado con lo de abajo, y la luz
+ * sale de su foto, como una estrella más (un halo ámbar, que sigue a la foto en cualquier diseño). Es
+ * información, no algo que se toca ni que agrupe filas, y la tarjeta solo la encerraba; las de abajo
+ * (listas, regalos) sí se tocan y siguen siendo tarjetas.
  */
 .giver-hero {
   background-image: radial-gradient(
@@ -1652,13 +1813,17 @@ ion-popover.user-menu::part(content) {
 }
 
 :where(.ion-palette-dark) .giver-hero {
-  background-image:
-    radial-gradient(
-      70% 90% at 0% 0%,
-      color-mix(in srgb, var(--gift-amber) 16%, transparent),
-      transparent 70%
-    ),
-    var(--glass-sheen);
+  padding-inline: 0;
+  background: none;
+  --tw-ring-color: transparent;
+  --tw-inset-shadow: 0 0 #0000;
+}
+
+:where(.ion-palette-dark) .giver-hero app-avatar {
+  border-radius: 9999px;
+  box-shadow:
+    0 0 72px 26px color-mix(in srgb, var(--gift-amber) 20%, transparent),
+    0 0 0 1px rgb(255 255 255 / 0.12);
 }
 
 /*
@@ -2322,6 +2487,8 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
  * ritmos que no calzan entre sí (4,3 s y 2,9 s): donde se cruzan sus luces brilla más, y eso no se
  * repite igual en mucho rato.
  *
+ * Es el mismo en escritorio, en tu foto de la barra superior (.top-bar-profile), más chico.
+ *
  * Van en el enlace (.tab-bar-profile) y no en la foto, centradas donde está ella: dentro de la foto,
  * el halo taparía la separación entre la foto y su aro. Con z-index -1 quedan sobre el vidrio de la
  * barra y bajo la foto. La subida usa `translate` y `scale`, el giro `rotate` y el respiro
@@ -2341,8 +2508,8 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
   --halo-wait: 0.3s;
 }
 
-.tab-bar-profile::before,
-.tab-bar-profile::after {
+:is(.tab-bar-profile, .top-bar-profile)::before,
+:is(.tab-bar-profile, .top-bar-profile)::after {
   content: '';
   position: absolute;
   top: var(--halo-top);
@@ -2359,7 +2526,7 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
 }
 
 /* Una luz ancha y suave, una chispa clara y angosta, y una tenue: a 120°, 94° y 146° entre sí. */
-.tab-bar-profile[aria-current]::before {
+:is(.tab-bar-profile, .top-bar-profile)[aria-current]::before {
   background: conic-gradient(
     transparent 0deg,
     color-mix(in srgb, var(--gift-amber) 60%, transparent) 18deg,
@@ -2380,7 +2547,7 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
 }
 
 /* Una luz naranja muy ancha y una chispa angosta, lejos de ella. */
-.tab-bar-profile[aria-current]::after {
+:is(.tab-bar-profile, .top-bar-profile)[aria-current]::after {
   background: conic-gradient(
     transparent 0deg,
     color-mix(in srgb, var(--color-orange-400) 45%, transparent) 28deg,
@@ -2512,41 +2679,6 @@ ion-popover.user-menu ion-item.user-menu-sign-out {
 .giving-summary:focus-visible {
   outline: 2px solid var(--accent-text);
   outline-offset: 2px;
-}
-
-/* Tú, al pie del menú lateral (app.ts): separado de las secciones por una línea tenue y sin la
-   sombra de Ionic, con tu foto en el aro con separación. */
-ion-menu.app-menu ion-footer.footer-md,
-ion-menu.app-menu ion-footer.footer-ios {
-  box-shadow: none;
-}
-
-ion-menu.app-menu ion-footer {
-  padding-block: 0.5rem;
-  border-top: 1px solid rgb(0 0 0 / 0.06);
-  background: transparent;
-}
-
-:where(.ion-palette-dark) ion-menu.app-menu ion-footer {
-  border-top-color: rgb(255 255 255 / 0.07);
-}
-
-ion-menu.app-menu ion-footer ion-item {
-  --min-height: 3.25rem;
-}
-
-/* El aro de la foto, más chico que en los perfiles y apagado hasta que estás en Mi perfil. */
-.app-menu-avatar {
-  margin-inline-end: 0.75rem;
-  box-shadow: 0 0 0 1.5px rgb(0 0 0 / 0.12);
-}
-
-:where(.ion-palette-dark) .app-menu-avatar {
-  box-shadow: 0 0 0 1.5px rgb(255 255 255 / 0.16);
-}
-
-ion-menu.app-menu ion-item.selected .app-menu-avatar {
-  box-shadow: 0 0 0 2px var(--gift-amber);
 }
 
 /* Al volver a una sección desde una pantalla sin sección (o al encenderse por primera vez), la
