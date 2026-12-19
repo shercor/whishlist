@@ -48,7 +48,7 @@ import { confirmLeavingAll } from './list-picker';
               aria-hidden="true"
               class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-amber-50 dark:bg-amber-500/15"
             >
-              <span class="gift-mark size-6 opacity-80"></span>
+              <span class="gift-mark size-6"></span>
             </span>
           }
           <div class="min-w-0 flex-1">

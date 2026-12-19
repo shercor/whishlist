@@ -934,12 +934,26 @@ ion-header ion-toolbar {
   outline-offset: -2px;
 }
 
-/* El regalo de patron-regalos.svg, en ámbar. Con tamaño propio: <span class="gift-mark size-6">. */
+/*
+ * El regalo del logo, sin los destellos: lo que va en un regalo o una lista sin foto. Con tamaño
+ * propio: <span class="gift-mark size-6">. Las imágenes las saca del logo
+ * .claude/skills/diseno-wishlist/scripts/regalo-sin-destellos.py.
+ *
+ * Como el logo, hay dos: cinta oscura sobre fondo claro y cinta blanca sobre fondo oscuro. En modo
+ * oscuro casi todos sus recuadros son ámbar translúcido sobre vidrio (oscuros), salvo la foto de la
+ * tarjeta de regalo, que es crema sobre blanco (.gift-card-media): ahí sigue la cinta oscura.
+ */
 .gift-mark {
   display: inline-block;
-  background-color: var(--gift-amber);
-  -webkit-mask: var(--gift-icon) center / contain no-repeat;
-  mask: var(--gift-icon) center / contain no-repeat;
+  background: url('./regalo-sobre-claro.png') center / contain no-repeat;
+}
+
+:where(.ion-palette-dark) .gift-mark {
+  background-image: url('./regalo-sobre-oscuro.png');
+}
+
+:where(.ion-palette-dark) .gift-card-media .gift-mark {
+  background-image: url('./regalo-sobre-claro.png');
 }
 
 /* El mismo regalo, chico, antes de un texto (era el de la barra superior, que hoy lleva el ícono

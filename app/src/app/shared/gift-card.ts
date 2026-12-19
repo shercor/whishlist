@@ -39,7 +39,7 @@ import { priorityOf } from './priority';
           aria-hidden="true"
           class="flex size-full items-center justify-center bg-amber-50 dark:bg-amber-500/10"
         >
-          <span class="gift-mark size-14 opacity-80"></span>
+          <span class="gift-mark size-14"></span>
         </div>
       }
       <span

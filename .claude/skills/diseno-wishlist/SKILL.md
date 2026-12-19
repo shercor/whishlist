@@ -246,8 +246,11 @@ Son tres recursos que se repiten y amarran la identidad:
   el relleno ampliado y borroso, y la segunda la foto en `object-fit: contain`.
   La foto toca los bordes por su lado largo y el resto se llena con ella misma
   borrosa sobre crema. Vale para tarjetas y para miniaturas en hojas.
-- **Sin foto:** el regalo de la marca (`.gift-mark`) sobre crema
-  (`bg-amber-50 dark:bg-amber-500/10`, sobre blanco). Nunca una inicial gris.
+- **Sin foto:** el regalo del logo, sin sus destellos (`.gift-mark`), sobre
+  crema (`bg-amber-50 dark:bg-amber-500/10`, sobre blanco), sin bajarle la
+  opacidad. Son dos imágenes, como el logo: cinta oscura sobre fondo claro y
+  blanca sobre oscuro, y la clase elige sola. Las saca del logo
+  `scripts/regalo-sin-destellos.py`; si cambia el logo, se vuelve a correr. Nunca una inicial gris.
   Una lista lleva el mismo regalo en un recuadro redondeado
   (`rounded-xl bg-amber-50 dark:bg-amber-500/15`). Las iniciales quedan solo
   para las personas (`app-avatar`).
