@@ -1025,6 +1025,90 @@ paths:
         '204': { description: "Todos los tokens revocados." }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
+  /auth/google:
+    get:
+      tags: [Sesión]
+      summary: Ir a Google para entrar o crear la cuenta
+      description: |
+        No la llama la app: el navegador **navega** aquí desde «Continuar con
+        Google» y sale redirigido a Google para elegir la cuenta. Deja una
+        cookie con un `state` al azar, que la vuelta tiene que traer igual
+        (así nadie puede hacer entrar a otro con un link armado).
+
+        Sin las claves de Google configuradas, vuelve a `/login?google=no-disponible`.
+      security: []
+      parameters:
+        - name: volver
+          in: query
+          required: false
+          description: Ruta de la app adonde ir después de entrar (`/s/abc123`). Otro sitio se ignora.
+          schema: { type: string, maxLength: 500 }
+      responses:
+        '302': { description: "A Google, o de vuelta a la entrada si no está disponible." }
+        '429': { description: "Más de diez intentos por minuto desde la misma ip." }
+
+  /auth/google/callback:
+    get:
+      tags: [Sesión]
+      summary: Volver de Google
+      description: |
+        Adonde Google devuelve el navegador (la dirección registrada en Google
+        Cloud). Cambia el `code` por los datos de la persona, pidiéndoselos a
+        Google con la clave secreta, y busca su cuenta: la que ya entró con
+        Google, o la que tiene ese correo (que queda unida a Google), o una
+        nueva con un usuario sacado del correo.
+
+        Vuelve a la app, siempre a una dirección relativa:
+        - bien: `/login#google={código}` (con `?volver=` si venía), un código
+          de un solo uso que dura dos minutos y se cambia en `POST /auth/google/token`.
+          Va después del `#`, que no viaja a ningún servidor;
+        - mal: `/login?google=cancelado`, `error` o `sin-correo` (Google no
+          verificó el correo de esa cuenta).
+      security: []
+      parameters:
+        - { name: code, in: query, required: false, schema: { type: string } }
+        - { name: state, in: query, required: false, schema: { type: string } }
+        - { name: error, in: query, required: false, description: "Lo manda Google si la persona canceló.", schema: { type: string } }
+      responses:
+        '302': { description: "De vuelta a la entrada de la app." }
+        '429': { description: "Más de diez intentos por minuto desde la misma ip." }
+
+  /auth/google/token:
+    post:
+      tags: [Sesión]
+      summary: Cambiar el código de Google por un token
+      description: |
+        El último paso de entrar con Google: responde igual que `POST /tokens`.
+        El código sirve una sola vez y vence a los dos minutos.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, device_name]
+              properties:
+                code: { type: string, maxLength: 100 }
+                device_name: { type: string, maxLength: 100, examples: ["Navegador web"] }
+      responses:
+        '201':
+          description: Token creado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string, description: "Se muestra **una sola vez**." }
+                  user: { $ref: '#/components/schemas/User' }
+        '422':
+          description: El código no existe, ya se usó o venció.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValidationError' }
+              example: { message: "El ingreso con Google venció. Prueba de nuevo.", errors: { code: ["El ingreso con Google venció. Prueba de nuevo."] } }
+        '429': { description: "Más de diez intentos por minuto desde la misma ip." }
+
   /tokens/current:
     delete:
       tags: [Sesión]

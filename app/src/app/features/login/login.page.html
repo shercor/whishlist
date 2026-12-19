@@ -29,6 +29,9 @@
       style="--i: 5"
       (submit)="submit($event)"
     >
+      <app-google-button [volver]="volver" [busy]="googleBusy()" />
+      <p class="or-divider m-0">o con tu correo</p>
+
       <label class="flex flex-col gap-1.5 text-sm font-medium">
         Correo
         <input

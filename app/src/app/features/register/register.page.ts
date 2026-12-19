@@ -5,12 +5,13 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ThemeService } from '../../core/theme/theme.service';
 import { returnUrl } from '../../core/auth/return-url';
 import { errorMessage } from '../../core/http/api-error';
+import { GoogleButton } from '../../shared/google-button';
 import { ThemeToggle } from '../../shared/theme-toggle';
 
 /** Crear una cuenta. Sin verificar el correo: al terminar quedas dentro, como en la web. */
 @Component({
   selector: 'app-register',
-  imports: [RouterLink, ThemeToggle, IonButton, IonContent, IonSpinner],
+  imports: [GoogleButton, RouterLink, ThemeToggle, IonButton, IonContent, IonSpinner],
   templateUrl: './register.page.html',
   styleUrl: '../login/login.page.scss',
 })
@@ -20,6 +21,8 @@ export class RegisterPage {
   protected readonly theme = inject(ThemeService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  /** La página adonde volver después de crear la cuenta, también al ir y volver de Google. */
+  protected readonly volver = this.route.snapshot.queryParamMap.get('volver');
 
   protected readonly name = signal('');
   protected readonly username = signal('');

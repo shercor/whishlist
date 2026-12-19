@@ -51,6 +51,26 @@ export class AuthService {
     this.start(response);
   }
 
+  /**
+   * Adónde navegar para entrar con Google: la API manda a Google y de vuelta a /login con un código
+   * de un solo uso (loginWithGoogle). Es una navegación, no una llamada: Google necesita la página.
+   */
+  googleUrl(volver: string | null): string {
+    const query = volver ? `?${new URLSearchParams({ volver })}` : '';
+    return `${environment.apiUrl}/auth/google${query}`;
+  }
+
+  /** El código de un solo uso que trajo la vuelta de Google, por su token. Deja dentro, como entrar. */
+  async loginWithGoogle(code: string): Promise<void> {
+    const response = await firstValueFrom(
+      this.http.post<LoginResponse>(`${environment.apiUrl}/auth/google/token`, {
+        code,
+        device_name: DEVICE_NAME,
+      }),
+    );
+    this.start(response);
+  }
+
   private start(response: LoginResponse): void {
     localStorage.setItem(TOKEN_KEY, response.token);
     this.currentToken.set(response.token);

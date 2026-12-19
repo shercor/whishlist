@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\BirthdayController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\FollowController;
 use App\Http\Controllers\Api\V1\GiftController;
+use App\Http\Controllers\Api\V1\GoogleSignInController;
 use App\Http\Controllers\Api\V1\GroupController;
 use App\Http\Controllers\Api\V1\GroupLinkController;
 use App\Http\Controllers\Api\V1\GroupMemberController;
@@ -56,6 +57,15 @@ Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::post('users', [RegistrationController::class, 'store'])
         ->name('users.store')
         ->middleware('throttle:10,1');
+
+    // Entrar o crear la cuenta con Google: ir a Google, volver de Google y cambiar
+    // el código de un solo uso por el token. Los dos primeros son navegaciones del
+    // navegador, no llamadas de la app (GoogleSignInController).
+    Route::middleware('throttle:10,1')->group(function () {
+        Route::get('auth/google', [GoogleSignInController::class, 'redirect'])->name('auth.google.redirect');
+        Route::get('auth/google/callback', [GoogleSignInController::class, 'callback'])->name('auth.google.callback');
+        Route::post('auth/google/token', [GoogleSignInController::class, 'token'])->name('auth.google.token');
+    });
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::delete('tokens/current', [TokenController::class, 'destroy'])->name('tokens.destroy');

@@ -28,6 +28,10 @@
       style="--i: 5"
       (submit)="submit($event)"
     >
+      <!-- Con Google no hay que inventar contraseña: si la cuenta no existe, se crea. -->
+      <app-google-button [volver]="volver" />
+      <p class="or-divider m-0">o con tu correo</p>
+
       <label class="flex flex-col gap-1.5 text-sm font-medium">
         Tu nombre
         <input
