@@ -75,7 +75,7 @@ El usuario confía en ella para **la estructura y las ideas**, no para el
 | `app/public/tinamo-sobre-*.png` | El nombre de la marca, «tinamo», en sus dos versiones (letras blancas o casi negras) |
 | `app/public/icono-sobre-*.png` | El ícono: el regalo con sus destellos (cinta blanca u oscura), para la barra superior |
 | `app/public/favicon.ico`, `apple-touch-icon.png` | El regalo sin destellos, para la pestaña del navegador y la pantalla de inicio del iPhone |
-| `.claude/skills/diseno-wishlist/marca/` | Las fuentes de la marca: el nombre original y el logo anterior, de donde sale el regalo. `scripts/marca.py` saca de ahí los archivos de arriba |
+| `.claude/skills/diseno-wishlist/marca/` | Las fuentes de la marca: el nombre original, el logo anterior (de donde sale el regalo) y `kit-de-marca.png`, la guía oficial. `scripts/marca.py` saca de ahí los archivos de arriba |
 | `app/src/app/shared/` | Piezas compartidas: `avatar.ts`, `settings-menu.ts` (la tuerca de configuración), `tab-bar.ts`, `top-bar.ts`, `sign-out.ts` |
 | `app/src/app/core/theme/theme.service.ts` | Modo claro u oscuro, por clase (`.ion-palette-dark` en `<html>`) y elegible |
 
@@ -586,8 +586,18 @@ Son tres recursos que se repiten y amarran la identidad:
     `[src]="theme.isDark() ? 'tinamo-sobre-oscuro.png' : 'tinamo-sobre-claro.png'"`,
     con `alt="tinamo"`.
   - **El ícono** (el regalo ámbar con su cinta): en la barra superior, con
-    destellos; sin ellos, en la pestaña del navegador, la pantalla de inicio
-    del iPhone y lo que no tiene foto (`.gift-mark`).
+    destellos; sin ellos, en lo que no tiene foto (`.gift-mark`) y, sobre el
+    «crema cálido» del kit (`#FBF9F4`), como ícono de la app (la pantalla de
+    inicio del iPhone) y en la pestaña del navegador, dentro de un cuadrado
+    redondeado: sin él, la cinta oscura se perdía en las pestañas oscuras.
+  - **La guía de la marca es `marca/kit-de-marca.png`**: el nombre en sus dos
+    versiones, el regalo como símbolo principal (ícono de la app, avatar de
+    redes y favicon), la «t» con cinta como alternativa que no se usa y la
+    paleta. Se eligió el regalo y no la «t» porque el nombre no dice de qué es
+    la app: el ícono tiene que decir «regalos», y la «t» a 32 px ya no lo dice.
+    Dos diferencias con la app sin decidir todavía: el nombre del kit une la
+    «n» con la «a» con un trazo ámbar (el de la app no), y su ámbar es
+    `#FF9F00` (el de la app, `#f59e0b`).
   - En los textos de la interfaz, «tinamo» (“Únete a «Navidad» en tinamo”).
     "wishlist" y "whishlist" quedan solo en el código (carpetas, clases, claves
     guardadas, `APP_NAME`, que nombra los contenedores de Docker): no los

@@ -8,6 +8,8 @@ y los íconos del navegador. Las fuentes están en .claude/skills/diseno-wishlis
 - logo-wishlist-sobre-*.png: el logo anterior, del que sale el regalo (el ícono). De ahí, la pieza
   más grande de la izquierda, sin los destellos, que son piezas sueltas: para los regalos y las
   listas sin foto (.gift-mark), el favicon y el ícono de la pantalla de inicio del iPhone.
+- kit-de-marca.png: la guía de la marca. No se lee de aquí, pero de ahí salen el crema y la
+  proporción del ícono de la app y del favicon («símbolo principal»: el regalo sobre crema).
 
     python3 .claude/skills/diseno-wishlist/scripts/marca.py
 
@@ -17,7 +19,7 @@ Volver a correrlo si cambia alguna fuente.
 from collections import deque
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 RAIZ = Path(__file__).resolve().parents[4]
 FUENTES = Path(__file__).resolve().parents[1] / 'marca'
@@ -28,8 +30,10 @@ ESTILOS = RAIZ / 'app' / 'src'
 VISIBLE = 10  # Alfa desde el que un píxel cuenta como parte del dibujo.
 # El negro del texto del logo anterior sobre fondo claro: neutral-900, apenas más claro que negro.
 TINTA = (23, 23, 23)
-# Crema de los regalos sin foto (amber-50): el fondo del ícono del iPhone.
-CREMA = (255, 251, 235)
+# El «crema cálido» del kit de marca (#FBF9F4): el fondo del ícono de la app y del favicon.
+CREMA = (251, 249, 244)
+# Aire alrededor del regalo en el ícono, como en el kit: el regalo ocupa cerca de tres cuartos.
+MARGEN_ICONO = 0.13
 # Alto del nombre en el archivo: el doble de lo más grande que se muestra (en la pantalla de entrar).
 ALTO_NOMBRE = 240
 
@@ -123,11 +127,19 @@ regalos = {
 for fondo, imagen in regalos.items():
     guardar(imagen, ESTILOS / f'regalo-sobre-{fondo}.png')
 
-# La pestaña del navegador: el regalo con cinta oscura, que se lee sobre pestañas claras y oscuras.
-# Sin destellos: a 16 px serían puntos sueltos.
-favicon = en_cuadrado(regalos['claro'], 256, 0.02)
+# La pestaña del navegador: como en el kit, el regalo sobre un cuadrado crema redondeado. Sin el
+# cuadrado, la cinta oscura se perdía en las pestañas oscuras. Sin destellos: a 16 px serían puntos
+# sueltos. Se dibuja grande y el .ico lo achica.
+LADO_FAVICON = 256
+favicon = Image.new('RGBA', (LADO_FAVICON, LADO_FAVICON), (0, 0, 0, 0))
+ImageDraw.Draw(favicon).rounded_rectangle(
+    (0, 0, LADO_FAVICON - 1, LADO_FAVICON - 1), radius=round(LADO_FAVICON * 0.22), fill=(*CREMA, 255)
+)
+favicon.alpha_composite(en_cuadrado(regalos['claro'], LADO_FAVICON, 0.1))
 favicon.save(PUBLICO / 'favicon.ico', sizes=[(16, 16), (32, 32), (48, 48)])
 print('app/public/favicon.ico', [16, 32, 48])
 
-# La pantalla de inicio del iPhone: sobre crema y con aire, porque iOS le redondea las esquinas.
-guardar(en_cuadrado(regalos['claro'], 180, 0.18, (*CREMA, 255)), PUBLICO / 'apple-touch-icon.png')
+# La pantalla de inicio del iPhone: el cuadrado entero, porque iOS le redondea las esquinas solo.
+guardar(
+    en_cuadrado(regalos['claro'], 180, MARGEN_ICONO, (*CREMA, 255)), PUBLICO / 'apple-touch-icon.png'
+)
