@@ -21,8 +21,16 @@ describe('MyGiftSheet', () => {
     wishlists: [cumple],
   };
 
-  /** `answer` es lo que se responde a lo que pregunte; `asked`, lo que preguntó. */
-  async function render(wishlist: Wishlist | null, shown: Gift = gift, answer = true) {
+  /**
+   * `answer` es lo que se responde a lo que pregunte; `asked`, lo que preguntó. `lists`, las listas
+   * mías que devuelve la API.
+   */
+  async function render(
+    wishlist: Wishlist | null,
+    shown: Gift = gift,
+    answer = true,
+    lists: Wishlist[] = [cumple, navidad],
+  ) {
     const asked: string[] = [];
     await TestBed.configureTestingModule({
       imports: [MyGiftSheet],
@@ -53,8 +61,8 @@ describe('MyGiftSheet', () => {
     backend
       .expectOne(({ url }) => url === `${api}/wishlists`)
       .flush({
-        data: [cumple, navidad],
-        meta: { current_page: 1, last_page: 1, per_page: 20, total: 2 },
+        data: lists,
+        meta: { current_page: 1, last_page: 1, per_page: 20, total: lists.length },
       });
     const settle = async () => {
       await new Promise((resolve) => setTimeout(resolve));
@@ -108,6 +116,37 @@ describe('MyGiftSheet', () => {
     const body = view.backend.expectOne(`${api}/gifts/1`).request.body;
     expect(body.in_all_wishlists).toBe(true);
     expect(body).not.toHaveProperty('wishlist_ids');
+  });
+
+  it('con muchas listas, las marcadas al abrir van primero y el título dice cuántas', async () => {
+    const many = Array.from(
+      { length: 8 },
+      (_, index) => ({ id: 100 + index, name: `Lista ${index + 1}` }) as Wishlist,
+    );
+    const view = await render(null, { ...gift, wishlists: [many[5]] }, true, many);
+
+    const names = [...view.root.querySelectorAll('app-list-picker .list-picker-options label')].map(
+      (label) => label.textContent?.trim(),
+    );
+    expect(names).toEqual([
+      'Lista 6',
+      'Lista 1',
+      'Lista 2',
+      'Lista 3',
+      'Lista 4',
+      'Lista 5',
+      'Lista 7',
+      'Lista 8',
+    ]);
+    expect(view.root.querySelector('app-list-picker legend')?.textContent).toContain('1 de 8');
+
+    // Marcar otra no las reordena: nada salta bajo el dedo.
+    view.boxes()[3].click();
+    await view.settle();
+    expect(view.root.querySelector('app-list-picker legend')?.textContent).toContain('2 de 8');
+    expect(
+      view.root.querySelector('app-list-picker .list-picker-options label')?.textContent?.trim(),
+    ).toBe('Lista 6');
   });
 
   it('desmarcar «Todas mis listas» deja las listas sin marcar, para elegirlas', async () => {

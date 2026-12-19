@@ -9,7 +9,8 @@ import { Notify } from '../../shared/notify';
 /**
  * En qué listas va un regalo: «Todas mis listas», que incluye las que cree después, o una casilla
  * por cada lista mía. Lo usan Agregar regalo (del catálogo y escrito a mano) y la hoja de un regalo
- * mío.
+ * mío. Con muchas listas, las casillas se desplazan en su propia caja (.list-picker-options) en vez
+ * de empujar hacia abajo lo que viene después.
  *
  * Con «Todas mis listas» marcada, las de cada lista se ven marcadas y bloqueadas, con un candado:
  * así se lee que está en todas y que para elegir hay que desmarcarla primero. Marcar todas las
@@ -22,15 +23,18 @@ import { Notify } from '../../shared/notify';
     <fieldset class="m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0">
       <legend [class]="withTitle() ? 'mb-1.5 p-0 text-sm font-medium' : 'sr-only'">
         En qué listas va
+        @if (count(); as count) {
+          <span class="font-normal text-neutral-500 dark:text-neutral-400">· {{ count }}</span>
+        }
       </legend>
-      <div class="flex flex-col gap-2">
-        <label class="control pressable self-start">
-          <input type="checkbox" class="shrink-0" [checked]="all()" (change)="toggleAll()" />
-          Todas mis listas
-        </label>
+      <label class="control pressable self-start">
+        <input type="checkbox" class="shrink-0" [checked]="all()" (change)="toggleAll()" />
+        Todas mis listas
+      </label>
+      <div class="list-picker-body mt-0.5 flex flex-col gap-1.5">
         @if (wishlists(); as lists) {
           @if (lists.length > 0) {
-            <div class="flex flex-wrap gap-2">
+            <div class="list-picker-options flex flex-wrap gap-2">
               @for (list of lists; track list.id) {
                 <label
                   class="control max-w-full"
@@ -60,11 +64,11 @@ import { Notify } from '../../shared/notify';
             <ion-skeleton-text animated class="m-0 h-10 w-24 rounded-lg" />
           </div>
         }
+        <p class="hint m-0">{{ hint() }}</p>
       </div>
-      <p class="hint m-0">{{ hint() }}</p>
     </fieldset>
   `,
-  host: { class: 'block' },
+  host: { class: 'block', '[class.list-picker-fill]': 'fill()' },
 })
 export class ListPicker {
   /** Los id de las listas elegidas. Con `all`, no cuentan. */
@@ -73,9 +77,26 @@ export class ListPicker {
   readonly all = model.required<boolean>();
   /** Sin él, la pantalla ya puso el título arriba y aquí queda solo para lectores de pantalla. */
   readonly withTitle = input(true);
+  /**
+   * Con la hoja ancha, la caja de las listas crece hasta el alto que deja la pantalla, en vez de su
+   * alto fijo (la hoja de un regalo mío, bajo la foto). Ver .list-picker-fill en tailwind.css.
+   */
+  readonly fill = input(false);
 
   protected readonly wishlists = signal<Wishlist[] | null>(null);
   private readonly failed = signal(false);
+
+  /**
+   * Cuántas van marcadas, junto al título, solo con muchas listas: ahí algunas quedan fuera de la vista
+   * en la caja con scroll.
+   */
+  protected readonly count = computed(() => {
+    const total = this.wishlists()?.length ?? 0;
+    if (total <= 6) {
+      return null;
+    }
+    return this.all() ? `todas (${total})` : `${this.selected().length} de ${total}`;
+  });
 
   protected readonly hint = computed(() => {
     if (this.failed()) {
@@ -103,7 +124,14 @@ export class ListPicker {
     addIcons({ lockClosedOutline });
     inject(WishlistsService)
       .all()
-      .then((lists) => this.wishlists.set(lists))
+      // Las marcadas al abrir, primero: con muchas listas, se ven sin buscarlas en la caja con scroll.
+      // Después no se reordenan, para que nada salte bajo el dedo.
+      .then((lists) => {
+        const chosen = new Set(this.selected());
+        this.wishlists.set(
+          [...lists].sort((a, b) => Number(chosen.has(b.id)) - Number(chosen.has(a.id))),
+        );
+      })
       .catch(() => {
         this.failed.set(true);
         this.wishlists.set([]);

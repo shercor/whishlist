@@ -336,6 +336,7 @@
   <!-- En el teléfono es una hoja que sube desde abajo; en escritorio, una tarjeta al centro. -->
   <ion-modal
     class="auto-height"
+    [class.tall]="wishlist()?.is_mine"
     [isOpen]="modalOpen()"
     [breakpoints]="sheet ? [0, 1] : undefined"
     [initialBreakpoint]="sheet ? 1 : undefined"

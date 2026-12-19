@@ -411,6 +411,13 @@ Son tres recursos que se repiten y amarran la identidad:
     desmarcarla, quedan todas sin marcar, para elegirlas; y si se marcan todas
     una por una, «Todas mis listas» se vuelve a marcar sola. Así nunca se ven
     las dos cosas a la vez, que no se distinguen (Sebastián lo pidió así).
+  - **Con muchas listas**, las casillas se desplazan en su propia caja
+    (`.list-picker-options`, de unas cuatro filas), con el borde de abajo
+    desvanecido mientras queda algo más; no empujan lo que viene después. Las
+    marcadas al abrir van primero (después no se reordenan, para que nada salte
+    bajo el dedo) y, desde 7 listas, el título dice cuántas van ("En qué listas
+    va · 2 de 28"). En la base de desarrollo Ana tiene 28 listas para probarlo
+    (creadas a mano: los seeders no las traen).
   - Guardar sin ninguna lista pregunta antes ("No está en ninguna lista", con
     "Guardar solo para mí" y "Elegir listas", `confirmWithoutList`). En la hoja
     de un regalo propio, solo si antes estaba en alguna.
@@ -492,6 +499,25 @@ Son tres recursos que se repiten y amarran la identidad:
   desde abajo (`breakpoints [0, 1]`) y en escritorio son una tarjeta de 28rem.
   Arriba llevan un `h2` y el botón de cerrar (`fill="clear" color="medium"`).
   Con un formulario largo, `.tall` y el botón de guardar en `.sheet-footer`.
+- **La hoja de un regalo mío** (`my-gift-sheet.html`): la foto manda, porque
+  es lo que más se reconoce de un regalo (Sebastián pidió darle protagonismo).
+  - En el teléfono va arriba, a todo el ancho y apaisada (`.gift-hero-photo`,
+    4:3; sin foto, más baja), con cerrar encima; el nombre, la categoría y el
+    precio, debajo.
+  - **Las listas van después de lo que se cambia siempre** (cómo lo llamas,
+    las notas, la prioridad), porque pueden ser muchas y empujaban todo hacia
+    abajo (Sebastián lo pidió así). En el teléfono, al final, antes de Ya lo
+    recibí y Eliminar. En escritorio (la hoja es ancha, `.tall`): arriba, la
+    foto cuadrada a la izquierda, con Ya lo recibí, Sacar y Eliminar debajo, y
+    el nombre y los campos a la derecha; abajo, a todo el ancho y tras una
+    línea tenue, las listas, varias por fila, con `[fill]`: su caja crece con
+    el alto de la pantalla, hasta 13rem. Bajo la foto quedaban en una columna
+    angosta y el lado derecho se veía vacío.
+  - Cambiar y quitar la foto van sobre ella, abajo a la derecha, en
+    `.photo-button`: vidrio oscuro con texto blanco, que se lee sobre una foto
+    clara u oscura. Sin foto, todo el recuadro (punteado) sube una.
+  - Guardar queda pegado abajo (`.sheet-footer`), a todo el ancho en el
+    teléfono.
 - **Las secciones son cuatro y tu perfil**, definidas en `shared/navigation.ts`
   (`SECTIONS` y `PROFILE`): Mis deseos, Regalar, Amigos y Notificaciones, esta
   última siempre al final. Cada una es un trabajo distinto: lo que pides, lo
@@ -746,7 +772,8 @@ TOKEN=$(docker compose exec -T app php artisan tinker --execute \
 # 2. Las capturas (carpeta de salida en el scratchpad de la sesión):
 node .claude/skills/diseno-wishlist/scripts/capturas.mjs --token="$TOKEN" \
   --out=<carpeta> --paths=/listas/1,/perfil --widths=420,1280 --themes=oscuro,claro \
-  [--hover='.card > .tappable-row'] [--click=.settings-trigger] [--scroll=300]
+  [--hover='.card > .tappable-row'] [--click=.settings-trigger] [--scroll=300] \
+  [--scroll-modal=600] [--height=1000]
 
 # 3. Revocar el token al terminar:
 curl -s -X DELETE localhost:8080/api/v1/tokens/current \

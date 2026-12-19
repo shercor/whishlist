@@ -1,61 +1,34 @@
-<div class="modal-body p-4 md:p-5">
-  <div class="mb-3 flex items-start justify-between gap-3">
-    <h2 class="m-0 text-lg font-semibold">{{ gift().name }}</h2>
-    <ion-button
-      fill="clear"
-      color="medium"
-      class="-mt-1 -mr-2 shrink-0"
-      (click)="closed.emit()"
-      aria-label="Cerrar"
-    >
-      <ion-icon slot="icon-only" name="close-outline" />
-    </ion-button>
-  </div>
+<!--
+  La foto manda: en el teléfono va arriba, a todo el ancho, con cerrar encima; en escritorio (la hoja
+  es ancha, .tall) va a la izquierda y el resto a la derecha.
 
-  @if (gift().product; as product) {
-    <div class="mb-4 flex gap-4">
-      @if (product.image) {
-        <div class="photo-frame size-24 shrink-0 rounded-xl ring-1 ring-black/5 dark:ring-white/10">
-          <img [src]="product.image" alt="" aria-hidden="true" />
-          <img [src]="product.image" alt="" />
-        </div>
-      } @else if (product.is_mine) {
-        <!-- Ficha mía sin foto: el hueco a la vista, para que se note que se puede poner una. -->
-        <span
-          aria-hidden="true"
-          class="flex size-24 shrink-0 items-center justify-center rounded-xl bg-amber-50 dark:bg-amber-500/10"
-        >
-          <span class="gift-mark size-10"></span>
-        </span>
-      }
-      <div class="min-w-0 text-sm">
-        @if (product.name !== gift().name) {
-          <p class="m-0 font-medium">{{ product.name }}</p>
-        }
-        <p class="m-0 text-neutral-500 dark:text-neutral-400">
-          {{ product.category?.name }}
-          @if (product.reference_price) {
-            · {{ formatPrice(product.reference_price, product.currency) }}
-          }
-        </p>
-        @if (product.description) {
-          <p class="mt-1 mb-0">{{ product.description }}</p>
-        }
-        @if (product.url) {
-          <a
-            [href]="product.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="mt-2 inline-flex items-center gap-1 font-medium text-[var(--accent-text)]"
-          >
-            Ver dónde se consigue
-            <ion-icon name="open-outline" aria-hidden="true" />
-          </a>
-        }
-        <!-- La foto la cambia solo quien escribió la ficha; el catálogo curado no tiene dueño. -->
-        @if (product.is_mine) {
-          <div class="mt-3 flex flex-wrap items-center gap-3">
-            <label class="control pressable w-fit" [class.opacity-60]="photoBusy()">
+  Las listas van después de lo que se cambia siempre (el nombre, las notas, la prioridad), porque
+  pueden ser muchas, y en su propia caja con scroll: así nunca empujan lo demás hacia abajo. En el
+  teléfono, al final; en escritorio, debajo de las dos columnas y a todo el ancho, donde caben varias
+  por fila. Lo que se hace con el regalo (recibido, sacar, eliminar) va bajo la foto, en el hueco
+  que deja al lado del formulario.
+
+  Guardar queda pegado abajo (.sheet-footer), a la vista aunque se esté arriba mirando la foto.
+-->
+<form class="modal-body @container p-4 pb-0 md:p-5 md:pb-0" (submit)="save($event)">
+  <div
+    class="grid grid-cols-1 gap-5 @2xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] @2xl:grid-rows-[auto_1fr_auto] @2xl:gap-x-8 @2xl:gap-y-4"
+  >
+    @if (gift().product; as product) {
+      <div class="flex flex-col gap-2 @2xl:col-start-1 @2xl:row-start-1">
+        <div class="relative">
+          @if (product.image) {
+            <div
+              class="photo-frame gift-hero-photo rounded-2xl ring-1 ring-black/5 dark:ring-white/10"
+            >
+              <img [src]="product.image" alt="" aria-hidden="true" />
+              <img [src]="product.image" alt="" />
+            </div>
+          } @else if (product.is_mine) {
+            <!-- Ficha mía sin foto: el hueco entero sube una, para que se note que se puede poner. -->
+            <label
+              class="gift-hero-photo is-empty pressable flex cursor-pointer flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-neutral-300 bg-amber-50/60 text-sm font-semibold text-[var(--accent-text)] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent-text)] dark:border-white/15 dark:bg-amber-500/10"
+            >
               <input
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
@@ -63,135 +36,249 @@
                 [disabled]="photoBusy()"
                 (change)="pickPhoto($event)"
               />
-              @if (photoBusy()) {
-                <ion-spinner name="crescent" class="size-4" aria-label="Subiendo" />
-              } @else {
+              <span class="gift-mark size-16" aria-hidden="true"></span>
+              <span class="inline-flex items-center gap-1.5">
                 <ion-icon name="image-outline" aria-hidden="true" />
-              }
-              {{ product.image ? 'Cambiar foto' : 'Subir una foto' }}
+                Subir una foto
+              </span>
             </label>
-            @if (product.image) {
+          } @else {
+            <div
+              aria-hidden="true"
+              class="gift-hero-photo is-empty flex items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-500/10"
+            >
+              <span class="gift-mark size-16"></span>
+            </div>
+          }
+
+          <!-- Cerrar, sobre la foto: en el teléfono no hay otro lugar arriba. En escritorio va junto al nombre. -->
+          <div class="absolute top-2 right-2 @2xl:hidden">
+            <button
+              type="button"
+              class="photo-button icon-only"
+              aria-label="Cerrar"
+              (click)="closed.emit()"
+            >
+              <ion-icon name="close-outline" aria-hidden="true" />
+            </button>
+          </div>
+
+          <!-- La foto la cambia solo quien escribió la ficha; el catálogo curado no tiene dueño. -->
+          @if (product.is_mine && product.image) {
+            <div class="absolute right-2 bottom-2 flex gap-2">
+              <label class="photo-button pressable" [class.opacity-60]="photoBusy()">
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  class="sr-only"
+                  [disabled]="photoBusy()"
+                  (change)="pickPhoto($event)"
+                />
+                <ion-icon name="camera-outline" aria-hidden="true" />
+                Cambiar foto
+              </label>
               <button
                 type="button"
-                class="link-button link-danger text-sm"
+                class="photo-button icon-only pressable"
+                aria-label="Quitar foto"
                 [disabled]="photoBusy()"
                 (click)="removePhoto()"
               >
-                Quitar foto
+                <ion-icon name="trash-outline" aria-hidden="true" />
               </button>
-            }
-          </div>
-          @if (product.is_public) {
-            <p class="hint mt-2 mb-0">
-              Esta ficha está en el catálogo: la foto cambia también para quienes ya la tienen en su
-              lista.
-            </p>
+            </div>
           }
+
+          @if (photoBusy()) {
+            <div
+              class="absolute inset-0 flex items-center justify-center rounded-2xl bg-black/35"
+              animate.enter="enter-pop"
+            >
+              <ion-spinner name="crescent" color="light" aria-label="Subiendo la foto" />
+            </div>
+          }
+        </div>
+
+        @if (product.is_mine && product.is_public) {
+          <p class="hint m-0">Ficha del catálogo: la foto cambia para todos.</p>
         }
       </div>
-    </div>
-  }
-
-  <form class="flex flex-col gap-4" (submit)="save($event)">
-    <app-list-picker [(selected)]="wishlistIds" [(all)]="allLists" />
-
-    <label class="flex flex-col gap-1.5 text-sm font-medium">
-      <span>
-        Cómo lo llamas
-        @if (gift().product; as product) {
-          <span class="font-normal text-neutral-500 dark:text-neutral-400">
-            (en blanco usa «{{ product.name }}»)
-          </span>
-        }
-      </span>
-      <input
-        type="text"
-        class="control w-full"
-        maxlength="200"
-        [value]="alias()"
-        (input)="alias.set(valueOf($event))"
-      />
-    </label>
-
-    <label class="flex flex-col gap-1.5 text-sm font-medium">
-      Notas para quien lo compre
-      <input
-        type="text"
-        class="control w-full"
-        maxlength="500"
-        placeholder="Talla, color, dónde se consigue..."
-        [value]="notes()"
-        (input)="notes.set(valueOf($event))"
-      />
-    </label>
-
-    <fieldset class="m-0 flex flex-col gap-1.5 border-0 p-0">
-      <legend class="mb-1.5 p-0 text-sm font-medium">Cuánto lo quieres</legend>
-      <div class="grid grid-cols-3 gap-2">
-        @for (option of priorities; track option.value) {
-          <label class="control pressable">
-            <input
-              type="radio"
-              name="priority"
-              [checked]="option.value === priority()"
-              (change)="priority.set(option.value)"
-            />
-            {{ option.title }}
-          </label>
-        }
-      </div>
-      <p class="hint m-0">{{ chosenPriority().hint }}</p>
-    </fieldset>
-
-    @if (error(); as message) {
-      <p role="alert" animate.enter="enter-down" class="m-0 text-sm text-red-600 dark:text-red-400">
-        {{ message }}
-      </p>
     }
 
-    <div class="flex justify-end">
-      <ion-button type="submit" class="pressable m-0" [disabled]="busy()">
-        @if (busy()) {
-          <ion-spinner name="crescent" aria-label="Guardando" />
+    <div class="flex min-w-0 flex-col gap-4 @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1">
+      <header class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h2 class="m-0 text-xl leading-tight font-semibold">{{ gift().name }}</h2>
+          @if (gift().product; as product) {
+            @if (product.name !== gift().name) {
+              <p class="mt-1 mb-0 text-sm font-medium">{{ product.name }}</p>
+            }
+            <p class="mt-1 mb-0 text-sm text-neutral-500 dark:text-neutral-400">
+              {{ product.category?.name }}
+              @if (product.reference_price) {
+                ·
+                <span class="font-semibold text-neutral-900 dark:text-neutral-100">
+                  {{ formatPrice(product.reference_price, product.currency) }}
+                </span>
+              }
+            </p>
+          }
+        </div>
+        <!-- Con foto, en el teléfono cerrar va sobre ella. -->
+        @if (gift().product) {
+          <ion-button
+            fill="clear"
+            color="medium"
+            class="-mt-1 -mr-2 hidden shrink-0 @2xl:inline-block"
+            (click)="closed.emit()"
+            aria-label="Cerrar"
+          >
+            <ion-icon slot="icon-only" name="close-outline" />
+          </ion-button>
         } @else {
-          Guardar
+          <ion-button
+            fill="clear"
+            color="medium"
+            class="-mt-1 -mr-2 shrink-0"
+            (click)="closed.emit()"
+            aria-label="Cerrar"
+          >
+            <ion-icon slot="icon-only" name="close-outline" />
+          </ion-button>
         }
-      </ion-button>
-    </div>
-  </form>
+      </header>
 
-  <div
-    class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4 dark:border-white/10"
-  >
-    <button
-      type="button"
-      class="control pressable"
-      [attr.aria-pressed]="gift().received"
-      [disabled]="busy()"
-      (click)="toggleReceived()"
-    >
-      <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
-      {{ gift().received ? 'No lo he recibido' : 'Ya lo recibí' }}
-    </button>
-    <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-      @if (wishlist(); as wishlist) {
-        <button
-          type="button"
-          class="link-button text-sm"
-          [disabled]="busy()"
-          (click)="takeOut(wishlist)"
-        >
-          Sacar de esta lista
-        </button>
+      @if (gift().product; as product) {
+        @if (product.description || product.url) {
+          <div class="-mt-1 flex flex-col gap-2 text-sm">
+            @if (product.description) {
+              <p class="m-0">{{ product.description }}</p>
+            }
+            @if (product.url) {
+              <a
+                [href]="product.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex w-fit items-center gap-1 font-medium text-[var(--accent-text)]"
+              >
+                Ver dónde se consigue
+                <ion-icon name="open-outline" aria-hidden="true" />
+              </a>
+            }
+          </div>
+        }
       }
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        <span>
+          Cómo lo llamas
+          @if (gift().product; as product) {
+            <span class="font-normal text-neutral-500 dark:text-neutral-400">
+              (en blanco usa «{{ product.name }}»)
+            </span>
+          }
+        </span>
+        <input
+          type="text"
+          class="control w-full"
+          maxlength="200"
+          [value]="alias()"
+          (input)="alias.set(valueOf($event))"
+        />
+      </label>
+
+      <label class="flex flex-col gap-1.5 text-sm font-medium">
+        Notas para quien lo compre
+        <input
+          type="text"
+          class="control w-full"
+          maxlength="500"
+          placeholder="Talla, color, dónde se consigue..."
+          [value]="notes()"
+          (input)="notes.set(valueOf($event))"
+        />
+      </label>
+
+      <fieldset class="m-0 flex flex-col gap-1.5 border-0 p-0">
+        <legend class="mb-1.5 p-0 text-sm font-medium">Cuánto lo quieres</legend>
+        <div class="grid grid-cols-3 gap-2">
+          @for (option of priorities; track option.value) {
+            <label class="control pressable">
+              <input
+                type="radio"
+                name="priority"
+                [checked]="option.value === priority()"
+                (change)="priority.set(option.value)"
+              />
+              {{ option.title }}
+            </label>
+          }
+        </div>
+        <p class="hint m-0">{{ chosenPriority().hint }}</p>
+      </fieldset>
+
+      @if (error(); as message) {
+        <p
+          role="alert"
+          animate.enter="enter-down"
+          class="m-0 text-sm text-red-600 dark:text-red-400"
+        >
+          {{ message }}
+        </p>
+      }
+    </div>
+
+    <app-list-picker
+      class="min-w-0 @2xl:col-span-2 @2xl:row-start-3 @2xl:mt-1 @2xl:border-t @2xl:border-neutral-100 @2xl:pt-5 @2xl:dark:border-white/10"
+      [fill]="true"
+      [(selected)]="wishlistIds"
+      [(all)]="allLists"
+    />
+
+    <!-- Lo que se hace con el regalo: al final en el teléfono; bajo la foto en escritorio. -->
+    <div
+      class="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4 dark:border-white/10 @2xl:col-start-1 @2xl:row-start-2 @2xl:self-start @2xl:border-t-0 @2xl:pt-0"
+    >
       <button
         type="button"
-        class="link-button link-danger text-sm"
+        class="control pressable"
+        [attr.aria-pressed]="gift().received"
         [disabled]="busy()"
-        (click)="remove()"
+        (click)="toggleReceived()"
       >
-        Eliminar regalo
+        <ion-icon name="checkmark-circle-outline" aria-hidden="true" />
+        {{ gift().received ? 'No lo he recibido' : 'Ya lo recibí' }}
       </button>
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        @if (wishlist(); as wishlist) {
+          <button
+            type="button"
+            class="link-button text-sm"
+            [disabled]="busy()"
+            (click)="takeOut(wishlist)"
+          >
+            Sacar de esta lista
+          </button>
+        }
+        <button
+          type="button"
+          class="link-button link-danger text-sm"
+          [disabled]="busy()"
+          (click)="remove()"
+        >
+          Eliminar regalo
+        </button>
+      </div>
     </div>
   </div>
-</div>
+
+  <div class="sheet-footer flex justify-end">
+    <ion-button type="submit" class="pressable m-0 w-full @2xl:w-auto" [disabled]="busy()">
+      @if (busy()) {
+        <ion-spinner name="crescent" aria-label="Guardando" />
+      } @else {
+        Guardar
+      }
+    </ion-button>
+  </div>
+</form>

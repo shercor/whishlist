@@ -1,7 +1,14 @@
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { IonButton, IonIcon, IonSpinner } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { checkmarkCircleOutline, closeOutline, imageOutline, openOutline } from 'ionicons/icons';
+import {
+  cameraOutline,
+  checkmarkCircleOutline,
+  closeOutline,
+  imageOutline,
+  openOutline,
+  trashOutline,
+} from 'ionicons/icons';
 import { CatalogService } from '../../core/api/catalog.service';
 import { Gift, GiftPriority, Product, Wishlist } from '../../core/api/models';
 import { GiftsService } from '../../core/api/gifts.service';
@@ -13,7 +20,7 @@ import { PRIORITIES, priorityOf } from '../../shared/priority';
 import { ListPicker, confirmLeavingAll, confirmWithoutList } from './list-picker';
 
 /**
- * Un regalo mío: su ficha, en qué listas está, cómo lo llamo, las notas y la prioridad, marcarlo como
+ * Un regalo mío: su foto, grande, su ficha, en qué listas está, cómo lo llamo, las notas y la prioridad, marcarlo como
  * recibido, sacarlo de una lista o eliminarlo. Se abre desde Mis deseos y desde una lista mía. Nada
  * aquí habla de reservas: es lo que protege la sorpresa.
  */
@@ -57,7 +64,14 @@ export class MyGiftSheet {
   protected readonly formatPrice = formatPrice;
 
   constructor() {
-    addIcons({ checkmarkCircleOutline, closeOutline, imageOutline, openOutline });
+    addIcons({
+      cameraOutline,
+      checkmarkCircleOutline,
+      closeOutline,
+      imageOutline,
+      openOutline,
+      trashOutline,
+    });
   }
 
   /**
